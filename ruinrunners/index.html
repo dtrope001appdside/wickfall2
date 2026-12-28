@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ruinrunners</title>
+<meta name="description" content="Ruinrunners is an original 3D arcade kart racing game that runs in the browser. Pick a driver and a vehicle, drift, glide, grind rails and throw items across volcanic, storm-city, glacier and sunken-temple tracks that collapse on the final lap. Grand prix, knockout, battle, time trial, free drive and two-player split screen. Works on phones with touch controls, and with keyboard or gamepad. Kart racer, racing game, party racer.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#140c0b">
+<link rel="stylesheet" href="src/ui.css">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#140c0b;color:#f6ead9;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#ui{position:fixed;inset:0;z-index:2}
+#boot{position:fixed;inset:0;z-index:9;display:grid;align-content:end;padding:8vmin;background:#140c0b;font:800 clamp(40px,9vw,120px)/.9 Impact,"Arial Narrow",sans-serif}
+#boot p{font:500 17px/1.4 system-ui,sans-serif;margin:18px 0 14px;max-width:34em}
+#boot i{display:block;height:6px;background:#3a2420}#boot b{display:block;height:100%;width:4%;background:#ff5a1f}
+</style>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="ui"></div>
+<div id="boot"><div>Ruinrunners<p id="bootmsg">Warming the engines.</p><i><b id="bar"></b></i></div></div>
+<script type="module">
+const bar=document.getElementById('bar'),msg=document.getElementById('bootmsg');
+const parts=['three','./src/data.js','./src/track.js','./src/sim.js','./src/audio.js','./src/post.js','./src/fx.js','./src/models.js','./src/scenery.js','./src/ui.js'];
+try{
+  for(let i=0;i<parts.length;i++){ await import(parts[i]); bar.style.width=(i+1)/parts.length*85+'%'; }
+  msg.textContent='Raising the mountain.'; await new Promise(r=>setTimeout(r,30));
+  await import('./src/main.js'); 
+}catch(e){ console.error(e); msg.textContent=/webgl/i.test(e)?'This game needs WebGL 2, which this browser or device has turned off.':'The game could not start: '+e.message; }
+</script>
+</body>
+</html>

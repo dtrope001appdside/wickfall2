@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Wickfall lantern mystery</title>
+<meta name="description" content="Wickfall is a mobile 3D hidden-role party game for one player and nine bots. Ten lantern-headed guests share a dark house: one is the Snuffer, one holds the only match, the rest gather embers and clues to find the culprit before dawn. Moody lamplit maps, touch joystick or keyboard, wardrobe and tasks. A social deduction, whodunit, hide and chase game.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1d0b1c">
+<link rel="stylesheet" href="css/game.css">
+</head>
+<body>
+<canvas id="gl" aria-label="Game view"></canvas>
+<div id="tags" aria-hidden="true"></div>
+<div id="hud" hidden></div>
+<div id="stick" hidden><i></i></div>
+<div id="screen"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="boot"><h1>Wickfall</h1><p id="bootmsg">Lighting the lamps</p><div class="bar"><i id="bootbar"></i></div></div>
+<script>
+addEventListener('error', e => { const b = document.getElementById('bootmsg'); if (b) b.textContent = 'The game could not start: ' + (e.message || 'a file failed to load'); }, true);
+addEventListener('unhandledrejection', e => { const b = document.getElementById('bootmsg'); if (b) b.textContent = 'The game could not start: ' + (e.reason?.message || 'unknown problem'); });
+</script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
