@@ -2,9 +2,9 @@
 // the flood of colour, film curve, grading, vignette and a hair of dither.
 import * as THREE from 'three';
 export function createPost(){
- const un={tS:{value:null},tD:{value:null},uPx:{value:new THREE.Vector2()},uSun:{value:new THREE.Vector3(.5,.7,0)},uBloom:{value:.5},uGrey:{value:0},uFl:{value:new THREE.Vector4(0,0,0,-1)},uFlC:{value:new THREE.Color()},uFlE:{value:0},uInv:{value:new THREE.Matrix4()},uEye:{value:new THREE.Vector3()},
+ const un={tS:{value:null},tD:{value:null},uPx:{value:new THREE.Vector2()},uSun:{value:new THREE.Vector3(.5,.7,0)},uBloom:{value:.5},uCrisp:{value:.8},uGrey:{value:0},uFl:{value:new THREE.Vector4(0,0,0,-1)},uFlC:{value:new THREE.Color()},uFlE:{value:0},uInv:{value:new THREE.Matrix4()},uEye:{value:new THREE.Vector3()},
   uExp:{value:1},uSat:{value:1},uCon:{value:1},uVig:{value:.3},uLift:{value:new THREE.Color()},uGain:{value:new THREE.Color()},uSunC:{value:new THREE.Color()},uT:{value:0},uAsp:{value:1},uTear:{value:new THREE.Vector4(.5,.4,0,0)}/* a ring that tears the colours apart: middle, radius, strength */};
- const fs=`precision highp float;uniform sampler2D tS;uniform highp sampler2D tD;uniform vec2 uPx;uniform vec3 uSun,uEye,uFlC,uLift,uGain,uSunC;uniform vec4 uFl,uTear;uniform mat4 uInv;uniform float uBloom,uGrey,uFlE,uExp,uSat,uCon,uVig,uT,uAsp;varying vec2 v;
+ const fs=`precision highp float;uniform sampler2D tS;uniform highp sampler2D tD;uniform vec2 uPx;uniform vec3 uSun,uEye,uFlC,uLift,uGain,uSunC;uniform vec4 uFl,uTear;uniform mat4 uInv;uniform float uCrisp,uBloom,uGrey,uFlE,uExp,uSat,uCon,uVig,uT,uAsp;varying vec2 v;
  float h2(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
  // The curve bends lightness only; the ratio between red, green and blue is then opened up as the eye (and every hex colour) counts it.
  // Without that second step orange lands on red and yellow on orange. The scenery gets only half of it, so that it stays rich.
@@ -18,6 +18,9 @@ export function createPost(){
   uv+=normalize(uv-.5+1e-4)*ring*.012;
  #endif
   vec4 s=texture2D(tS,uv);vec3 c=s.rgb;
+  // the picture is smaller than the page: bring its edges back. Each point is pushed away from its four neighbours, never beyond the brightest or darkest of them, so no halos
+  {vec3 n0=texture2D(tS,uv+vec2(0.,uPx.y)).rgb,n1=texture2D(tS,uv-vec2(0.,uPx.y)).rgb,n2_=texture2D(tS,uv+vec2(uPx.x,0.)).rgb,n3=texture2D(tS,uv-vec2(uPx.x,0.)).rgb;
+   vec3 lo=min(c,min(min(n0,n1),min(n2_,n3))),hi=max(c,max(max(n0,n1),max(n2_,n3)));vec3 d=c-(n0+n1+n2_+n3)*.25;float calm=1./(1.+dot(abs(d),vec3(1.2)));c=clamp(c+d*uCrisp*calm,lo,hi);}
   if(uTear.w>.001){vec2 d=uv-uTear.xy;float r=length(d*vec2(uAsp,1.)),q=(r-uTear.z)/(.10+uTear.z*.22),g=exp(-q*q)*uTear.w;vec2 o=d/max(r,.02)*g;c.r=texture2D(tS,uv-o).r;c.g=texture2D(tS,uv-o*.35).g;c.b=texture2D(tS,uv+o*.6).b;}
  #ifdef BLOOM
   float j=h2(gl_FragCoord.xy);vec2 o=uPx*8.;

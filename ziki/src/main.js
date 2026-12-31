@@ -28,7 +28,7 @@ let screens={},cur=null;
 const alone=()=>{try{return Z.alone??(!phone.app&&window.top===window&&/^https?:$/.test(location.protocol));}catch{return false;}};
 ctx.go=(name,params={})=>{fade.to=1;fade.then=()=>{cur?.exit?.();if(params.doors===true&&alone()){save.write();audio.visible?.(false);location.replace(location.pathname+'?doors=1');return;}ui.release();cur=screens[name];Z.name=name;inset();fade.to=0;cur.enter?.(params);};};   // fade.to first: enter may send us on at once, and that closes the curtain again
 function size(){const w=innerWidth,h=innerHeight;if(!(w>1&&h>1))return;W=w;H=h;D=devicePixelRatio||1;const cs=getComputedStyle($('a11y')),n=k=>parseFloat(cs[k])||0;top=n('paddingTop');safe.r=n('paddingRight');safe.b=n('paddingBottom');safe.l=n('paddingLeft');
- for(const c of[world,uiC]){c.style.width=w+'px';c.style.height=h+'px';}ui.resize(w,h,Math.min(2,D),safe);inset();ctx.gfx?.resize(w,h);cur?.resize?.(w,h);}
+ for(const c of[world,uiC]){c.style.width=w+'px';c.style.height=h+'px';}ui.resize(w,h,Math.min(3,D,Math.max(1,Math.sqrt(6e6/(w*h)))),safe);inset();ctx.gfx?.resize(w,h);cur?.resize?.(w,h);}
 addEventListener('resize',size);
 let last=0,acc=0;
 function frame(now){if(Z.lost)return;requestAnimationFrame(frame);if(innerWidth!==W||innerHeight!==H||(devicePixelRatio||1)!==D)size(); // some phones turn first and tell later

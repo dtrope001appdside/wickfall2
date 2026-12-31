@@ -4,7 +4,11 @@ import {U,paintTexture,raw,keepMask,WAVE,pack} from './shade.js';
 import {MOODS} from './moods.js';
 import {createPost} from './post.js';
 import {createParticles} from './particles.js';
-const Q={low:{pr:1,samples:0,hdr:false,bloom:false,shadow:0,rays:0},mid:{pr:1.5,samples:4,hdr:true,bloom:true,shadow:1024,rays:5},high:{pr:2,samples:4,hdr:true,bloom:true,shadow:2048,rays:9}};
+// The page itself always has the screen's own points (`out`, up to 3 per css point). The 3D picture is made at `scale` of that and brought up by a sharpening
+// filter in post.js. When a card is too slow the smoothing and the extras go first; the size never falls to where a phone looks blurred.
+const Q={low:{out:2.6e6,most:1.5e6,samples:2,hdr:false,bloom:false,shadow:0,rays:0},mid:{out:3.4e6,most:2.3e6,samples:4,hdr:true,bloom:true,shadow:1536,rays:5},high:{out:5.2e6,most:4.2e6,samples:4,hdr:true,bloom:true,shadow:2048,rays:9}};
+// the sizes a quality may step through, best first: share of the page's points along a side, and whether edges get less smoothing
+const STEPS={high:[[1],[.9],[.8],[.8,1],[.7,1]],mid:[[1],[.9],[.8],[.8,1],[.7,1],[.62,1]],low:[[.8],[.7],[.62],[.62,1],[.54,1],[.46,1]]};
 const DOWN={high:'mid',mid:'low'};
 // shadows are thrown with one plain material; one for each kind of thing, or three.js looks its program up again at every change from one kind to the next
 const CAST=[0,1,2,3].map(()=>new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking}));
@@ -40,7 +44,7 @@ export function createGfx(ctx,canvas){
  const parts=createParticles(scene),post=createPost();
  const card=()=>{try{const e=gl.getExtension('WEBGL_debug_renderer_info');return String(gl.getParameter(e?e.UNMASKED_RENDERER_WEBGL:gl.RENDERER));}catch{return'';}};
  let q=ctx.save?.data?.quality,locked=!!Q[q];if(!Q[q]){const n=navigator.hardwareConcurrency||4,m=navigator.deviceMemory||4;q=ctx.touch?(n<=4||m<=3?'low':'mid'):(n<=2?'low':n>=8?'high':'mid');if(q==='high'&&/Intel.*\bU?HD Graphics|Basic Render|SwiftShader|llvmpipe/i.test(card()))q='mid';}
- let lite=false,rt=null,W=2,H=2,scale=1,resting=false,stale=true;
+ let lite=false,rt=null,W=2,H=2,at=0,scale=1,resting=false,stale=true;
  // moods: keep numbers and colours in flat arrays and blend those
  const COLS=['top','mid','hor','sun','key','rim','skyL','gnd','fog','fogS','fogL','lift','gain'],NUMS=['sunK','disc','cloud','star','keyK','rimK','skyK','gndK','exp','sat','con','vig','bloom','shaft','wind'];
  const flat={},tc=new THREE.Color();for(const k in MOODS){const m=MOODS[k],a=[];for(const c of COLS){tc.set(m[c]);a.push(tc.r,tc.g,tc.b);}for(const n of NUMS)a.push(m[n]);a.push(...m.sunD,...m.fp);flat[k]=Float32Array.from(a);}
@@ -60,28 +64,31 @@ export function createGfx(ctx,canvas){
   P.uExp.value=c[num.exp];P.uSat.value=c[num.sat];P.uCon.value=c[num.con];P.uVig.value=c[num.vig];set(P.uLift.value,'lift');set(P.uGain.value,'gain');set(P.uSunC.value,'sun');bloomK=c[num.bloom];shaftK=c[num.shaft];windK=c[num.wind];}
  apply();
  let grey=0,greyFrom=0,greyTo=0,gt=1,gd=1;const fl={on:false,t:0,d:1,p:new THREE.Vector3()},focus=new THREE.Vector3(),v=new THREE.Vector3(),v2=new THREE.Vector3();let shake=0,T=0;
- function target(){rt?.dispose();rt?.depthTexture?.dispose();const o=Q[q],k=renderer.getPixelRatio();const w=Math.max(2,Math.floor(W*k)),h=Math.max(2,Math.floor(H*k)),hdr=o.hdr&&hdrOK,bloom=o.bloom&&hdr;
-  rt=new THREE.WebGLRenderTarget(w,h,{type:hdr?THREE.HalfFloatType:THREE.UnsignedByteType,colorSpace:hdr?THREE.NoColorSpace:THREE.SRGBColorSpace,samples:lite?Math.min(2,o.samples):o.samples,minFilter:bloom?THREE.LinearMipmapLinearFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,generateMipmaps:bloom,stencilBuffer:false});
+ function target(){rt?.dispose();rt?.depthTexture?.dispose();const o=Q[q],k=renderer.getPixelRatio()*fine();const w=Math.max(2,Math.floor(W*k)),h=Math.max(2,Math.floor(H*k)),hdr=o.hdr&&hdrOK,bloom=o.bloom&&hdr;
+  rt=new THREE.WebGLRenderTarget(w,h,{type:hdr?THREE.HalfFloatType:THREE.UnsignedByteType,colorSpace:hdr?THREE.NoColorSpace:THREE.SRGBColorSpace,samples:lite?o.samples>>1&2:o.samples,minFilter:bloom?THREE.LinearMipmapLinearFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,generateMipmaps:bloom,stencilBuffer:false});
   rt.depthTexture=new THREE.DepthTexture(w,h,THREE.UnsignedIntType);rt.resolveDepthBuffer=false;post.un.tS.value=rt.texture;post.un.tD.value=rt.depthTexture;post.un.uPx.value.set(1/w,1/h);post.set('BLOOM',bloom);post.set('RAYS',Math.max(1,o.rays));for(const f of[true,false]){post.use(f);renderer.compile(post.scene,post.cam);}}
- // how many points a picture may have at most: a very large screen gets a little less than its own, before anything is slow
- const MOST={high:2.4e6,mid:1.7e6,low:1.5e6};
- function layout(){const k=Math.min(globalThis.devicePixelRatio||1,Q[q].pr),most=MOST[q]*(locked?1.55:1);renderer.setPixelRatio(Math.min(k,Math.sqrt(most/Math.max(1,W*H)))*scale);renderer.setSize(W,H,false);target();stale=true;}
- // slow frames: first a slightly smaller picture (twice), then less smoothing and a simpler quality. It answers within two or three seconds and never goes back up by itself,
- // except when it did not help. Who chose a quality by hand keeps it; only the size of the picture may give way then. What was found is remembered for a day.
- const PACE='ziki.pace',slow={n:0,sum:0,last:0,wait:1500,bad:0,before:0,all:[],done:false,step:0};
- const keep=()=>{try{localStorage.setItem(PACE,JSON.stringify({t:Date.now(),q,scale,lite}));}catch{}};
- function ease(big){slow.step++;if(scale>.9)scale=big?.72:.85;else if(scale>.75)scale=.72;else if(!locked&&!lite&&Q[q].samples)lite=true;else if(!locked&&DOWN[q]){if(DOWN[q]==='low')scale=.85;api.setQuality(DOWN[q],true);return;}else{slow.done=true;return;}layout();}
- function watch(){const now=performance.now(),d=now-slow.last;slow.last=now;if(slow.done||!(d>0)||d>400)return;if(slow.wait>0){slow.wait-=d;return;}slow.sum+=d;slow.all.push(d);if(++slow.n<8||slow.sum<700)return;
+ const dense=()=>{const o=Q[q],k=Math.min(3,Math.max(1,globalThis.devicePixelRatio||1));return Math.min(k,Math.sqrt(o.out/Math.max(1,W*H)));};
+ // the share that is really used: a very large screen starts below 1, before anything is slow
+ const fine=()=>{const o=Q[q],d=dense(),n=W*H*d*d;return Math.max(Math.min(1,1.3/d),Math.min(scale,Math.sqrt(o.most*(locked?1.4:1)/Math.max(1,n))));};
+ const step=i=>{const l=STEPS[q];at=Math.max(0,Math.min(l.length-1,i));scale=l[at][0];lite=!!l[at][1];};
+ function layout(){renderer.setPixelRatio(dense());renderer.setSize(W,H,false);target();stale=true;}
+ // slow frames: one step down at a time (two when it is very slow), then a simpler quality. Who chose a quality by hand keeps it. `roof` is the best step
+ // that has not yet been found too slow: the short look before each run (fit) may climb back up to it, so that one bad moment does not blur a whole day.
+ const PACE='ziki.pace2',slow={n:0,sum:0,last:0,wait:1500,bad:0,before:0,all:[],done:false,step:0,roof:0};
+ const keep=()=>{try{localStorage.setItem(PACE,JSON.stringify({t:Date.now(),q,at}));}catch{}};
+ function ease(big){slow.step++;const l=STEPS[q],n=at+(big?2:1);if(n<l.length){step(n);slow.roof=at;layout();return;}if(at<l.length-1){step(l.length-1);slow.roof=at;layout();return;}if(!locked&&DOWN[q]){slow.roof=0;api.setQuality(DOWN[q],true,DOWN[q]==='low'?1:3);return;}slow.done=true;}
+ function watch(){const now=performance.now(),d=now-slow.last;slow.last=now;if(slow.done||!(d>0)||d>1500)return;if(slow.wait>0){slow.wait-=d;return;}slow.sum+=d;slow.all.push(d);if(++slow.n<8||slow.sum<700)return;
   const l=slow.all.sort((a,b)=>a-b),a=slow.sum/slow.n,beat=l[l.length>>3],miss=l.filter(x=>x>beat*1.5).length/slow.n;slow.n=slow.sum=0;slow.all=[];
   // a screen or a battery saver that is held at 30: a smaller picture does not help, so give it back and leave it alone
-  if(slow.before&&slow.step>1&&a>slow.before*.93&&a>30&&a<36&&miss<.1){slow.done=true;const b=slow.back;if(b){scale=b.scale;lite=b.lite;layout();keep();}return;}
+  if(slow.before&&slow.step>1&&a>slow.before*.93&&a>30&&a<36&&miss<.1){slow.done=true;if(slow.back!=null){step(slow.back);slow.roof=at;layout();keep();}return;}
   if(!(a>20.8||a>17.8&&miss>.1)){slow.bad=0;slow.before=0;return;}if(a<27&&++slow.bad<2)return;
-  if(!slow.before)slow.back={scale,lite};slow.bad=0;slow.before=slow.before||a;const was=q;ease(a>40);if(was!==q)slow.back=null;keep();slow.wait=450;}
- // the short look before the first run: a few pictures are timed to their very end on the card, however slowly or fast the screen turns, and the size (or the quality) that will hold
- // is chosen at once instead of after seconds of stutter. What each step costs, as a share of the full picture:
- const probe={n:0,l:[],on:true},px1=new Uint8Array(4),FITS=15,sync=()=>gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px1);
- function fit(){const c=Math.min(...probe.l)*1.15,was=.25+.75*scale*scale;probe.on=false;if(!(c>FITS)||c>4000)return;const full=c/was/(lite?.85:1),S=[[q,.85,lite,1],[q,.72,lite,1]];if(!locked){if(!lite&&Q[q].samples)S.push([q,.72,true,1]);if(q==='high')S.push(['mid',.85,true,.85],['mid',.72,true,.85]);if(q!=='low')S.push(['low',1,false,.42],['low',.85,false,.42]);else S.push(['low',.6,false,1]);}
-  const of=s=>full*(.25+.75*s[1]*s[1])*(s[2]?.85:1)*s[3],s=S.filter(s=>s[0]!==q||s[1]<scale||s[2]!==lite).find(s=>of(s)<=FITS)||S[S.length-1];scale=s[0]===q?Math.min(scale,s[1]):s[1];lite=s[2];slow.wait=900;slow.n=slow.sum=0;slow.all=[];if(s[0]!==q)api.setQuality(s[0],true);else layout();keep();}
+  if(!slow.before)slow.back=at;slow.bad=0;slow.before=slow.before||a;const was=q;ease(a>40);if(was!==q)slow.back=null;keep();slow.wait=450;}
+ // the short look before a run: a few pictures are timed to their very end on the card, however slowly or fast the screen turns, and the step (or the quality) that will hold
+ // is chosen at once instead of after seconds of stutter. What a step costs, as a share of the full picture:
+ const probe={n:0,l:[],on:true},px1=new Uint8Array(4),FITS=14,sync=()=>gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px1);
+ function fit(){const c=Math.min(...probe.l)*1.12,cost=(e,d)=>(.3+.7*e[0]*e[0])*(e[1]?.85:1),S=STEPS[q];probe.on=false;if(!(c>0)||c>4000)return;const full=c/cost(S[at]);
+  let i=S.findIndex((e,i)=>i>=slow.roof&&full*cost(e)<=(i<at?FITS*.8:FITS));if(i===at||c<=FITS&&i<0)return;slow.wait=900;slow.n=slow.sum=0;slow.all=[];
+  if(i<0){if(locked||!DOWN[q]){step(S.length-1);layout();}else{const k=q==='high'?.8:.45,n=DOWN[q],s=STEPS[n],j=s.findIndex(e=>full*k*cost(e)<=FITS);slow.roof=0;api.setQuality(n,true,j<0?s.length-1:j);}}else{step(i);layout();}keep();}
  // things that will be needed soon are drawn once into nothing, one in a picture, as soon as their program is ready: then their points already lie on the card
  const dock=new THREE.Group(),soon=[];scene.add(dock);
  const seen=o=>{for(let p=o;p;p=p.parent){if(!p.visible)return 1;if(p===scene)return o.isInstancedMesh&&!o.count?1:0;}return 2;};// 0 it is drawn anyway, 1 out of sight, 2 no longer there
@@ -91,8 +98,8 @@ export function createGfx(ctx,canvas){
   return()=>{dock.children=[];o.visible=k.v;o.layers.mask=k.l;o.frustumCulled=k.f;o.castShadow=k.h;if(o.isInstancedMesh)o.count=k.n;d.start=k.s;d.count=k.c;if(g.isInstancedBufferGeometry)g.instanceCount=k.i;o.onBeforeRender=k.a;o.onAfterRender=k.b;};}
  const whole=new THREE.Vector4();
  const Z_lost=()=>gl.isContextLost?.();
- const api={tear:post.un.uTear.value,drain:1,/* how readily the place gives up its colour: 1 as asked, 2 much sooner (the bright nest) */scene,camera,renderer,sky,get quality(){return q;},get pace(){return{q,scale,lite,done:slow.done,px:renderer.getPixelRatio()};},get mood(){return moodName;},get grey(){return grey;},U,onQuality:new Set(),
-  setQuality(n,auto){if(!Q[n])return;q=n;if(!auto){locked=true;scale=1;lite=slow.done=false;slow.before=0;}const s=Q[q].shadow,flip=renderer.shadowMap.enabled!==!!s;key.castShadow=!!s;renderer.shadowMap.enabled=!!s;if(s){key.shadow.mapSize.set(s,s);key.shadow.map?.dispose();key.shadow.map=null;}if(flip)scene.traverse(o=>{if(o.material)for(const m of[].concat(o.material))m.needsUpdate=true;});layout();for(const f of api.onQuality)f(q);},
+ const api={tear:post.un.uTear.value,drain:1,/* how readily the place gives up its colour: 1 as asked, 2 much sooner (the bright nest) */scene,camera,renderer,sky,get quality(){return q;},get pace(){return{q,at,scale,lite,done:slow.done,out:renderer.getPixelRatio(),px:renderer.getPixelRatio()*fine(),w:rt?.width,h:rt?.height};},get mood(){return moodName;},get grey(){return grey;},U,onQuality:new Set(),
+  setQuality(n,auto,i=0){if(!Q[n])return;q=n;if(!auto){locked=true;slow.done=false;slow.before=slow.roof=0;}step(i);const s=Q[q].shadow,flip=renderer.shadowMap.enabled!==!!s;key.castShadow=!!s;renderer.shadowMap.enabled=!!s;if(s){key.shadow.mapSize.set(s,s);key.shadow.map?.dispose();key.shadow.map=null;}if(flip)scene.traverse(o=>{if(o.material)for(const m of[].concat(o.material))m.needsUpdate=true;});layout();for(const f of api.onQuality)f(q);},
   resize(w,h){W=w;H=h;camera.aspect=w/h;camera.updateProjectionMatrix();post.un.uAsp.value=w/h;layout();},
   setMood(n,s=0){if(!flat[n])return;moodName=n;to=flat[n];from.set(cur);md=Math.max(.001,s);toB=other(n);fromB.set(curB);mt=s>0?0:1;if(mt===1){cur.set(to);curB.set(toB);apply();}},
   // how far the other time has taken over (0 now, 1 then), for all that has only one light; and its northern lights
@@ -111,7 +118,7 @@ export function createGfx(ctx,canvas){
   // draw these once unseen, when their programs are ready
   touch(o){soon.push(o);},get soon(){return soon.length;},
   // look again how fast the card is (another place, or the first picture of a run)
-  probe(){if(slow.done)return;probe.on=true;probe.n=0;probe.l.length=0;},
+  probe(){probe.on=true;probe.n=0;probe.l.length=0;},
   render(dt=0){if(!resting)watch();T+=dt;U.uT.value=T;U.uWind.value=windK*(ctx.reduced?.25:1);parts.tick(T);
    if(mt<1){mt=Math.min(1,mt+dt/md);const e=mt*mt*(3-2*mt);for(let i=0;i<cur.length;i++){cur[i]=from[i]+(to[i]-from[i])*e;curB[i]=fromB[i]+(toB[i]-fromB[i])*e;}apply();}
    if(gt<1){gt=Math.min(1,gt+dt/gd);const e=gt*gt*(3-2*gt);grey=greyFrom+(greyTo-greyFrom)*e;}
@@ -133,6 +140,6 @@ export function createGfx(ctx,canvas){
    renderer.setRenderTarget(null);post.use(fl.on);renderer.render(post.scene,post.cam);
    if(sx||sy){camera.position.x-=sx;camera.position.y-=sy;}
    if(timed){sync();probe.l.push(performance.now()-at);if(probe.l.length>=4)fit();}}};
- // where the last visit of today ended
- try{const p=JSON.parse(localStorage.getItem(PACE)||'null');if(p&&Date.now()-p.t<864e5&&(locked?p.q===q:Q[p.q])){if(!locked&&!(q==='low'||q==='mid'&&p.q==='high'))q=p.q;scale=[1,.85,.72].includes(p.scale)?p.scale:1;lite=!!p.lite&&!locked;}}catch{}
- api.setQuality(q,true);return api;}
+ // where the last visit of today ended. A tablet or phone begins one step below its best and climbs when the first look says that it can
+ let first=ctx.touch&&!locked?1:0;try{const p=JSON.parse(localStorage.getItem(PACE)||'null');if(p&&Date.now()-p.t<864e5&&(locked?p.q===q:Q[p.q])){if(!locked&&!(q==='low'||q==='mid'&&p.q==='high'))q=p.q;first=p.at|0;}}catch{}
+ api.setQuality(q,true,first);return api;}
