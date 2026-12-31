@@ -11,6 +11,7 @@ import {left,mins,phone} from '../core/rest.js';
 import {due,finished,picked,near} from '../core/bed.js';
 import {zeds} from '../little/draw.js';
 import {MOODS} from '../gfx/moods.js';
+import {thought} from '../care/art.js'; import {snap} from '../care/props.js'; import {morning} from '../care/state.js';
 import {gamesOpen} from '../play/day.js';
 // nothing has been kept in this notebook yet, so another age can still be chosen without losing anything
 const untouched=d=>!d.field.journal.length&&!d.field.active&&!d.little.lastDay&&!d.little.mission&&!(d.little.skins||[]).length&&!(d.little.bands||[]).some(Boolean)&&!d.wild.lastDay&&!d.wild.chapter&&!d.wild.resume;
@@ -18,7 +19,7 @@ const untouched=d=>!d.field.journal.length&&!d.field.active&&!d.little.lastDay&&
 const done=d=>d.age==='little'&&!gamesOpen(d)&&d.little.lastDay===today()&&!d.little.mission,EVENING='dusk' in MOODS?'dusk':'night';
 const HUES=['green','yellow','coral','pink','violet','blue'];
 export default ctx=>{
- const {ui,t}=ctx,K=createKit(ctx),S=createStage(ctx);const sub=ctx.touch?'st.sub':'st.subc';let T=0,hue=0,hueT=0,age=null,asleep=false,going=false,W=0,H=0,dots=null,side=false,rests=0,bed=false,spoke=false,off=null,head=null;
+ const {ui,t}=ctx,K=createKit(ctx),S=createStage(ctx);const sub=ctx.touch?'st.sub':'st.subc';let T=0,low=0,hue=0,hueT=0,age=null,asleep=false,going=false,W=0,H=0,dots=null,side=false,rests=0,bed=false,spoke=false,off=null,head=null,wish=null;
  // the name, letter by letter: warm wood-cut letters with a leaf for each dot
  function title(cx,cy,size,a=1){const g=ui.g,s=t('st.name'),R=rtl();ui.font(size,700);g.save();g.globalAlpha*=a;g.direction='ltr';g.textAlign='left';g.textBaseline='alphabetic';const L=R?[...s].reverse():[...s].map(c=>c==='i'?'\u0131':c),w=L.map(c=>g.measureText(c).width),sp=size*.012,tot=w.reduce((x,y)=>x+y+sp,-sp);let x=cx-tot/2;const base=cy+size*(R?.25:.34),xh=size*.5;
   const each=f=>{let X=x;L.forEach((c,i)=>{const n=R?L.length-1-i:i,b=ctx.reduced?0:Math.sin(T*1.5-n*.7)*size*.012,k=pop(T-.15-n*.09,.7);g.save();g.translate(X+w[i]/2,base+b+(1-k)*size*.4);g.globalAlpha*=clamp((T-.15-n*.09)*4);g.rotate((i%2?1:-1)*.018);f(c,-w[i]/2,n,w[i]);g.restore();X+=w[i]+sp;});};
@@ -51,6 +52,7 @@ export default ctx=>{
    rests=left(d);spoke=false;phone.bed(ctx);if(ctx.breaking&&phone.app&&phone.info()?.blocked===false)ctx.breaking=false;if(phone.app&&age){phone.age(age);phone.lang(ctx.i18n.getLang());}
    // ages 4 to 7 hear what to press, as soon as the phone lets a page speak: at the first touch that is not already the button
    const tell=()=>{if(spoke||going||bed||age!=='little')return;spoke=true;ctx.audio.voice?.(asleep?'again':rests>0?'st.rest':'st.play');};if(age==='little'&&!asleep)ctx.audio.preload?.(['st.play','st.rest']);off=ctx.input.on(ty=>{if(ty==='down')setTimeout(tell,350);});if(ctx.audio.ready)setTimeout(tell,900);if(asleep){S.ziki.pose('sleep');S.turn(-.3,true);}
+   wish=age&&!asleep&&!rests&&!bed&&!ctx.breaking?morning(d).wants[0]||'heart':null; // what Ziki thinks of: the door to the care place
    dots=[];for(let i=0;i<26;i++)dots.push([Math.random(),Math.random(),Math.random()]);hue=0;hueT=0;W=0;},
   exit(){off?.();off=null;ctx.audio.stopVoice?.();S.exit();},
   visible(on){if(on&&asleep&&!done(ctx.save.data))go('start');}, // left open until the next day
@@ -74,7 +76,7 @@ export default ctx=>{
      if(door('little',rtl()?x0+dw+gap:x0,y0,dw,dh,t('st.little'),t('st.little2'),.35))choose('little');if(door('wild',rtl()?x0:x0+dw+gap,y0,dw,dh,t('st.wild'),t('st.wild2'),.47))choose('wild');}
     else{const dh=Math.min(s.b-(s.t+bar+42*u),560*u),dw=Math.min(dh*.86,(ui.W*.56-24*u)/2),gap=16*u,x0=s.r-dw*2-gap,y0=s.b-dh;const lx=ui.mx(ui.W*.23),ts=Math.min(ui.W*.13,ui.H*.27);title(lx,s.t+bar+ts*.6,ts);const hh=Math.max(42,46*u),hw=Math.min(x0-s.l-20*u,400*u);hint(ui.mx(s.l+(x0-20*u-s.l-hw)/2,hw),s.b-hh,hw,hh);
      K.shadowText(t('st.who'),ui.mx(x0+dw+gap/2),y0-23*u,{size:25*u,align:'center'});if(door('little',ui.mx(x0,dw),y0,dw,dh,t('st.little'),t('st.little2'),.35))choose('little');if(door('wild',ui.mx(x0+dw+gap,dw),y0,dw,dh,t('st.wild'),t('st.wild2'),.47))choose('wild');}
-   }else{const wild=age==='wild',ts=port?Math.min(ui.W*.37,ui.H*(row?.165:.2)):Math.min(ui.W*.17,ui.H*.34),ty=port?s.t+bar+row+ts*.62:s.t+ts*.56;title(ui.W/2,ty,ts);if(port||ui.H>520||asleep)K.block(bed?t('bed.now'):rests>0?t('r.rests',{n:mins(rests)}):t(asleep?'st.asleep':sub),ui.W/2-Math.min(s.w*.86,420*u)/2,ty+ts*(rtl()?.6:.52),Math.min(s.w*.86,420*u),50*u,{size:16.5*u,align:'center',glow:true});
+   }else{const wild=age==='wild',ts=port?Math.min(ui.W*.37,ui.H*(row?.165:.2)):Math.min(ui.W*.17,ui.H*.34),ty=port?s.t+bar+row+ts*.62:s.t+ts*.56;title(ui.W/2,ty,ts);low=ty+ts*(rtl()?.6:.52)+44*u;if(port||ui.H>520||asleep)K.block(bed?t('bed.now'):rests>0?t('r.rests',{n:mins(rests)}):t(asleep?'st.asleep':sub),ui.W/2-Math.min(s.w*.86,420*u)/2,ty+ts*(rtl()?.6:.52),Math.min(s.w*.86,420*u),50*u,{size:16.5*u,align:'center',glow:true});
     const act=wild&&!rests&&!bed&&d.field.active&&mission(d.field.active.id),bh=(port?(act?70:82):70)*u,k=slide(T-.3,.6),r=(port?27:25)*u,cap=true,base=port?s.b-r*2-48*u:s.b-(ui.H>420?18*u:10),wide=act&&!port,bw=Math.min(wide?(s.w-r*9.6-14*u)/2:s.w*.76,330*u),by=base-bh,all=wide?bw*2+14*u:bw;
     g.save();g.globalAlpha=k;g.translate(0,(1-k)*30);const px=wide?ui.mx(ui.W/2-all/2,bw):ui.W/2-bw/2,mh=wide?bh:64*u;
     // the visit of today is over: nothing here asks for another one
@@ -87,6 +89,7 @@ export default ctx=>{
     const small=[['dusk','moon',t('st.dusk')]];if(bed)small.length=0;if(wild&&!rests&&!bed)small.unshift(...(act&&!port?[]:[['missions','move',t('st.missions')]]),['journal','journal',t('st.journal')]);
     small.forEach(([id,ic,l],i)=>{let x,y;if(port){x=ui.W/2+(i-(small.length-1)/2)*r*(small.length>2?4.4:4.9);y=s.b-r-(cap?20*u:0);}else{const off=all/2+r*2.1;x=ui.W/2+(id==='dusk'?off:id==='journal'?-off:-off-r*4.2);y=by+bh/2-(cap?6*u:0);}if(K.round(id,ui.mx(x),y,r,ic,{label:l,caption:cap?l:''}))id!=='dusk'?go('field',{view:id==='journal'?id:'choose'}):go('dusk',{from:'start'});});g.restore();
    }
+   if(wish&&S.ziki){snap(ctx,wish);head||=new ctx.THREE.Vector3();const p=S.screen(head.set(.62,age==='wild'?1:1.12,0),{x:0,y:0}),r=(port?45:41)*u,k=slide(T-.6,.5),x=Math.min(s.r-r,p.x+r*(port?1.7:2.5)),T0=T-2.6,hop=ctx.reduced||T0<0||T0>1.7?0:Math.abs(Math.sin(T0*Math.PI/.85)),/* never over the sentence under the name */y=Math.max(p.y-r*(port?1.1:.6),port?low+r+4*u:0)-hop*r*.22;g.save();g.globalAlpha=k;thought(g,wish,x,y,r*k*(1+.14*hop),p.x,p.y,{down:ui.isDown('care'),time:T,reduced:ctx.reduced});g.restore();if(ui.zone('care',x-r,y-r,r*2,r*2,t('ca.name'),{r}))go('care');}
    if(asleep&&S.ziki){head||=new ctx.THREE.Vector3();const p=S.screen(head.set(.45,.55,0),{x:0,y:0}),z=Math.min(ui.W,ui.H)*.07;zeds(g,p.x,p.y-z,z,T,clamp(T-.6));}
    if(!ctx.reduced&&dots)for(const p of dots){const x=((p[0]+T*.008*(.4+p[2]))%1)*ui.W,y=ui.H*(.2+((p[1]-T*.01*(.5+p[2]))%1+1)%1*.75),r=(1+p[2]*2.2)*u;g.globalAlpha=.25+.35*Math.sin(T*1.4+p[0]*20)**2;g.fillStyle='#ffeab0';g.beginPath();g.arc(x,y,r,0,7);g.fill();}g.globalAlpha=1;
    const line=t(bed?'bed.now':asleep?'st.asleep':sub);ui.read(line);if(!age){ui.read(t('st.hint1')+', '+t('st.hint2'));}ui.say(t('st.name')+'. '+line+(age?'':' '+t('st.who')));

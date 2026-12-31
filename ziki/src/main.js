@@ -3,14 +3,14 @@ import {createSave} from './core/save.js';
 import {createUI} from './core/ui.js';
 import {createInput} from './core/input.js';
 import * as i18n from './core/i18n.js';
-import './field/text.js'; import './little/text.js'; import './wild/text.js'; import './rush/text.js'; import './dash/text.js';import './night/text.js'; import './play/text.js';
+import './field/text.js'; import './little/text.js'; import './wild/text.js'; import './rush/text.js'; import './dash/text.js';import './night/text.js'; import './care/text.js'; import './play/text.js';
 
 import {createAudio} from './audio/audio.js';
 import {createGfx} from './gfx/gfx.js';
 import start from './field/start.js'; import field from './field/field.js'; import grown from './field/grown.js'; import dusk from './night/night.js';
 import {createKit,draw} from './field/kit.js';
 import {phone,running,left} from './core/rest.js'; import {due as bedtime,soon} from './core/bed.js';
-import little from './little/little.js'; import wild from './wild/wild.js'; import rush from './rush/rush.js'; import dash from './dash/dash.js'; import play from './play/play.js';
+import little from './little/little.js'; import wild from './wild/wild.js'; import rush from './rush/rush.js'; import dash from './dash/dash.js'; import care from './care/care.js'; import play from './play/play.js';
 
 const $=i=>document.getElementById(i), world=$('world'), uiC=$('ui');
 const save=createSave(), q=new URLSearchParams(location.search);
@@ -28,7 +28,7 @@ let screens={},cur=null;
 // brings the newest version to a tab that was left open; in the app and inside another page it is the same first page without loading again
 const alone=()=>{try{return Z.alone??(!phone.app&&window.top===window&&save.ok&&/^https?:$/.test(location.protocol));}catch{return false;}};
 // from the hour a grown-up has set until the morning every way into the games is the way to bed. A tour by a grown-up is not
-const PLAY=new Set(['little','wild','rush','dash','field','play']),evening=()=>!ctx.preview&&bedtime(save.data),home=()=>save.data.age==='little'?'little':'field';
+const PLAY=new Set(['little','wild','rush','dash','field','play','care']),evening=()=>!ctx.preview&&bedtime(save.data),home=()=>save.data.age==='little'?'little':'field';
 ctx.go=(name,params={})=>{if((PLAY.has(name)||name==='dusk')&&evening()&&!(left(save.data)>0&&name===home())){params={bed:true,quiet:params.quiet};name='dusk';}fade.to=1;fade.then=()=>{cur?.exit?.();if(params.doors===true&&alone()){save.write();audio.visible?.(false);location.replace(location.pathname+'?doors=1');return;}ui.release();cur=screens[name];Z.name=name;inset();fade.to=0;cur.enter?.(params);};};   // fade.to first: enter may send us on at once, and that closes the curtain again
 function size(){const w=innerWidth,h=innerHeight;if(!(w>1&&h>1))return;W=w;H=h;D=devicePixelRatio||1;const cs=getComputedStyle($('a11y')),n=k=>parseFloat(cs[k])||0;top=n('paddingTop');safe.r=n('paddingRight');safe.b=n('paddingBottom');safe.l=n('paddingLeft');
  for(const c of[world,uiC]){c.style.width=w+'px';c.style.height=h+'px';}ui.resize(w,h,Math.min(3,D,Math.max(1,Math.sqrt(6e6/(w*h)))),safe);inset();ctx.gfx?.resize(w,h);cur?.resize?.(w,h);}
@@ -59,7 +59,7 @@ const letters=()=>Promise.all(['500 17px Rubik','700 17px Rubik','500 20px Fredo
 async function boot(){try{
  ctx.gfx=createGfx(ctx,world);size();
  await Promise.race([(async()=>letters())().catch(()=>{}),new Promise(r=>setTimeout(r,1500))]);
- screens={start:start(ctx),field:field(ctx),grown:grown(ctx),dusk:dusk(ctx),little:little(ctx),wild:wild(ctx),rush:rush(ctx),dash:dash(ctx),play:play(ctx)};Z.screens=screens;
+ screens={start:start(ctx),field:field(ctx),grown:grown(ctx),dusk:dusk(ctx),little:little(ctx),wild:wild(ctx),rush:rush(ctx),dash:dash(ctx),care:care(ctx),play:play(ctx)};Z.screens=screens;
  const go=q.get('go'),doors=q.has('doors');if(doors)history.replaceState(null,'',location.pathname);cur=screens.start;Z.name='start';cur.enter({doors});
  // the installed app: it says when a break is due. A rest that still runs, or has just ended, opens where it was left
  const d=save.data,place=()=>d.age==='little'?'little':'field',due=()=>{if(Z.name==='dusk'&&evening()){phone.free();return;}const d=save.data,here=ctx.breaking&&d.age&&Z.name===(d.age==='little'?'little':'field');ctx.breaking=true;if(here)return;if(!d.age)ctx.go('start');else if(left(d)>0||Z.name!=='start'&&Z.name===(d.age==='little'?'little':'field')&&running(d))return;else ctx.go(d.age==='little'?'little':'field',{go:'break'});};

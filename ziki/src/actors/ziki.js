@@ -10,13 +10,14 @@ import {clamp,lerp,smooth,damp} from '../core/util.js';
 import {STYLES,sculpt,eyeFrame,HIP,CHEST,HEAD,JAW,EYE,LEG,TAIL,TAILS,SCARF,SC} from './sculpt.js';
 import {skinMaterial,palette} from './skin.js';
 import {FOUND} from '../core/colours.js';
+import {createForm} from '../care/form.js';
 const {sin,cos,PI,min,max,abs,exp,sqrt,atan2}=Math,TAU=PI*2,hypot=(a,b,c=0)=>sqrt(a*a+b*b+c*c);
 const V=()=>new THREE.Vector3(),Qn=()=>new THREE.Quaternion(),X=new THREE.Vector3(1,0,0),Y=new THREE.Vector3(0,1,0),Z=new THREE.Vector3(0,0,1);
 // everything a pose can say, as one row of numbers
 let n=0;const BY=n++,BX=n++,PITCH=n++,YAW=n++,ROLL=n++,CHP=n++,HIPP=n++,CHY=n++,HDP=n++,HDY=n++,HDR=n++,JW=n++,LU=n++,LL=n++,ARC=n++,TILT=n++,PUP=n++,TLIFT=n++,TCURL=n++,TTIP=n++,TSIDE=n++,TWAVE=n++,FSP=n++,STR=n++,BRE=n++,BRR=n++,GRIP=n++,FLAT=n++,WRAP=n++,HIDE=n++,FT=n;n+=12;const FP=n;n+=4;const NP=n;
 const geoCache={};
 
-export function createZiki(ctx,{style='little'}={}){
+export function createZiki(ctx,{style='little',plain=false}={}){
  const S=STYLES[style]||STYLES.little,wild=!!S.scarf,q=ctx?.gfx?.quality||'mid',key=style+(q==='low'?1.28:1),B=geoCache[key]||(geoCache[key]=sculpt(S,q==='low'?1.28:1));
  const own1=o=>ctx?.gfx?.scene?o.layers.set(1):o.layers.enable(1); // in the game Ziki is drawn once, with the things that keep their colour
  const root=new THREE.Group(),rig=new THREE.Group();root.name='ziki';root.add(rig);
@@ -176,7 +177,7 @@ export function createZiki(ctx,{style='little'}={}){
   if(PR.t>=0){PR.t+=dt;if(PR.t>.8){endPour();sq.v+=1.8;}}U.uHide.value=damp(U.uHide.value,P[HIDE],9,dt);
   if(used){let ch=false;for(let i=1;i<=used;i++){sw[i]=min(1,sw[i]+dt*spd[i]);}while(used&&sw[1]>=1){drop();ch=true;}if(ch)show();}U.uSw.value.set(1,sw[1],sw[2],sw[3]);
   for(let i=0;i<5;i++){const B1=band[i],F=U.uFill.value[i];if(B1.f<1){B1.f=min(1,B1.f+dt*1.05);const v=clamp(B1.f);F.x=v*v*(3-2*v)*.55+v*.45;}else if(F.w>0)F.w=max(0,F.w-dt*.7);if(B1.f>=1){F.x=1;F.z=0;}}
-  U.uT.value=T;}
+  U.uT.value=T;api.form?.update(dt);}
  const ev={vx:0,vy:0,dt:0,sp:0},MB=new THREE.Matrix4();let ywT=0,piT=0,hYaw=0,hPit=0,jawN=0,fresh=true;
 
  function eyes(dt,tgt,qHead,hp){const asleep=P[LU]<.12,mild=name==='calm'||name==='lie'||name==='rest',bq=mild?2.2:1;
@@ -227,4 +228,4 @@ export function createZiki(ctx,{style='little'}={}){
   tg.attributes.position.needsUpdate=true;tg.attributes.normal.needsUpdate=true;}
 
  const api={root,mouth,update,pose,setSkin,setBands,pour,swallow,tongue,look,glance,rim,blink,state:'idle',style,tris:B.tris,material:mat,cast(on){mesh.castShadow=tong.castShadow=!!on;},dispose(){ctx.gfx?.feet?.delete(root);root.removeFromParent();mat.dispose();rimM?.dispose();tm.dispose();tg.dispose();mesh.skeleton.dispose();}};
- root.userData.ziki=api;ctx.gfx?.feet?.add(root);palette(cur,now[0]);show();update(1/60,null);return api;}
+ root.userData.ziki=api;if(!plain)ctx.gfx?.feet?.add(root);palette(cur,now[0]);show();if(!plain)api.form=createForm(api,ctx,S.scarf?'wild':'little',bones,B.bind); /* what the care has changed; plain: a friend, not Ziki */update(1/60,null);return api;}

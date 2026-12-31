@@ -16,6 +16,7 @@ import {left as resting} from '../core/rest.js';
 import {minutesLeft} from './day.js';
 import {clamp,lerp,ease,damp} from '../core/util.js';
 import {PICS} from './pics.js';
+import {hello as cared} from '../care/hello.js'; import {used} from '../care/state.js';
 import {star,icon,hand} from './draw.js';
 import snack from './snack.js'; import tower from './tower.js'; import river from './river.js'; import choir from './choir.js'; import maker from './maker.js';
 const GAMES={snack,tower,river,choir,maker},ORDER=Object.keys(GAMES),HUE={snack:'#ff6b4a',tower:'#4a9dff',river:'#1fb7a6',choir:'#8a5cff',maker:'#ff7fb6'},EGGS=['#ff8fb0','#5ec8ff','#8fdc5e','#ffc531','#b98aff','#ff9a5a'];
@@ -35,7 +36,7 @@ export default ctx=>{const {ui,t}=ctx,K=createKit(ctx),S=createStage(ctx),V=(x,y
   // everyone who can take part: friends that hatched and those the child made, the newest first
   roster:()=>{const l=[...pl().made.slice().reverse(),...pl().pals.slice().reverse().map(pal)],f=l.findIndex(r=>r.id&&r.id===pl().fav||r.at&&r.at===pl().fav);if(f>0)l.unshift(...l.splice(f,1));return l;},pal:(r,o)=>makePal(ctx,r,o),
   keepPal(r){const p=pl();r.at='m'+Date.now().toString(36);p.made.push(r);while(p.made.length>40)p.made.splice(p.made.findIndex(m=>m.at!==p.fav),1);write();},
-  done(r){if(state!=='game')return;const p=pl(),b=p.best[name]||0;res={...r,best:r.score>b&&b>0,old:b};if(r.score>b)p.best[name]=r.score;{const k=P.round+1;(p.n||(p.n={}))[name]=k;}if(!r.free&&!r.nolvl)p.lvl[name]=clamp((p.lvl[name]||0)+(r.stars===3?r.ace?1:.5:r.stars===2?0:-1),0,8);p.stars+=r.stars;p.plays=(p.plays||0)+1;write();state='end';st=0;res.shown=0;res.had=pl().stars-pl().spent-r.stars;P.sfx('p.star');if(!r.free){if(!ui.portrait)S.shot({rx:P.rx()},.7);P.later(.7,()=>P.say(res.best?'p.best':r.stars===3?'p.wow':'p.nice'));}},
+  done(r){if(state!=='game')return;const p=pl(),b=p.best[name]||0;res={...r,best:r.score>b&&b>0,old:b};if(r.score>b)p.best[name]=r.score;{const k=P.round+1;(p.n||(p.n={}))[name]=k;}if(!r.free&&!r.nolvl)p.lvl[name]=clamp((p.lvl[name]||0)+(r.stars===3?r.ace?1:.5:r.stars===2?0:-1),0,8);p.stars+=r.stars;p.plays=(p.plays||0)+1;if(!ctx.preview)used(d(),{river:'muddy',choir:'thirsty',maker:'bored'}[name]||'hungry');write();state='end';st=0;res.shown=0;res.had=pl().stars-pl().spent-r.stars;P.sfx('p.star');if(!r.free){if(!ui.portrait)S.shot({rx:P.rx()},.7);P.later(.7,()=>P.say(res.best?'p.best':r.stars===3?'p.wow':'p.nice'));}},
   // on a wide screen the stars stand at the side, and the picture makes room
   rx:()=>state==='end'&&!ui.portrait?(rtl()?.66:.34):.5,get round(){return pl().n?.[name]??(pl().plays||0);},splash:(p,n=16,k=1.5)=>{P.juice(p,'#ffffff',n>>1,k);P.juice(p,'#bdf0ff',n>>1,k*.8);}};
  const missionOpen=()=>!(d().little.lastDay===today()&&!d().little.mission);
@@ -49,7 +50,7 @@ export default ctx=>{const {ui,t}=ctx,K=createKit(ctx),S=createStage(ctx),V=(x,y
   if(prize()&&!over){egg=makeEgg(EGGS[nth()%6]);egg.position.set(.55,0,1.0);egg.scale.setScalar(.62);S.add(egg);}
   if(over){S.ziki.pose('sleep');for(const p of pals)p.mood('sleep');ctx.audio.music?.('sleep',2);P.sfx('p.yawn');P.later(.8,()=>P.say(missionOpen()?'p.yawn':'p.night'));}else{ctx.audio.music?.('title',1.5);if(hello){hello=false;P.later(.5,()=>P.say('p.pick'));}}
   lookout();}
- function open(n){day();if(minutesLeft(d())<=0){menu();return;}clean();name=n;lastIn=grace=0;state='game';st=0;T=0;game=made[n]||(made[n]=GAMES[n](P));game.start();ctx.audio.music?.(game.music,1);P.later(.35,()=>P.say(game.voice));}
+ function open(n){day();if(minutesLeft(d())<=0){menu();return;}clean();name=n;lastIn=grace=0;state='game';st=0;T=0;game=made[n]||(made[n]=GAMES[n](P));game.start();ctx.audio.music?.(game.music,1);P.later(.35,()=>P.say(game.voice));P.later(.7,()=>S.ziki&&cared(ctx,S.ziki));/* what the care has changed springs up once */}
  const eggShot=()=>S.shot(ui.portrait?{x:0,y:1,z:0,w:3.5,h:3.2,ry:.48,rh:.5,rx:.5,rw:.96,pitch:4,yaw:0}:{x:0,y:1,z:0,w:4,h:2.5,ry:.52,rh:.72,rx:.5,rw:.8,pitch:4,yaw:0},0);
  function hatch(){clean();state='hatch';st=0;cracks=0;crT=-9;lastIn=T;S.enter({biome:'nest',mood:'golden',seed:'nest'});S.rig.position.set(-1.15,0,-.3);S.yaw=S.yawTo=-.55;egg=makeEgg(EGGS[nth()%6]);egg.position.set(.35,0,.5);egg.scale.setScalar(1.35);S.add(egg);egg.wob=[0,0];eggShot();ctx.audio.music?.('title',1);P.later(.4,()=>P.say('p.new'));}
  function crack(){if(born||T-crT<.32)return;crT=T;egg.userData.cr[Math.min(2,cracks)].visible=true;cracks++;egg.wob[1]+=9*(cracks%2?1:-1);P.sfx('p.crack',{pitch:1+cracks*.12});const p=egg.position.clone().setY(.9);P.burst('spark',p,'#ffe58a');if(cracks<3)return;

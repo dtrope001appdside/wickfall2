@@ -49,7 +49,7 @@ export function createSheets(ctx,K,I,hud){const{ui,t}=ctx,G=createSigns(ui),mask
   const w=Math.min(s.w,(port?300:300)*u),bh=(flat?54:low?58:68)*u,b2=Math.max(flat?32:36,(flat?34:38)*u),by=s.b-b2-(flat?8:10)*u-bh,beat=ctx.reduced?0:Math.sin(ui.time*3.4)*.5+.5;
   if(m.allowed)glow(ui.W/2-w/2,by,w,bh,.25+.3*beat);if(K.pill('d.go',ui.W/2-w/2,by,w,bh,t('d.go'),{size:31*u}))hit='go';const mw=w*.68;if(K.pill('d.more',ui.W/2-mw/2,s.b-b2,mw,b2,t('d.more'),{tone:'glass',size:16*u}))hit='more';
   // the ring of the keys: Run, or More games after the arrow down
-  if(!ctx.touch&&!ui.keyboard&&m.sel!=='story'&&m.sel!=='look'){const q=m.sel==='more'?[ui.W/2-mw/2,s.b-b2,mw,b2]:[ui.W/2-w/2,by,w,bh];for(const[lw,c]of[[5,'#14212b'],[3,'#fff']]){ui.path(q[0]-5,q[1]-5,q[2]+10,q[3]+10,q[3]/2+5);g.lineWidth=lw;g.strokeStyle=c;g.stroke();}}
+  if(!ctx.touch&&!ui.keyboard&&m.sel!=='story'&&m.sel!=='look'&&m.sel!=='care'){const q=m.sel==='more'?[ui.W/2-mw/2,s.b-b2,mw,b2]:[ui.W/2-w/2,by,w,bh];for(const[lw,c]of[[5,'#14212b'],[3,'#fff']]){ui.path(q[0]-5,q[1]-5,q[2]+10,q[3]+10,q[3]/2+5);g.lineWidth=lw;g.strokeStyle=c;g.stroke();}}
   // what there is to do and to find, at the sides of a wide screen or over the button of a narrow one
   const has=m.goals.length>0,some=m.looks.length>1,rel=m.relics.length===6,on=m.look;
   if(port){const z=cap(),gh=Math.max((low?21:24)*u,z*1.4),p=12*u,rr=(low?12.5:14)*u,GH=has?tallOf(m.goals,s.w-p*2,gh,z):0;let h=p*1.4+GH+(rel?rr*2+8*u:0),y1=by-14*u;

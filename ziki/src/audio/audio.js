@@ -3,9 +3,11 @@
 // play(name,{at,gain,pitch}): `at` is a world position {x,y,z} or a number -1 (left) to 1 (right); `pitch` is a ratio, 1 = as made.
 // Noises change speed by `pitch`; notes move by it to the nearest note of the chord that is sounding, so nothing can be out of tune.
 import {PACK} from './pack.js';
+import {LINES as MORE,PACK as CARE} from '../care/voice.js'; // the care place has its lines and its pack of clips to itself
 import {forge,room} from './instruments.js';
 import {PIECES,HOME,near} from './score.js';
-import {LINES} from './lines.js';
+import {LINES as BASE} from './lines.js';
+const LINES={...BASE,...MORE};
 const clamp=(v,a=0,b=1)=>v<a?a:v>b?b:v, R=Math.random, rr=(a,b)=>a+R()*(b-a), nil=()=>{};
 const SPREAD=3;                                          // one worked-out note serves its neighbours a semitone away
 const made=new Map(); let jobs=[];
@@ -88,6 +90,8 @@ export function createAudio({save,i18n}={}){
   'power.comet'(t,o){hit('whoop',t,.6,{...o,rate:o.rate*.7});hit('boom',t+.05,.55,o);for(let k=0;k<4;k++)note('pluck',tone(k,69),t+.1+k*.045,.42,o);},
   'power.end'(t,o){note('hum',tone(2,62),t,.24,{...o,len:.2});note('hum',tone(0,62),t+.14,.2,{...o,len:.3});},
   'power.new'(t,o){[0,1,2,3,4,3,5].forEach((k,i)=>{note('pluck',tone(k,69),t+i*.11,.42,o);note('flute',tone(k,69),t+i*.11,.3,{...o,len:i>5?.8:.14});});hit('low',t,.5,o);hit('low',t+.66,.6,o);},
+  // one step of a breath: a low hum that climbs or sinks with the pitch, and air
+  breath(t,o){note('hum',tone(clamp(Math.round((o.sh||0)/2)+2,0,6),55),t,.3,{bus:o.bus,len:.75});hit('hush',t,.26,{bus:o.bus,rate:.62*(1+.03*(o.sh||0))});},
   gem(t,o){for(let k=0;k<4;k++)note('kalimba',tone(k+1,79),t+k*.05,.34,o);note('hum',tone(0,67),t,.2,{...o,len:.6});},
   moth(t,o){for(let k=0;k<7;k++)hit('leaf',t+k*.05,.16+.03*k,{...o,rate:o.rate*1.9});},
   smash(t,o){hit('boom',t,.55,o);hit('crush',t,.5,o);note('pluck',tone(4,69),t+.03,.35,o);},
@@ -119,7 +123,7 @@ export function createAudio({save,i18n}={}){
 
  /* ---------- the spoken lines ---------- */
  const url=(l,k)=>new URL(`../../audio/${l}/${encodeURIComponent(k)}.mp3`,import.meta.url).href;
- function load(l,k){const id=l+'/'+k;if(!LINES[k]&&k!=='pack')return Promise.resolve(null);let b=bytes.get(id);if(!b){const at=PACK[l]?.[k];b=(at?load(l,'pack').then(x=>x?.slice(...at)):fetch(url(l,k)).then(r=>r.ok?r.arrayBuffer():null)).catch(()=>null).then(x=>{if(!x)bytes.delete(id);return x;});bytes.set(id,b);}return b;}
+ function load(l,k){const id=l+'/'+k;if(!LINES[k]&&k!=='pack'&&k!=='care')return Promise.resolve(null);let b=bytes.get(id);if(!b){const at=PACK[l]?.[k],to=CARE[l]?.[k];b=(at||to?load(l,at?'pack':'care').then(x=>x?.slice(...(at||to))):fetch(url(l,k)).then(r=>r.ok?r.arrayBuffer():null)).catch(()=>null).then(x=>{if(!x)bytes.delete(id);return x;});bytes.set(id,b);}return b;}
  async function line(l,k){const id=l+'/'+k;if(heard.has(id)){const b=heard.get(id);heard.delete(id);heard.set(id,b);return b;}const a=await load(l,k);if(!a||!C)return null;
   const b=await new Promise(r=>{try{const p=C.decodeAudioData(a.slice(0),r,()=>r(null));p?.catch?.(()=>r(null));}catch{r(null);}});if(b){heard.set(id,b);if(heard.size>16)heard.delete(heard.keys().next().value);}return b;}
  // only a voice that lives on the device itself: words must never be sent away

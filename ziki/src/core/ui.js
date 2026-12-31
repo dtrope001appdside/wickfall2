@@ -2,6 +2,7 @@
 // Every control is a call. ui.button('id',{x,y,w,h,label}) draws it and returns true on the frame it is pressed.
 // Each one is mirrored by a real, invisible button, so Tab, Enter and a screen reader work. Zone options for that:
 //  esc: Escape presses it; modal: a sheet over everything, only what is drawn after it can be reached (label = its question);
+//  soft: for a screen reader and the keyboard only, a finger goes through to what lies under it;
 //  quiet: the same thing has another button already, so only a finger or mouse finds this one;
 //  on: a choice or switch that is on; off: cannot be pressed now; keyhold: a key has to be held as long as a finger;
 //  desc: more words about it, for a screen reader (aria-describedby).
@@ -15,7 +16,7 @@ export function createUI(canvas,a11y,sayEl,audio){
  let book=null,more=null,readSig='';if(a11y){const hide='position:fixed;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);pointer-events:none';book=document.createElement('div');book.id='read';book.style.cssText=hide;a11y.before(book);more=document.createElement('div');more.id='notes';more.hidden=true;a11y.after(more);}
  if(a11y)a11y.tabIndex=-1;const within=()=>{const n=a11y&&document.activeElement;return!!n&&(n===a11y||a11y.contains(n));};
  const inside=(z,p)=>p.x>=z.x-6&&p.x<=z.x+z.w+6&&p.y>=z.y-6&&p.y<=z.y+z.h+6;
- const top=p=>{for(let i=prev.length-1;i>=0;i--)if(inside(prev[i],p))return prev[i];return null;};
+ const top=p=>{for(let i=prev.length-1;i>=0;i--)if(!prev[i].soft&&inside(prev[i],p))return prev[i];return null;};
  const ui={g,get W(){return W;},get H(){return H;},get safe(){return safe;},get time(){return time;},get portrait(){return H>=W;},
   // u: a unit that keeps things the right size on a small phone, a tablet and a laptop.
   get u(){return Math.max(.82,Math.min(1.7,Math.min(W/390,H/620,Math.max(W,H)/780)));},
