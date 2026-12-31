@@ -28,7 +28,7 @@ MOODS.dusk={top:'#0a1a48',mid:'#254a86',hor:'#7f86ae',sun:'#ffd29a',sunK:.5,sunD
   key:'#8fb0f0',keyK:.95,rim:'#ffc48a',rimK:.95,skyL:'#4a74c4',skyK:.72,gnd:'#33507a',gndK:.5,
   fog:'#2c5088',fogS:'#8b86a0',fogL:'#4a6da4',fp:[13,.02,-4,.16],exp:1.08,sat:.8,con:1.0,lift:'#0a1a48',gain:'#f6f6ff',vig:.4,bloom:.6,shaft:.25,wind:.35};
 // the dreams in the care place: dusk with all its colours left
-MOODS.dream={...MOODS.dusk,sat:1.18,exp:1.16,sun:'#fff0c8',fog:'#2a4a9a',fogS:'#6a6ac0',bloom:.8,vig:.3};
+MOODS.lull={...MOODS.dusk,sat:1.18,exp:1.16,sun:'#fff0c8',fog:'#2a4a9a',fogS:'#6a6ac0',bloom:.8,vig:.3};
 // the heart when it has woken: first light, every colour at once
 MOODS.awake={top:'#2f86d8',mid:'#7cc6ee',hor:'#f4eeda',sun:'#fff0c4',sunK:1.1,sunD:[0,.2,-1],disc:.05,cloud:.7,star:0,
   key:'#fff0cf',keyK:1.95,rim:'#ffe0a4',rimK:1.4,skyL:'#a4cdf2',skyK:.6,gnd:'#8f9c7e',gndK:.42,

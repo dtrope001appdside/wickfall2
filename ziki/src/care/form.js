@@ -17,8 +17,8 @@ const HEAD={
  carambola:g=>{for(const[z,h,r]of[[0,.23,.185],[.12,.15,.135],[-.12,.15,.135]]){stem(g,[V(-.02,-.04,z*.6),V(-.03,h*.6,z)],.020,'#d9942b');plate(g,IN(-.03,h*.6-.01,z,z*-2.2,PI/2,0),'star',r,'#ffb020','#fff08a');}}
 };
 const BACK={
- petal:g=>both(s=>{for(const[a,l,c]of[[.35,.40,'#ff5f9e'],[.95,.34,'#ff8fbf'],[1.5,.25,'#ffc0d9']])g.in(IN(-.02,0,s*.05,s*(PI/2-.62),0,0),g=>g.in(IN(0,0,0,0,0,a*(1)),g=>g.leaf({len:l,wid:l*.62,seg:5,fold:.1,bend:.25,c0:C('#ffe27a'),c1:C(c)})));}),
- shell:g=>{for(const[x,y,r]of[[.13,-.035,.085],[.02,.0,.115],[-.11,-.01,.105],[-.22,-.06,.08]])g.in(IN(x,y,0,0,0,.12),g=>g.lathe([[r*1.05,-.05],[r*1.05,0],[r*.82,r*.42],[r*.42,r*.72],[.004,r*.86]],{rad:22,ribs:.10,c:(t,a)=>mix(mix(C('#f0552e'),C('#ffe6b8'),t),C('#b8431f'),Math.floor(a/(PI*2)*22+.5)%2?.0:.42)}));},
+ petal:g=>both(s=>{for(const[a,l,c]of[[.15,.33,'#ff3f8c'],[.55,.35,'#ffa6cc'],[.95,.34,'#ff3f8c'],[1.35,.30,'#ffa6cc'],[1.75,.24,'#ff3f8c']])g.in(IN(-.02,0,s*.05,s*(PI/2-.62),0,0),g=>g.in(IN(0,0,0,0,0,a*(1)),g=>g.leaf({len:l,wid:l*.46,seg:5,fold:.1,bend:.25,c0:C('#ffe27a'),c1:C(c)})));}),
+ shell:g=>{for(const[x,y,r]of[[.13,-.035,.085],[.02,.0,.115],[-.11,-.01,.105],[-.22,-.06,.08]])g.in(IN(x,y,0,0,0,.12),g=>g.lathe([[r*1.05,-.05],[r*1.05,0],[r*.84,r*.54],[r*.46,r*.92],[.004,r*1.1]],{rad:22,ribs:.10,c:(t,a)=>mix(mix(C('#ffe2b0'),C('#fffaf0'),t),C('#12a3ad'),Math.floor(a/(PI*2)*22+.5)%2?.0:.9)}));},
  crystal:g=>{for(const[x,h,z,l]of[[.14,.15,.03,-.1],[.05,.24,-.03,.05],[-.04,.29,.03,.15],[-.13,.22,-.03,.3],[-.21,.15,.02,.45]])g.in(IN(x,-.05,z,z*4,.4,l),g=>g.lathe([[.036,0],[.047,h*.62],[.003,h]],{rad:5,c:(t,a)=>mix(C(a>3?'#5b6cff':'#38c6ff'),C('#e6fbff'),t)}));},
  feather:g=>both(s=>{for(let i=0;i<5;i++)g.in(IN(-.02-.03*i,.01,s*.05,s*(PI/2-.75),0,0),g=>g.in(IN(0,0,0,0,0,.25+i*.27),g=>g.leaf({len:.44-.055*i,wid:.105,seg:5,fold:.08,bend:.2,c0:C('#6fb4ea'),c1:C(['#2ad0c0','#3ba6ff','#6a7bff','#9a6bff','#d070ff'][i])})));})
 };
@@ -26,12 +26,12 @@ const BACK={
 const TAIL={
  ball:g=>{const P=['#ff4a3a','#fff4dc','#ffc42e','#fff4dc','#2f9bff','#fff4dc'],n=24,m=12,q=(i,j)=>{const b=i/m*PI,a=j/n*PI*2;return[sin(b)*cos(a),sin(b)*sin(a),cos(b)];};g.in(IN(-.03,0,0,.5,0,0),g=>{for(let i=0;i<m;i++)for(let j=0;j<n;j++){const c=C(i<1||i>=m-1?'#ff4a3a':P[Math.floor(j/4)%6]);g.q(...[q(i,j),q(i+1,j),q(i+1,j+1),q(i,j+1)].map(([x,y,z])=>g.v(x*.098,y*.098,z*.098,x,y,z,c)));}});},
  kite:g=>{plate(g,IN(-.02,-.13,0,0,0,0),'square',.001,'#ffffff','#ffffff');const P=[[0,.17,'#ff4f6e'],[.12,.02,'#ffd23f'],[0,-.17,'#3d7bff'],[-.12,.02,'#2fc07a']],m=[0,.02];for(let i=0;i<4;i++){const a=P[i],b=P[(i+1)%4],c=C(a[2]);for(const z of[.012,-.012]){const q=[g.v(m[0]-.03,m[1],z*1.6,0,0,z,c),g.v(a[0]-.03,a[1],z*.3,0,0,z,c),g.v(b[0]-.03,b[1],z*.3,0,0,z,c)];z>0?g.t(q[0],q[2],q[1]):g.t(q[0],q[1],q[2]);}}both(s=>ball(g,-.03,-.2-.045*(s+1),0,.02,s>0?'#ffd23f':'#ff4f6e',1));},
- wheel:g=>{const c=['#ff4f6e','#ffd23f','#2fc07a','#3d7bff','#a06bff'];for(let i=0;i<5;i++)g.in(IN(0,0,0,0,0,i/5*PI*2),g=>g.leaf({len:.16,wid:.12,seg:3,fold:.35,bend:.1,c0:C('#ffffff'),c1:C(c[i])}));ball(g,0,0,0,.028,'#fff6d8',1);},
+ wheel:g=>{const c=['#ff4f6e','#ffd23f','#2fc07a','#3d7bff','#a06bff'];for(let i=0;i<5;i++)g.in(IN(0,0,0,0,0,i/5*PI*2),g=>g.leaf({len:.20,wid:.15,seg:3,fold:.35,bend:.1,c0:mix(C(c[i]),[1,1,1],.18),c1:C(c[i])}));ball(g,0,0,0,.042,'#ffc23a',1);},
  lamp:g=>{g.lathe([[.02,-.095],[.062,-.08],[.082,-.02],[.074,.04],[.03,.075]],{rad:28,ribs:.035,c:t=>mix(C('#ff7a1a'),C('#ffc83a'),sin(t*PI)*.8)});for(const s of[1,-1])g.lathe([[.045,s*.075],[.05,s*.09],[.012,s*.108]],{rad:16,c:()=>C('#7a2f1c')});}
 };
 const AIR={
  stars:[g=>g.shape('star',{c0:C('#ffd23f'),c1:C('#fff6c0'),size:.10,cup:0,bend:0}),7],
- sea:[g=>g.lump({r:[.036,.036,.036],d:1,amp:0,c:t=>mix(C('#3fb8ff'),[1,1,1],t*.8)}),10],
+ sea:[g=>{/* little fish */g.lump({r:[.062,.040,.022],d:2,amp:0,c:t=>mix(C('#ff7a2a'),C('#ffe08a'),t)});g.in(IN(-.055,0,0,0,0,2.5),g=>g.leaf({len:.06,wid:.045,seg:2,fold:0,bend:0,c0:C('#ff9a3a'),c1:C('#fff0b0')}));g.in(IN(-.055,0,0,0,0,-2.5),g=>g.leaf({len:.06,wid:.045,seg:2,fold:0,bend:0,c0:C('#ff9a3a'),c1:C('#fff0b0')}));ball(g,.036,.012,.019,.009,'#1a1430',1);ball(g,.036,.012,-.019,.009,'#1a1430',1);},8],
  wings:[g=>both(s=>g.in(IN(0,0,0,0,s*.7,-s*1.0),g=>g.leaf({len:.16,wid:.13,seg:3,fold:0,bend:0,c0:C('#ffc0ee'),c1:C('#a98cff')}))),6],
  snow:[g=>{for(let i=0;i<3;i++)g.in(IN(0,0,0,0,0,i*PI/3),g=>g.leaf({len:.08,wid:.026,seg:2,fold:0,bend:0,c0:[1,1,1],c1:C('#bfeaff')}).in(IN(0,0,0,0,0,PI),g=>g.leaf({len:.08,wid:.026,seg:2,fold:0,bend:0,c0:[1,1,1],c1:C('#bfeaff')})));},10]};
 const DEW={aqua:['#19b8e8','#d6fbff'],gold:['#ffb01f','#fff3b0'],rose:['#ff4f93','#ffe0ee']};
@@ -52,7 +52,7 @@ export function createForm(ziki,ctx,style,bones,bind){
   if(part==='head'&&Object.hasOwn(HEAD,id))l=[hang(HEADB,S.head.slice(0,2),layer(new THREE.Mesh(geo(part+id,HEAD[id]),M.solid)))];
   else if(part==='back'&&Object.hasOwn(BACK,id))l=[hang(CHEST,S.back.slice(0,2),layer(new THREE.Mesh(geo(part+id,BACK[id]),M.solid)))];
   else if(part==='tail'&&Object.hasOwn(TAIL,id)){const o=layer(new THREE.Mesh(geo(part+id,TAIL[id]),id==='lamp'?M.lamp:M.solid));bones[TAILB+LAST].add(o);o.position.set(id==='lamp'||id==='kite'?-.13:-.07,id==='lamp'?-.11:id==='kite'?.07:0,0);l=[o];}
-  else if(part==='dew'&&Object.hasOwn(DEW,id)){const g=(from,to,b)=>geo(K+from,g=>{for(const[x,y,z]of S.dew.slice(from,to))both(s=>g.in(IN(x-bind[b][0],y-bind[b][1],s*z-bind[b][2]),g=>g.lump({r:[.031,.031,.018],d:1,amp:0,c:t=>mix(C(DEW[id][0]),C(DEW[id][1]),t)})));});l=[[0,3,CHEST],[3,6,HIP]].map(([a,b,c])=>{const o=layer(new THREE.Mesh(g(a,b,c),M.air));bones[c].add(o);return o;});}
+  else if(part==='dew'&&Object.hasOwn(DEW,id)){const g=(from,to,b)=>geo(K+from,g=>{for(const[x,y,z]of S.dew.slice(from,to))both(s=>g.in(IN(x-bind[b][0],y-bind[b][1],s*z-bind[b][2]),g=>g.lump({r:[.044,.044,.024],d:1,amp:0,c:t=>mix(C(DEW[id][0]),C(DEW[id][1]),t)})));});l=[[0,3,CHEST],[3,6,HIP]].map(([a,b,c])=>{const o=layer(new THREE.Mesh(g(a,b,c),M.air));bones[c].add(o);return o;});}
   else if(part==='air'&&Object.hasOwn(AIR,id)){const[f,n]=AIR[id],o=layer(new THREE.InstancedMesh(geo(part+id,f),M.air,n));o.instanceMatrix.setUsage(THREE.DynamicDrawUsage);hang(CHEST,S.air.slice(0,2),o);bones[CHEST].remove(o);ziki.root.add(o);o.position.set(...S.air.slice(0,2),0);l=[o];o.userData={id,n};}
   if(l)worn[part]=l;}
  function follow(){const f=ctx?.save?.data?.care?.form,s=f?`${f.head}|${f.back}|${f.tail}|${f.air}|${f.dew}`:'';if(s===sig)return;const was=sig.split('|');sig=s;['head','back','tail','air','dew'].forEach((k,i)=>{if((f?.[k]||'undefined')!==(was[i]||'undefined'))f?.[k]?put(k,f[k]):drop(k);});}
@@ -69,8 +69,8 @@ export function createForm(ziki,ctx,style,bones,bind){
     for(const o of worn[k]){
      if(k==='head'){let hat=false;for(const c of bones[HEADB].children)if(c!==o&&c.visible&&c.isGroup&&!c.userData.care)hat=true;o.visible=!hat;/* what a child has brought home sits there now */o.scale.setScalar(S.head[2]*g);o.rotation.z=(wob[0]*.5+.04*sin(T*2.1))*move;}
      else if(k==='back'){const f=(id=>id==='petal'||id==='feather')(sig.split('|')[1]);o.scale.set(S.back[2]*g,S.back[2]*g*(f?1+(.12*sin(T*3.2)+wob[0]*.8)*move:1),S.back[2]*g);}
-     else if(k==='tail'){o.scale.setScalar(S.tail*g);const id=sig.split('|')[2];if(id==='wheel')o.rotation.z=T*3*move;else if(id==='kite')o.rotation.x=.4*sin(T*2.6)*move;}
+     else if(k==='tail'){o.scale.setScalar(S.tail*g);const id=sig.split('|')[2];if(id==='wheel')o.rotation.set(0,.6,T*3*move);else if(id==='kite')o.rotation.x=.4*sin(T*2.6)*move;}
      else if(k==='dew')o.scale.setScalar(1);
-     else if(k==='air'){const{id,n}=o.userData,R=S.air[2];for(let i=0;i<n;i++){const a=i/n*PI*2+T*(id==='wings'?.55:.32)*move,up=id==='sea'||id==='snow'?((T*(id==='sea'?.22:-.16)*move+i*.37)%1+1)%1*1.0-.45:.20*sin(T*.9*move+i*1.9),fade=id==='sea'||id==='snow'?sin(clamp((up+.45)/1)*PI):1;
-       p.set(cos(a)*R*(1+.12*sin(i*5)),up,sin(a)*R*.85);e.set(0,id==='wings'?-a:0,id==='stars'?sin(T+i)*.4*move:id==='snow'?T*.7*move+i:0);q.setFromEuler(e);const z=g*(.72+.4*((i*7)%5)/4)*Math.max(.01,fade);sc.set(id==='wings'?z*(.35+.65*Math.abs(sin(T*9*(move<1?.2:1)+i))):z,z,z);m4.compose(p,q,sc);o.setMatrixAt(i,m4);}o.instanceMatrix.needsUpdate=true;}}}}};
+     else if(k==='air'){const{id,n}=o.userData,R=S.air[2];for(let i=0;i<n;i++){const a=i/n*PI*2+T*(id==='wings'?.55:.32)*move,up=id==='sea'||id==='snow'?((T*(id==='sea'?.10:-.16)*move+i*.37)%1+1)%1*1.0-.45:.20*sin(T*.9*move+i*1.9),fade=id==='sea'||id==='snow'?sin(clamp((up+.45)/1)*PI):1;
+       p.set(cos(a)*R*(1+.12*sin(i*5)),up,sin(a)*R*.85);e.set(0,id==='wings'?-a:id==='sea'?-a-PI/2:0,id==='stars'?sin(T+i)*.4*move:id==='snow'?T*.7*move+i:0);q.setFromEuler(e);const z=g*(.72+.4*((i*7)%5)/4)*Math.max(.01,fade);sc.set(id==='wings'?z*(.35+.65*Math.abs(sin(T*9*(move<1?.2:1)+i))):z,z,z);m4.compose(p,q,sc);o.setMatrixAt(i,m4);}o.instanceMatrix.needsUpdate=true;}}}}};
 }

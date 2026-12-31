@@ -132,8 +132,8 @@ export function createZiki(ctx,{style='little',plain=false}={}){
  // scarf ends: a little rope each, in root space, pushed by the air
  const rope=wild?[0,1].map(e=>({p:Array.from({length:SC+1},(_,i)=>V().set(bindV[SCARF+e*SC].x-i*B.scarf.seg[e],bindV[SCARF+e*SC].y,bindV[SCARF+e*SC].z)),o:null,e})):null;if(rope)for(const r of rope)r.o=r.p.map(p=>p.clone());
  const knot=V();let acc=0;
- function scarfStep(dt,vx,vy){const w=T;for(const r of rope){const sg=B.scarf.seg[r.e],i0=SCARF+r.e*SC;for(let i=1;i<=SC;i++){const p=r.p[i],o=r.o[i],x=p.x,y=p.y,z=p.z,sp1=hypot(vx,vy),fl=(.6+sp1*1.5)*(i/SC),ph=w*(4+min(sp1,7)*2.0)-i*.95+r.e*1.9;
-    let fx=-vx*5.2-ax*.55,fy=-6.2-vy*4.6-ay*.5+fl*2.6*sin(ph),fz=fl*3.2*sin(ph*.83+1)+.8;const dr=exp(-5.5*dt);p.x+=(x-o.x)*dr+fx*dt*dt;p.y+=(y-o.y)*dr+fy*dt*dt;p.z+=(z-o.z)*dr+fz*dt*dt;o.set(x,y,z);}
+ function scarfStep(dt,vx,vy){const w=T;for(const r of rope){const sg=B.scarf.seg[r.e],i0=SCARF+r.e*SC;for(let i=1;i<=SC;i++){const p=r.p[i],o=r.o[i],x=p.x,y=p.y,z=p.z,sp1=hypot(vx,vy),fl=(api.hush?.12:.6+sp1*1.5)*(i/SC),ph=w*(4+min(sp1,7)*2.0)-i*.95+r.e*1.9;
+    let fx=-vx*5.2-ax*.55,fy=-(api.hush?16:6.2)-vy*4.6-ay*.5+fl*2.6*sin(ph),fz=fl*3.2*sin(ph*.83+1)+.8;const dr=exp(-5.5*dt);p.x+=(x-o.x)*dr+fx*dt*dt;p.y+=(y-o.y)*dr+fy*dt*dt;p.z+=(z-o.z)*dr+fz*dt*dt;o.set(x,y,z);}
    for(let it=0;it<4;it++){r.p[0].copy(knot);r.p[0].z-=r.e*.012;r.p[0].y-=r.e*.012;for(let i=1;i<=SC;i++){const p=r.p[i],u=r.p[i-1];a.subVectors(p,u);const l=a.length()||1e-4;if(i===1)p.copy(u).addScaledVector(a,sg/l);else{a.multiplyScalar((l-sg)/l*.5);p.sub(a);u.add(a);}}
     // keep clear of the flank and off the ground
     for(let i=1;i<=SC;i++){const p=r.p[i];b.subVectors(p,C);b.applyQuaternion(qd);const ex=b.x/.44,ey=(b.y-.01)/.225,ez=b.z/.165,m=hypot(ex,ey,ez);if(m<1){b.z+=(b.z>=0?1:-1)*(1-m)*.165;b.y+=(1-m)*.03;b.applyQuaternion(qb).add(C);p.lerp(b,.8);}if(p.y<.02)p.y=.02;}}}}
