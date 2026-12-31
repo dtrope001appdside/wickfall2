@@ -18,10 +18,10 @@ export const hourOf=d=>Math.min(1425,baseOf(d)+(now().t.getDay()===5?bedOf(d).fr
 export const plan=d=>[baseOf(d),bedOf(d).fri|0];
 export const picked=(d,a)=>{if(!d.bedAge)d.bedAge=d.age||a;};
 // which evening is it: null by day. The small hours still belong to the evening before
-export function evening(d){const b=bedOf(d),{t,m}=now(),at=hourOf(d);if(m>=at)return today(t);if(m<b.wake){const y=new Date(t);y.setDate(y.getDate()-1);return today(y);}
+export function evening(d){if(app().night&&app().eve)return app().eve;const b=bedOf(d),{t,m}=now(),at=hourOf(d);if(m>=at)return today(t);if(m<b.wake){const y=new Date(t);y.setDate(y.getDate()-1);return today(y);}
  // the installed app still knows that it is night when the clock was turned
- if(asked<Date.now()-2000||asked>Date.now()){asked=Date.now();dark=!!phone.info()?.night;}return dark&&d.night?.key||null;}
-let asked=0,dark=false;
+ return app().night?app().eve||d.night?.key||null:null;}
+let asked=0,said={};const app=()=>{const n=performance.now();if(!asked||n-asked>2000){asked=n;said=phone.app&&phone.info()||{};}return said;};
 // two hours before, and all evening: the other notebook is opened by a grown-up only
 export const near=d=>!!d.bed?.on&&(now().m>=hourOf(d)-120||!!evening(d));
 const rec=d=>{const k=evening(d);if(!k)return null;if(d.night?.key!==k)d.night={key:k,done:false,off:false,seen:[],spent:0,part:0};return d.night;};

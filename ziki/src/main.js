@@ -76,9 +76,9 @@ async function boot(){try{
  const go=q.get('go'),doors=q.has('doors');if(doors)history.replaceState(null,'',location.pathname);cur=screens.start;Z.name='start';cur.enter({doors});
  // the installed app: it says when a break is due. A rest that still runs, or has just ended, opens where it was left
  const d=save.data,place=()=>d.age==='little'?'little':'field',due=()=>{if(Z.name==='dusk'&&evening()){phone.free();return;}const d=save.data,here=ctx.breaking&&d.age&&Z.name===(d.age==='little'?'little':'field');ctx.breaking=true;if(here)return;if(!d.age)ctx.go('start');else if(left(d)>0||Z.name!=='start'&&Z.name===(d.age==='little'?'little':'field')&&running(d))return;else ctx.go(d.age==='little'?'little':'field',{go:'break'});};
- window.zikiPhone=w=>{if(w==='break')due();};if(phone.app){audio.unlock();phone.lang(i18n.getLang());if(d.age)phone.age(d.age);phone.bed(ctx);}
+ window.zikiPhone=w=>{if(w==='break')due();};if(phone.app){audio.unlock();phone.lang(i18n.getLang());if(d.age)phone.age(d.age);phone.bed(ctx);phone.code(d);}
  if(go==='break')due();else if(doors);else if(evening()&&!(left(d)>0))ctx.go('dusk',{quiet:true});else if(go&&screens[go])ctx.go(go,Object.fromEntries(q));else if(d.age&&(left(d)>0||phone.app&&running(d)))ctx.go(place(),{from:'start'});
  document.addEventListener('visibilitychange',()=>{if(Z.lost)return;if(!document.hidden)save.news();cur?.visible?.(!document.hidden);audio.visible?.(!document.hidden);});
  $('wait')?.remove();Z.ready=true;requestAnimationFrame(frame);
-}catch(e){console.error(e);Z.failed=e.message;$('say').textContent=i18n.t('fail');notice('fail');if(phone.app){const b=document.createElement('button');b.type='button';b.textContent=i18n.t('st.grown');b.onclick=()=>phone.setup(i18n.getLang());document.getElementById('notice').append(b);}}}
+}catch(e){console.error(e);Z.failed=e.message;$('say').textContent=i18n.t('fail');notice('fail');if(phone.app){const b=document.createElement('button');b.type='button';b.textContent=i18n.t('st.grown');b.onclick=()=>phone.setup(i18n.getLang()+'!');document.getElementById('notice').append(b);}}}
 boot();

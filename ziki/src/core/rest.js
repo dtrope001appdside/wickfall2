@@ -14,7 +14,7 @@ export const over=d=>{const m=open(d);if(m)m.over=true;};
 export const mins=s=>Math.max(1,Math.ceil(s/60));
 // ---- the installed app (Android) lends a hand: window.ZikiPhone. On a web page there is none, and all of this does nothing
 const B=typeof window==='undefined'?null:window.ZikiPhone,ask=(f,...a)=>{try{return B?.[f]?.(...a);}catch{}};
-export const phone={get app(){return!!(B||window.ZikiPhone);},info(){try{return JSON.parse(ask('info')||'null');}catch{return null;}},setup:l=>ask('setup',l),done:()=>ask('done'),free:()=>ask('free'),
+export const phone={get app(){return!!(B||window.ZikiPhone);},info(){try{return JSON.parse(ask('info')||'null');}catch{return null;}},setup:l=>ask('setup',l),done:()=>ask('done'),free:()=>ask('free'),code:d=>ask('code',d.pin||'',!!d.pinAsk),
  // the hours of bedtime for the age that plays here; from 0 to 0 when there is none, or a grown-up let this evening go
  bed(ctx,own=false){const d=ctx.save.data,b=d.bed;const[at,fri]=b?.on?plan(d):[0,0];ask('bed',at,b?.on?b.wake||390:0,d.night?.off?d.night.key:'',own,fri);},lang:l=>ask('lang',l),age:a=>ask('age',a),
  rest(ctx){const d=ctx.save.data,s=left(d);if(!ctx.preview)ask('rest',s>0?Math.round(Date.now()+s*1000):0,ctx.i18n.getLang(),d.age);}};
