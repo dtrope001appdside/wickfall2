@@ -55,7 +55,7 @@ export function createPlayer(ctx) {
       const l = Math.max(1, Math.hypot(mx, mz)); mx /= l; mz /= l;
       const c = Math.cos(p.yaw), sn = Math.sin(p.yaw), wx = mx * c + mz * sn, wz = -mx * sn + mz * c;
       const wantCrouch = K.has('KeyC'); slideCd -= dt;
-      p.sprinting = (ctx.touch ? K.has('ShiftLeft') : I.run) && mz < -0.5 && !p.crouching && !p.sliding && ads < 0.3 && !I.fire && !I.hold && p.melee <= 0;
+      p.sprinting = (ctx.touch ? K.has('ShiftLeft') : I.run) && mz < -0.5 && !p.crouching && !p.sliding && ads < 0.3 && (ctx.touch || !I.ads) && !I.fire && !I.hold && p.melee <= 0;
       if (wantCrouch && !p.crouching && p.sprintT > 0.25 && p.grounded && slideCd <= 0) { p.sliding = true; slideT = 0.75; slideCd = 1.3; slideDir.set(wx, 0, wz); ctx.audio.play('slide'); }
       p.sprintT = p.sprinting ? (p.sprintT || 0) + dt : 0;
       if (p.sliding) { slideT -= dt; if (slideT <= 0 || !wantCrouch) p.sliding = false; }
@@ -69,7 +69,7 @@ export function createPlayer(ctx) {
       if (K.has('Space') && coyote > 0 && !p.jumpHeld && p.knock <= 0) { vel.y = 6.1; coyote = 0; p.sliding = false; ctx.audio.play('jump'); }
       p.jumpHeld = K.has('Space');
       roll = damp(roll, -mx * 0.012 + (p.sliding ? 0.06 : 0) + (p.knock > 0.3 ? 0.5 : 0) + (p.wounded ? 0.028 * Math.sin(limpT) * Math.min(1, p.speed / 2) : 0), p.knock > 0.3 ? 12 : 8, dt);
-      sinceHurt += dt; if (sinceHurt > (p.perks.medic ? 3 : 4.2)) p.health = Math.min(100, p.health + (p.perks.medic ? 40 : 28) * dt);
+      sinceHurt += dt; if (sinceHurt > (p.perks.medic ? 3 : 4.2)) p.health = Math.min(100, p.health + (p.perks.medic ? 40 : p.health < 60 ? 28 : 18) * dt);
       if (p.health < 35) { beat -= dt; if (beat <= 0) { beat = 0.9; ctx.audio.play('heartbeat'); } }
     } else { vel.x = damp(vel.x, 0, 5, dt); vel.z = damp(vel.z, 0, 5, dt); deathT += dt; meleeT += dt; p.melee = 0; roll = damp(roll, 0.9, 3, dt); }
     vel.y -= 17 * dt; vyPrev = vel.y;

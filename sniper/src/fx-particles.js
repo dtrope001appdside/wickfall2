@@ -32,7 +32,7 @@ const FS = `precision highp float;
 in vec2 vUv; in vec4 vCol; flat in vec4 vA; flat in vec2 vR; in vec3 vAmb,vSun,vLampDir; in float vZ; in vec2 vC; in float vFog; in float vY; flat in vec2 vSN; flat in vec4 vSunV; out vec4 o;
 uniform sampler2D uTex; uniform float uSoft; ${DEPTH.replace('uniform sampler2D', 'uniform highp sampler2D')} ${LIGHTS.replace(/vec3 lamps[^\n]*\n/, '')}
 vec4 tile(float t,vec2 uv,vec2 dx,vec2 dy){ vec2 c=vec2(mod(t,8.),floor(t/8.)); return textureGrad(uTex,(c+clamp(uv,.012,.988))*.125,dx,dy); }
-vec3 fire(float h){ return vec3(1.,.27,.035)*smoothstep(.06,.5,h)*1.4 + vec3(4.6,1.5,.20)*smoothstep(.34,.85,h) + vec3(8.,4.9,1.9)*smoothstep(.8,1.2,h); }
+vec3 fire(float h){ return vec3(1.,.27,.035)*smoothstep(.06,.5,h)*1.4 + vec3(3.6,.95,.07)*smoothstep(.34,.9,h) + vec3(6.,3.1,.8)*smoothstep(.92,1.45,h); }
 void main(){
   vec2 dx=dFdx(vUv)*.125, dy=dFdy(vUv)*.125; float t0=floor(vA.x); vec4 s=tile(t0,vUv,dx,dy); if(vA.y>0.) s=mix(s,tile(t0+1.,vUv,dx,dy),vA.y);
   float f=1.; if(uSoft>.5){ float d=sceneDepth()-vZ; f=clamp(d/max(vSN.x,1e-3),0.,1.); if(d<=0.) discard; f=f*f*(3.-2.*f); } else f=smoothstep(0.,vSN.x*.8,vY); // without scene depth, fade towards the ground plane

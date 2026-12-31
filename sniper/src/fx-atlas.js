@@ -30,7 +30,7 @@ void main(){
       heat+=w*clamp(d*1.25-.35*length(q)+.28,0.,1.); T*=1.-a; if(T<.02) break; }
     float A=1.-T; N=normalize(N+vec3(0,0,1e-4)); float f=smoothstep(1.,.72,r)*edge(p);
     if(uKind<.5) o=vec4(A*f, N.xy*.5+.5, occ/max(A,1e-3));
-    else { float ero=smoothstep(uT*.55-.12,uT*.55+.2,fbm(vec3(p*3.2,uSeed+uT*1.3),4)+.12); o=vec4(A*f*ero, N.xy*.5+.5, clamp(heat/max(A,1e-3)*(.22+1.25*smoothstep(.30,.70,fbm(vec3(p*(3.4+uT*1.6),uT*2.+uSeed),4)))*ero*1.12,0.,1.)); }
+    else { float ero=smoothstep(uT*.55-.12,uT*.55+.2,fbm(vec3(p*3.2,uSeed+uT*1.3),4)+.12); o=vec4(A*f*ero, N.xy*.5+.5, clamp(heat/max(A,1e-3)*(.22+1.25*smoothstep(.22,.80,fbm(vec3(p*(3.4+uT*1.6),uT*2.+uSeed),4)))*ero*1.12,0.,1.)); }
   } else if(uKind<2.5){ // muzzle flash seen from the front: uneven petals with torn edges
     float s=0., core=0.; float np=4.+floor(h11(uSeed*3.)*3.);
     for(float i=0.;i<np;i++){ float a=6.2832*(i+(h11(uSeed*7.+i)-.5)*.55)/np, L=.42+.5*h11(uSeed*13.+i*3.); float d=abs(mod(th-a+3.14159,6.2832)-3.14159);

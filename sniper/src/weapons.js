@@ -1,4 +1,5 @@
 // First-person weapons: viewmodels, handling, recoil, reloads, hitscan fire and grenades.
+import { createRounds } from './rounds.js';
 import * as THREE from 'three';
 import { createMaterials } from './weapons-mat.js';
 import { Vox } from './weapons-geo.js';
@@ -23,7 +24,7 @@ const SPEC = [
   { name: 'DL-12 Breacher', short: 'Shotgun', kind: 0, reload: 0, slow: 1.05, sound: 'shotgun', auto: true, rpm: 84, mag: 8, reserve: 48, pellets: 9, dmg: 19, head: 1.5, limb: 0.85, fall: [9, 26, 0.22], hip: 0.050, ads: 0.034, bloom: 0, bloomMax: 0.01, adsFov: 60, vmAds: 40, adsTime: 0.17, flash: 1.9, shell: 1.6, rack: 0.62, force: 5.5,
     hipPose: [0.094, -0.122, -0.262, 0.020, 0.060, 0.020], eye: 0.150, kick: { z: 2.3, rx: 4.2, ry: 0.8, rz: 2.6, y: 0.4 }, pattern: [30, 3], shake: 0.26 },
   { name: 'DL-9 Sidearm', short: 'Sidearm', kind: 1, reload: 1, pattern: [16, 0], sound: 'pistol', auto: false, rpm: 420, mag: 15, reserve: 60, dmg: 40, head: 2.4, limb: 0.75, fall: [22, 60, 0.5], hip: 0.017, ads: 0.0012, bloom: 0.0085, bloomMax: 0.03, adsFov: 60, vmAds: 42, adsTime: 0.16, flash: 0.7, shell: 0.7,
-    hipPose: [0.076, -0.108, -0.355, 0.02, 0.055, 0.0], eye: 0.250, kick: { z: 0.85, rx: 5.2, ry: 0.7, rz: 1.8, y: 0.2 } },
+    hipPose: [0.076, -0.108, -0.355, 0.02, 0.055, 0.0], eye: 0.430, kick: { z: 0.85, rx: 5.2, ry: 0.7, rz: 1.8, y: 0.2 } },
   { name: 'DL-84 Hammer', short: 'Rockets', kind: 0, reload: 0, slow: 1.3, sound: 'launcher', auto: false, rpm: 50, mag: 3, reserve: 6, dmg: 340, head: 1, limb: 1, fall: [200, 201, 1], hip: 0.006, ads: 0.001, bloom: 0, bloomMax: 0.01, adsFov: 58, vmAds: 44, adsTime: 0.28, flash: 2.6, shell: 0, rocket: true, found: true,
     hipPose: [0.112, -0.112, -0.235, 0.020, 0.040, 0.030], eye: 0.150, kick: { z: 1.8, rx: 3.0, ry: 0.5, rz: 2.2, y: 0.3 }, pattern: [22, 2], shake: 0.3 }
 ];
@@ -111,7 +112,7 @@ export async function createWeapons(ctx) {
 
   // ---- state
   const NADES = 4;
-  const state = { name: SPEC[0].name, mag: 30, magSize: 30, reserve: 180, reloading: false, reloadProgress: 0, ads: 0, spread: 0.02, grenades: NADES, index: 0, scope: 0, owned: SPEC.map(s => !s.found), slots: SPEC.map(s => s.short), aimNade: false, mods: {} }; const magOf = i => Math.round(SPEC[i].mag * (SPEC[i].rocket ? 1 : state.mods.mag)), resOf = i => Math.round(SPEC[i].reserve * state.mods.mag), plain = () => Object.assign(state.mods, { dmg: 1, head: 1, reload: 1, spread: 1, mag: 1, nade: 1, nadeMax: NADES, air: 1 }); plain();
+  const state = { name: SPEC[0].name, mag: 30, magSize: 30, reserve: 180, reloading: false, reloadProgress: 0, ads: 0, spread: 0.02, grenades: NADES, index: 0, scope: 0, owned: SPEC.map(s => !s.found), slots: SPEC.map(s => s.short), aimNade: false, mods: {} }; const magOf = i => Math.round(SPEC[i].mag * (SPEC[i].rocket ? 1 : state.mods.mag)), resOf = i => Math.round(SPEC[i].reserve * state.mods.mag), plain = () => Object.assign(state.mods, { dmg: 1, head: 1, reload: 1, spread: 1, mag: 1, nade: 1, nadeMax: NADES, air: 1, bounce: 0, burn: 0, arc: 0, burst: 0, split: 0, twin: 0, rush: 0, final: 0 }); plain(); const rounds = createRounds(ctx, state.mods);
   const ammo = SPEC.map(s => ({ mag: s.mag, reserve: s.reserve }));
   let nadeReq = 0, act = null, actT = 0, next = 0, cd = 0, burst = 0, sinceShot = 9, bloom = 0, raise = 0, sprint = 0, buffered = 0, autoRe = 0, bolt = 0, boltT = 9, locked = false, trig = 0, wall = 0, slide = 0, crouch = 0, flashT = 0, equip = 0, recP = 0, recY = 0, thrown = false, stage = 0, fovKick = 0, empty = false, air = 0, moveK = 0, reP = 0, rackT = 9, scoped = false;
   // springs: value and velocity pairs
@@ -131,21 +132,21 @@ export async function createWeapons(ctx) {
     g.muzzle.getWorldPosition(mz); if (state.scope > 0.5) mz.copy(o).addScaledVector(camV, 0.9).addScaledVector(upv, -0.12);
     ctx.events.emit('shot', { weapon: s.name });
     if (s.rocket) launch(d); else {
-      const tally = new Map(), base = d.clone(), n = s.pellets || 1;
+      const tally = new Map(), base = d.clone(), twin = state.mods.twin && !s.pellets, n = s.pellets || (twin ? 2 : 1), boost = (twin ? 0.85 : 1) * (state.mods.final && a.mag < magOf(state.index) * 0.25 ? 2 : 1); let jumped = false;
       for (let i = 0; i < n; i++) {
         const r = state.spread * (n > 1 ? Math.sqrt((i + Math.random()) / n) : Math.sqrt(Math.random())), t = n > 1 ? i * 2.4 + Math.random() : Math.random() * 6.2832; d.copy(base).addScaledVector(rt, Math.cos(t) * r).addScaledVector(upv, Math.sin(t) * r).normalize();
         const w = ctx.physics.raycast(o, d, 260); let far = w ? w.distance : 260, from = 0, stop = null;
         for (let k = s.pierce || 1; k-- > 0;) { // a heavy round goes on through whoever it drops
           sv.copy(o).addScaledVector(d, from); const en = ctx.enemies.raycast(sv, d, far - from), th = ctx.hitTarget(sv, d, en ? en.distance : far - from);
-          if (th) { stop = th.point; ctx.fx.impact(th.point, th.normal || sv.copy(d).negate(), 'metal'); const T = tally.get(th.key) || { th, dmg: 0 }; T.dmg += s.dmg * state.mods.dmg * state.mods.air; tally.set(th.key, T); break; }
+          if (th) { stop = th.point; ctx.fx.impact(th.point, th.normal || sv.copy(d).negate(), 'metal'); const T = tally.get(th.key) || { th, dmg: 0 }; T.dmg += s.dmg * boost * state.mods.dmg * state.mods.air; tally.set(th.key, T); break; }
           if (!en) break;
-          const D = en.distance + from, f = s.fall, c = D <= f[0] ? 1 : lerp(1, f[2], clamp((D - f[0]) / (f[1] - f[0]))), dmg = s.dmg * state.mods.dmg * c * (en.part === 'head' ? s.head * state.mods.head : en.part === 'limb' ? s.limb : 1);
+          const D = en.distance + from, f = s.fall, c = D <= f[0] ? 1 : lerp(1, f[2], clamp((D - f[0]) / (f[1] - f[0]))), dmg = s.dmg * boost * state.mods.dmg * c * (en.part === 'head' ? s.head * state.mods.head : en.part === 'limb' ? s.limb : 1);
           const T = tally.get(en.enemy) || { en, dmg: 0, dir: d.clone() }; T.dmg += dmg; if (en.part === 'head') T.en = en; tally.set(en.enemy, T); if (en.part === 'shield') { if (i < 4) ctx.fx.impact(en.point, en.normal, 'metal'); } else if (i < 4) ctx.fx.hitPuff(en.point, d); stop = en.point.clone(); from = D + 0.35; if (T.dmg < en.enemy.hp) break;
         }
-        if (!stop && w) { pt.copy(w.point); if (n === 1 || i % 2 === 0) ctx.fx.impact(w.point, w.normal, w.material); } else if (stop) pt.copy(stop); else pt.copy(o).addScaledVector(d, 260);
+        if (!stop && w) { pt.copy(w.point); if (n === 1 || i % 2 === 0) ctx.fx.impact(w.point, w.normal, w.material); } else if (stop) pt.copy(stop); else pt.copy(o).addScaledVector(d, 260); if (state.mods.bounce && !jumped && !stop && w) { jumped = true; rounds.landed(sv.copy(w.point).addScaledVector(w.normal, 0.15).clone(), null, s.dmg * boost * state.mods.dmg); }
         if (n === 1 || i % 3 === 0) ctx.fx.tracer(mz, pt, s.tracer);
       }
-      for (const [who, T] of tally) { const killed = T.th ? !!T.th.hit(T.dmg, base) : !!ctx.enemies.damage(who, T.dmg, { part: T.en.part, dir: T.dir, force: s.force }); ctx.events.emit('hit', { part: T.th ? 'body' : T.en.part, killed }); }
+      for (const [who, T] of tally) { const killed = T.th ? !!T.th.hit(T.dmg, base) : !!ctx.enemies.damage(who, T.dmg, { part: T.en.part, dir: T.dir, force: s.force }); ctx.events.emit('hit', { part: T.th ? 'body' : T.en.part, killed }); if (!T.th && T.en.part !== 'shield') { rounds.landed(T.en.point.clone().addScaledVector(T.dir, -0.1), who, T.dmg / (s.pellets ? 3 : 1)); } }
       if (s.scope) ctx.fx.trail?.(mz, pt);
     }
     ctx.fx.muzzleFlash(mz, camV, s.flash * lerp(1, 0.2, state.ads)); rackT = s.rack ? 0 : 9;
@@ -205,7 +206,7 @@ export async function createWeapons(ctx) {
       if (n.t <= 0) boom(n);
     }
   }
-  function boom(n) { n.live = false; n.o.visible = false; const p = n.o.position.clone(); p.y += 0.12; blast(p, 7.5 * state.mods.nade, 260 * state.mods.nade); }
+  function boom(n) { n.live = false; n.o.visible = false; const p = n.o.position.clone(); p.y += 0.12; blast(p, 7.5 * state.mods.nade, 260 * state.mods.nade); rounds.split(p, blast); }
   function blast(p, radius, dmg, k = 1) {
     const pl = ctx.player, dist = p.distanceTo(pl.eye); ctx.fx.explosion(p); play('explosion', { position: p }); ctx.blast(p, radius, dmg);
     if (dist < 7.5 && (ctx.physics.lineOfSight(p, pl.eye) || ctx.physics.lineOfSight(p, sv.set(pl.position.x, pl.position.y + 0.8, pl.position.z)))) pl.damage(70 * Math.pow(1 - dist / 7.5, 1.1), p, 'blast');
@@ -247,7 +248,7 @@ export async function createWeapons(ctx) {
     if (act === 'reload') {
       const r = RL, T = r.t[empty ? 1 : 0]; state.reloadProgress = clamp(actT / T);
       if (stage === 0 && actT >= r.out) { stage = 1; play('reloadOut'); sp.rx[1] -= 0.6; sp.ky[1] += 0.12; sp.cx[1] -= 0.16; sp.cz[1] += 0.22; }
-      if (stage === 1 && actT >= r.in) { stage = 2; play('reloadIn'); const n = Math.min(magOf(state.index) - a.mag, a.reserve); a.mag += n; a.reserve -= n; sync(); sp.rx[1] += 1.2; sp.ky[1] += 0.30; sp.rz[1] += 0.8; sp.cx[1] += 0.34; sp.cz[1] -= 0.30; }
+      if (stage === 1 && actT >= r.in) { stage = 2; play('reloadIn'); const n = Math.min(magOf(state.index) - a.mag, a.reserve); a.mag += n; if (state.index !== 3) a.reserve -= n; /* the sidearm never runs out */ sync(); sp.rx[1] += 1.2; sp.ky[1] += 0.30; sp.rz[1] += 0.8; sp.cx[1] += 0.34; sp.cz[1] -= 0.30; }
       if (stage === 2 && empty && actT >= r.bolt) { stage = 3; play('bolt'); locked = false; sp.rx[1] -= 0.9; sp.kz[1] += 0.25; sp.rz[1] -= 1.2; sp.cx[1] -= 0.12; }
       if (stage === 2 && !empty) locked = false; if (r.tug && !tugged && actT >= r.tug) { tugged = true; sp.cx[1] -= 0.20; sp.cz[1] += 0.14; sp.rx[1] -= 0.5; }
       if (actT >= T || (stage >= (empty ? 3 : 2) && buffered > 0 && actT > T - 0.42)) setAct(null);
@@ -259,13 +260,13 @@ export async function createWeapons(ctx) {
     const want = S.auto ? I.fire || buffered > 0.12 : buffered > 0;
     if (cd < -dt) cd = Math.min(0, cd + 0) < -0.02 && !want ? 0 : Math.max(cd, -dt);
     if (alive && want && !act && raise <= 0 && !P.sprinting && wall < 0.75 && cd <= 0) {
-      if (a.mag > 0) { shoot(); cd += 60 / S.rpm; buffered = 0; }
-      else { play('dryfire'); trig = 1; cd = 0.3; buffered = 0; if (a.reserve > 0) autoRe = 0.16; }
+      if (a.mag > 0) { shoot(); cd += 60 / S.rpm / (rounds.fast > 0 ? 1.5 : 1); buffered = 0; }
+      else { play('dryfire'); trig = 1; cd = 0.3; buffered = 0; if (a.reserve > 0) autoRe = 0.16; else if (!ctx.touch) { const k = [0, 2, 1, 3].find(i => state.owned[i] && ammo[i].mag + ammo[i].reserve > 0); if (k !== undefined) I.switchTo = k; } }
     }
     // ---- aiming
     const canAds = alive && I.ads && !act && !P.sprinting && raise < 0.06 && wall < 0.9; state.ads = clamp(state.ads + (canAds ? dt : -dt * 1.1) / S.adsTime); const ad = ease(state.ads);
     const mv = clamp(P.speed / 4.7, 0, 1.6); moveK += (mv - moveK) * damp(9, dt); air += ((P.grounded ? 0 : 1) - air) * damp(12, dt); crouch += ((P.crouching && !P.sliding ? 1 : 0) - crouch) * damp(10, dt);
-    const close = ctx.touch && S.scope && ctx.aim?.on && ctx.aim.range < 10 ? 0.15 : 1; // close up the sniper rifle is sure from the hip
+    const close = ctx.touch && ctx.aim?.on && !S.pellets ? S.scope ? ctx.aim.range < 10 ? 0.15 : 1 : 0.4 : 1; // a locked gun is steadier in the hands
     state.spread = close * lerp((S.hip * (1 - 0.25 * crouch) + 0.013 * moveK + 0.03 * air + bloom) * state.mods.spread, S.ads + 0.0022 * moveK + 0.02 * air + bloom * 0.045, ad);
     // ---- recoil recovery: part of the climb settles once firing stops, less whatever the player already pulled down
     if (I.lookY > 0) recP = Math.max(0, recP - I.lookY * 0.0021 * (ctx.sensitivity || 1) * (cam.fov / 75));
@@ -337,7 +338,7 @@ export async function createWeapons(ctx) {
     // ---- lights and optic
     flashT -= dt; if (flashT <= 0) flash.intensity = 0; else flash.intensity *= Math.exp(-28 * dt);
     if (g.reticle) { root.updateMatrixWorld(true); m1.copy(g.reticle.matrixWorld).invert(); mats.reticle.uniforms.eye.value.setFromMatrixPosition(cam.matrixWorld).applyMatrix4(m1); }
-    stepNades(dt); stepRockets(dt); showArc(alive && act === 'nade' && !thrown && !!I.grenadeHeld);
+    rounds.update(dt); stepNades(dt); stepRockets(dt); showArc(alive && act === 'nade' && !thrown && !!I.grenadeHeld);
     // the view takes the pull and the blow of a magazine change. The player module sets the camera afresh every frame, so nothing accumulates
     const cx = spring(sp.cx, 0, 210, 19, dt), cz = spring(sp.cz, 0, 190, 17, dt); if (alive && Math.abs(cx) + Math.abs(cz) > 1e-5) { cam.rotation.x += cx; cam.rotation.z += cz; cam.updateMatrixWorld(true); }
   }
@@ -345,7 +346,7 @@ export async function createWeapons(ctx) {
   const V1 = V(1, 0, 0), nk = new Float32Array(6); let openK = 0, downT = 0, tugged = false;
   const NADE = [[0, -0.16, -0.42, -0.20, 0.2, 0, 0], [0.12, -0.17, -0.34, -0.22, 0.3, -0.1, 0.4], [0.27, -0.175, -0.115, -0.24, 0.9, -0.15, 0.55], [0.34, -0.18, -0.085, -0.21, 1.05, -0.15, 0.5], [0.42, -0.10, -0.060, -0.44, 0.0, -0.25, 0.35], [0.54, -0.05, -0.22, -0.46, -0.9, -0.3, 0.2], [0.70, -0.14, -0.42, -0.28, -0.5, 0, 0], [0.82, -0.14, -0.42, -0.28, 0, 0, 0]];
 
-  function reset() { nadeReq = 0; plain();
+  function reset() { rounds.reset(); nadeReq = 0; plain();
     ammo.forEach((a, i) => { a.mag = SPEC[i].mag; a.reserve = SPEC[i].reserve; state.owned[i] = !SPEC[i].found; }); rackT = 9; for (const r of rockets) { r.live = false; r.o.visible = false; } state.grenades = NADES; state.ads = 0; setAct(null); show(0); for (const k in sp) sp[k][0] = sp[k][1] = 0;
     cd = burst = bloom = raise = sprint = buffered = autoRe = trig = wall = slide = crouch = flashT = recP = recY = fovKick = air = moveK = reP = downT = 0; boltT = sinceShot = 9; locked = false; equip = 1; flash.intensity = 0; state.spread = SPEC[0].hip; for (const n of nades) { n.live = false; n.o.visible = false; } cam.fov = ctx.baseFov || 75; cam.updateProjectionMatrix();
   }

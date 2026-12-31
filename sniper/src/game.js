@@ -36,7 +36,7 @@ export function createGame(ctx) {
   const type = () => { const r = Math.random(), m = KINDS[g.kind].mix; if (m) return r < m[0] ? 'heavy' : r < m[1] ? 'rusher' : 'rifleman'; return g.wave >= 3 && r < 0.08 + g.wave * 0.015 ? 'heavy' : g.wave >= 2 && r < 0.38 ? 'rusher' : 'rifleman'; };
   function spawnPoint() {
     const p = ctx.player.position, eye = ctx.player.eye;
-    const s = ctx.world.enemySpawns.map(v => { const d = v.distanceTo(p); return { v, w: (d < 18 ? 100 : 0) + (g.wave < 3 && d > 48 ? 30 : 0) + (ctx.physics.lineOfSight(eye, v.clone().setY(1.6)) ? 14 : 0) + Math.random() * 30 + d * 0.15 }; }).sort((a, b) => a.w - b.w)[0].v;
+    const s = ctx.world.enemySpawns.map(v => { const d = v.distanceTo(p); return { v, w: (d < 18 ? 100 : 0) + (g.wave < 3 && d > 48 ? 30 : 0) + (g.hold?.pos.y > 2 ? d * 1.6 : 0) + (ctx.physics.lineOfSight(eye, v.clone().setY(1.6)) ? 14 : 0) + Math.random() * 30 + d * 0.15 }; }).sort((a, b) => a.w - b.w)[0].v;
     return ctx.nav.randomFree(s.x, s.z, 2.5) || s;
   }
   // snipers take the tower and the stacked containers, one place each
@@ -61,6 +61,8 @@ export function createGame(ctx) {
     const p = ctx.player.position, h = g.hold;
     if (h && h.t < h.need) { h.inside = Math.abs(p.y - h.pos.y) < 1.5 && Math.hypot(p.x - h.pos.x, p.z - h.pos.z) < HOLD_R; if (h.inside) h.t += dt; ring.material.opacity = h.inside ? 0.6 + 0.3 * Math.sin(time * 5) : 0.85;
       if (h.t >= h.need) { award(500); ctx.events.emit('held'); ctx.weapons.refill(); ctx.audio.play('pickup'); ctx.events.emit('feed', 'Point held, 500 bonus'); g.hold = null; hide(ring); } }
+    // a point upstairs is stormed: they come up both ways
+    if (h && h.pos.y > 2 && h.inside && (h.push = (h.push ?? 1) - dt) <= 0) { h.push = 3.5; let n = 6; for (const e of ctx.enemies.list) if (n && e.alive && !e.fixed && !e.role && e.type !== 'heavy' && Math.abs(e.position.y - p.y) > 1.5) { n--; e.state = 'rush'; e.age = Math.max(e.age, 90); e.cover = null; e.goal?.set(p.x, 0, p.z); e.path = null; e.wantPath = true; } }
     if (g.drop) { const q = g.drop.pos, k = g.drop.perk; kit.rotation.y = time * 1.1; kit.position.y = 0.45 + Math.sin(time * 2.2) * 0.05;
       if (p.y < 1.5 && Math.hypot(p.x - q.x, p.z - q.z) < 1.5) { ctx.player.perks[k[0]] = true; g.drop = null; hide(kit); ctx.audio.play('pickup'); ctx.events.emit('banner', { title: k[1], text: k[2], small: true }); } }
   }
@@ -138,7 +140,7 @@ export function createGame(ctx) {
   };
   const STREAK = [, , 'Double kill', 'Triple kill', 'Overrun', 'Rampage', 'Unstoppable'];
   function chain() { g.streak++; g.best = Math.max(g.best || 0, g.streak); streakT = 4.2; const s = g.streak; if (s < 2) return 0; const b = 50 * Math.min(8, s - 1); ctx.events.emit('streak', { n: s, text: STREAK[Math.min(6, s)], bonus: b }); if (s === 5) ctx.audio.say?.('streak', 0.4); return b; }
-  ctx.events.on('enemyKilled', e => { const N = e.role === 'shield' ? 'shield carrier' : e.role || e.type, T = N[0].toUpperCase() + N.slice(1); if (e.by) { ctx.events.emit('feed', { text: e.by.name + ' got a ' + N, ally: true }); return; } const hs = e.part === 'head', n = (e.type === 'heavy' ? 250 : e.role ? 200 : 100) + (hs ? 50 : 0); g.kills++; if (hs) g.headshots++; ctx.audio.play('kill'); award(n + chain()); ctx.events.emit('feed', { text: T + ' down', headshot: hs }); });
+  ctx.events.on('enemyKilled', e => { const N = e.role === 'shield' ? 'shield carrier' : e.role || e.type, T = N[0].toUpperCase() + N.slice(1); if (e.by) { ctx.events.emit('feed', { text: e.by.name + ' got a ' + N, ally: true }); return; } const hs = e.part === 'head', n = (e.type === 'heavy' ? 250 : e.role ? 200 : 100) + (hs ? 100 : 0); g.kills++; if (hs) g.headshots++; ctx.audio.play('kill'); award(n + chain()); ctx.events.emit('feed', { text: T + ' down', headshot: hs }); });
   ctx.events.on('targetDown', e => { if (e.by) { ctx.events.emit('feed', { text: e.by.name + ' got a drone', ally: true }); return; } g.kills++; ctx.audio.play('kill'); award(e.points + chain()); ctx.events.emit('feed', { text: e.name + ' destroyed' }); if (e.kind === 'heli') { ctx.audio.say?.('gunshipDown', 1.2); ctx.events.emit('banner', { title: 'Gunship destroyed', text: '2,500 points' }); } });
   ctx.events.on('sniperAim', () => tell('sniper', 'Sniper', 'Move when the red beam stops, then shoot back')); ctx.events.on('allyDown', e => { ctx.events.emit('feed', { text: e.name + ' is down', bad: true }); ctx.audio.say?.('mandown', 0.2); }); ctx.events.on('droneLock', () => { if (Math.random() < 0.5) ctx.audio.say?.('strike', 0); }); ctx.events.on('playerDied', () => ctx.audio.say?.('lost', 1));
   ctx.events.on('shot', () => g.shots++); ctx.events.on('hit', e => { if (!e.melee) g.hits++; });

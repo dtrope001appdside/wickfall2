@@ -39,10 +39,11 @@
       <label><span class="row"><span id="sensName">Mouse sensitivity</span><output id="sensOut"></output></span><input id="sens" type="range" min="0.2" max="3" step="0.05" value="1"></label>
       <label><span class="row">Volume<output id="volOut"></output></span><input id="vol" type="range" min="0" max="1" step="0.02" value="0.7"></label>
       <label id="assistRow">Aim help<span class="sel"><select id="assist"><option value="on">On</option><option value="off">Off</option></select></span></label>
-      <label id="autofireRow" hidden>Shooting<span class="sel"><select id="autofire"><option value="off">When I press</option><option value="on">By itself, on target</option></select></span></label>
+      <label id="autofireRow" hidden>Shooting<span class="sel"><select id="autofire"><option value="off">On press</option><option value="on">By itself</option></select></span></label>
+      <label id="sideRow" hidden>Shoot button<span class="sel"><select id="side"><option value="right">Right thumb</option><option value="left">Left thumb</option></select></span></label>
     </div>
     <div id="paneKeys" hidden><ul id="keysTouch" class="keys" hidden>
-      <li><kbd>Left thumb</kbd>Run</li><li><kbd>Drag on the right</kbd>Look around</li><li><kbd>Hold the red button</kbd>Shoot, and it aims at the nearest enemy</li><li><kbd>Drag while shooting</kbd>Move on to the next enemy</li><li><kbd>Sniper rifle</kbd>Hold to look, let go to shoot</li><li><kbd>Tap the ammunition</kbd>Next weapon</li><li><kbd>Grenade</kbd>Tap to throw, or hold and drag to aim</li>
+      <li><kbd>Left thumb</kbd>Run</li><li><kbd>Drag on the right</kbd>Look around</li><li><kbd>Hold the red button</kbd>Shoot, and it aims at the nearest enemy</li><li><kbd>Slide sideways while shooting</kbd>Next enemy</li><li><kbd>Slide up a little</kbd>Aim at the head</li><li><kbd>Slide up far</kbd>Aim at a drone</li><li><kbd>Sniper rifle</kbd>Hold: it shoots when the sight is steady</li><li><kbd>Tap the ammunition</kbd>Next weapon</li><li><kbd>Grenade</kbd>Tap to throw, or hold and drag to aim</li>
     </ul><ul id="keysDesk" class="keys">
       <li><kbd>W A S D, arrows</kbd>Run</li><li><kbd>Mouse</kbd>Aim</li><li><kbd>Left click</kbd>Shoot</li><li><kbd>Right click</kbd>Look down the sight</li><li><kbd>G</kbd>Grenade</li><li><kbd>1 to 5, wheel</kbd>Change weapon</li><li><kbd>Space</kbd>Jump</li><li><kbd>Esc</kbd>Pause</li><li><kbd>Also</kbd>R reload, C crouch, V strike, Shift walk</li>
     </ul></div>
