@@ -23,7 +23,10 @@ const kit=createKit(ctx),safe={t:0,r:0,b:0,l:0},TOUR=new Set(['little','wild','r
 const inset=()=>{safe.t=top+(ctx.preview&&TOUR.has(Z.name)?kit.band:0);};
 const fade={v:1,to:0,then:null};
 let screens={},cur=null;
-ctx.go=(name,params={})=>{fade.to=1;fade.then=()=>{cur?.exit?.();ui.release();cur=screens[name];Z.name=name;inset();fade.to=0;cur.enter?.(params);};};   // fade.to first: enter may send us on at once, and that closes the curtain again
+// doors: the X on the sleeping screens starts the whole game again at the choice of the age group. On a web page that is a real new start, which also
+// brings the newest version to a tab that was left open; in the app and inside another page it is the same first page without loading again
+const alone=()=>{try{return Z.alone??(!phone.app&&window.top===window&&/^https?:$/.test(location.protocol));}catch{return false;}};
+ctx.go=(name,params={})=>{fade.to=1;fade.then=()=>{cur?.exit?.();if(params.doors===true&&alone()){save.write();audio.visible?.(false);location.replace(location.pathname+'?doors=1');return;}ui.release();cur=screens[name];Z.name=name;inset();fade.to=0;cur.enter?.(params);};};   // fade.to first: enter may send us on at once, and that closes the curtain again
 function size(){const w=innerWidth,h=innerHeight;if(!(w>1&&h>1))return;W=w;H=h;D=devicePixelRatio||1;const cs=getComputedStyle($('a11y')),n=k=>parseFloat(cs[k])||0;top=n('paddingTop');safe.r=n('paddingRight');safe.b=n('paddingBottom');safe.l=n('paddingLeft');
  for(const c of[world,uiC]){c.style.width=w+'px';c.style.height=h+'px';}ui.resize(w,h,Math.min(2,D),safe);inset();ctx.gfx?.resize(w,h);cur?.resize?.(w,h);}
 addEventListener('resize',size);
@@ -47,11 +50,11 @@ async function boot(){try{
  ctx.gfx=createGfx(ctx,world);size();
  await Promise.race([(async()=>letters())().catch(()=>{}),new Promise(r=>setTimeout(r,1500))]);
  screens={start:start(ctx),field:field(ctx),grown:grown(ctx),dusk:dusk(ctx),little:little(ctx),wild:wild(ctx),rush:rush(ctx),dash:dash(ctx)};Z.screens=screens;
- const go=q.get('go');cur=screens.start;Z.name='start';cur.enter({});
+ const go=q.get('go'),doors=q.has('doors');if(doors)history.replaceState(null,'',location.pathname);cur=screens.start;Z.name='start';cur.enter({doors});
  // the installed app: it says when a break is due. A rest that still runs, or has just ended, opens where it was left
  const d=save.data,place=()=>d.age==='little'?'little':'field',due=()=>{const d=save.data,here=ctx.breaking&&d.age&&Z.name===(d.age==='little'?'little':'field');ctx.breaking=true;if(here)return;if(!d.age)ctx.go('start');else if(left(d)>0||Z.name!=='start'&&Z.name===(d.age==='little'?'little':'field')&&running(d))return;else ctx.go(d.age==='little'?'little':'field',{go:'break'});};
  window.zikiPhone=w=>{if(w==='break')due();};if(phone.app){audio.unlock();phone.lang(i18n.getLang());if(d.age)phone.age(d.age);}
- if(go==='break')due();else if(go&&screens[go])ctx.go(go,Object.fromEntries(q));else if(d.age&&(left(d)>0||phone.app&&running(d)))ctx.go(place(),{from:'start'});
+ if(go==='break')due();else if(doors);else if(go&&screens[go])ctx.go(go,Object.fromEntries(q));else if(d.age&&(left(d)>0||phone.app&&running(d)))ctx.go(place(),{from:'start'});
  document.addEventListener('visibilitychange',()=>{if(Z.lost)return;cur?.visible?.(!document.hidden);audio.visible?.(!document.hidden);});
  $('wait')?.remove();Z.ready=true;requestAnimationFrame(frame);
 }catch(e){console.error(e);Z.failed=e.message;$('say').textContent=i18n.t('fail');notice('fail');if(phone.app){const b=document.createElement('button');b.type='button';b.textContent=i18n.t('st.grown');b.onclick=()=>phone.setup(i18n.getLang());document.getElementById('notice').append(b);}}}

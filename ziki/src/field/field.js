@@ -40,7 +40,7 @@ export default ctx=>{
  // ---- choose ----
  const SORTS=[...KINDS.filter(k=>sort('wild',k).length),'out'];
  function choose(dt){const s=K.safe(),u=ui.u,port=ui.portrait,low=ui.H<420,kick=only?t(only==='out'?'f.out':'k.'+only):t(ctx.breaking?'r.kick':'f.kick');K.scrim(0,ui.H,.5,.72);
-  const bar=Math.max(40,40*u),hy=s.t+bar/2;if(K.round('no',ui.mx(s.l+bar/2),hy,bar/2,'close',{label:t('f.no'),esc:true}))from==='menu'?leave('start'):rests()>0&&F().active?(take(F().active),dark()):ctx.breaking?leave('start'):bye();
+  const bar=Math.max(40,40*u),hy=s.t+bar/2;if(K.round('no',ui.mx(s.l+bar/2),hy,bar/2,'back',{label:t('f.no'),esc:true}))from==='menu'?leave('start'):rests()>0&&F().active?(take(F().active),dark()):ctx.breaking?leave('start'):bye();
   const q=Math.max(38,38*u),fg=Math.min(9*u,(s.w-q*7)/6),fw=q*7+fg*6,titleW=s.w-bar*2-24*u-(low?fw+20*u:0);const ts=Math.min(25*u,25*u*titleW/K.measure(t('f.choose'),25*u,700));if(low)ui.text(t('f.choose'),ui.mx(s.l+bar+14*u),hy,{size:ts,weight:700});
   else if(port){ui.text(kick,ui.W/2,hy-1,{size:Math.max(12.5,14.5*u),weight:600,align:'center',color:AMBER});ui.text(t('f.choose'),ui.W/2,s.t+bar+14*u,{size:Math.min(26*u,26*u*s.w/K.measure(t('f.choose'),26*u,700)),weight:700,align:'center'});}
   else{ui.text(kick,ui.W/2,hy-15*u,{size:14.5*u,weight:600,align:'center',color:AMBER});ui.text(t('f.choose'),ui.W/2,hy+11*u,{size:ts,weight:700,align:'center'});}
