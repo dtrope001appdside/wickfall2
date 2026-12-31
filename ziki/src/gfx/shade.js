@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 const u=v=>({value:v}),c=()=>u(new THREE.Color());
 export const U={uWay:u(new THREE.Vector4(1,0,0,0)),uWayY:u(0),/* where the moving way lies (temple run): cos, sin, offset; at rest everywhere else */uT:u(0),uBend:u(new THREE.Vector2()),uX:u(0),uCam:u(new THREE.Vector3()),uWind:u(1),uKey:u(new THREE.Vector3(-.45,.75,.5).normalize()),uSunD:u(new THREE.Vector3(-.12,.2,-1).normalize()),uRim:u(new THREE.Vector3(-.3,.55,-.8).normalize()),
- uKeyC:c(),uRimC:c(),uSkyL:c(),uGnd:c(),uFogC:c(),uFogS:c(),uFogL:c(),uFog:u(new THREE.Vector4(16,.02,-3,.2)),uPaint:u(null),uWater:u(-3),uGlow:u(1),uFoot:u(new THREE.Vector4(0,-99,0,0)),/* where Ziki stands, and how wide the dark is on the ground, for cards that throw no shadows */uWet:u(0),uClear:u(new THREE.Vector4(0,0,0,0)),uNear:u(new THREE.Vector3(.35,1.9,0))}; // uNear: what lies between Ziki and the eye melts away (temple run): from, to (scene z), on
+ uKeyC:c(),uRimC:c(),uSkyL:c(),uGnd:c(),uFogC:c(),uFogS:c(),uFogL:c(),uFog:u(new THREE.Vector4(16,.02,-3,.2)),uPaint:u(null),uWater:u(-3),uGlow:u(1),uToy:u(0),/* 1: wood as smooth as a toy (games for the young) */uFoot:u(new THREE.Vector4(0,-99,0,0)),/* where Ziki stands, and how wide the dark is on the ground, for cards that throw no shadows */uWet:u(0),uClear:u(new THREE.Vector4(0,0,0,0)),uNear:u(new THREE.Vector3(.35,1.9,0))}; // uNear: what lies between Ziki and the eye melts away (temple run): from, to (scene z), on
 // ---- THE SHIFT (temple run): two times in one place. Light, fog and paint exist twice (A now, B then); up to three fronts roll away from Ziki, and every point
 // of the picture knows by its distance on which side of them it lies. uWv: radius of the newest, second and third front, and the time the newest one brings (0 now, 1 then).
 export const SHIFT={on:false,paint:false,fine:false,stuff:0,back:false}; // back: what is made now is scenery (worlds.js) and steps behind the way.
@@ -219,7 +219,7 @@ float getShadowMask(){
 #endif
 }
 #endif
-uniform vec4 uFoot;uniform sampler2D uPaint;uniform float uT,uWater,uGlow,uWet,uA;uniform vec3 uCam,uTint;uniform vec4 uWay;uniform float uWayY;centroid varying vec3 vC;centroid varying vec4 vF;varying vec2 vU;varying vec3 vW;varying vec3 vN;varying float vE;
+uniform vec4 uFoot;uniform sampler2D uPaint;uniform float uToy,uT,uWater,uGlow,uWet,uA;uniform vec3 uCam,uTint;uniform vec4 uWay;uniform float uWayY;centroid varying vec3 vC;centroid varying vec4 vF;varying vec2 vU;varying vec3 vW;varying vec3 vN;varying float vE;
 #ifdef WET
 varying float vWt;
 #endif
@@ -275,6 +275,7 @@ float cov=1.,hz=0.;
  if(vE>.5){c*=uGlow;}else{
 #ifdef BARK
  vec3 b=texture2D(uPaint,vU).rgb;float b1=texture2D(uPaint,vU+vec2(.014,0.)).g;bump=normalize(vec3(-vN.z,0.,vN.x)+1e-4)*(b.g-b1)*2.6;float gr=mix(smoothstep(.36,.62,b.g),.55,smoothstep(.005,.028,length(fwidth(vU))));c*=.42+.78*gr+.35*b.r*gr;
+ if(uToy>.5){float l=dot(vC,vec3(.3,.56,.14)),gv=smoothstep(.42,.56,texture2D(uPaint,vU*vec2(.45,.22)).g);bump*=.12;c=mix(mix(vec3(.17,.09,.06),vec3(.43,.26,.155),smoothstep(.02,.34,l))*(.84+.24*gv),vC*1.2,smoothstep(.0,.05,vC.g-vC.r));}
 #elif defined(HEWN)
  vec3 wq=vec3(vW.x*uWay.x-vW.z*uWay.y+uWay.z,vW.y-uWayY,vW.x*uWay.y+vW.z*uWay.x+uWay.w),
 #if defined(LITE)||defined(DUO)
@@ -405,6 +406,10 @@ float cov=1.,hz=0.;
  float sh=1.;
  #ifdef SHADE
  sh=getShadowMask();
+ #if defined(USE_SHADOWMAP)&&NUM_DIR_LIGHT_SHADOWS>0
+ sh=mix(1.,sh,directionalLightShadows[0].shadowIntensity);
+ #endif
+
  #endif
  vec3 n=normalize(vN+bump+vec3(0.,1e-5,0.)),V=normalize(uCam-vW);c=lit(n,V,c,sh);
  #ifdef CARVE

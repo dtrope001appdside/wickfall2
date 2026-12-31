@@ -16,7 +16,7 @@ const fresh=()=>({age:null,lang:null,quality:null,sound:true,voice:true,motion:n
  dash:{best:0,score:0,worlds:0,told:0,relics:[0,0,0,0,0,0],bank:0,look:null,goals:[],seen:[1,0,0,0,0,0],gone:[],round:0},   // the temple run: see dash/quest.js. seen holds the order in which the worlds were found
  play:{day:null,used:0,best:{},lvl:{},stars:0,spent:0,plays:0,pals:['bunny','bear','frog','chick','elephant','pig'],toys:[],made:[]},   // the games for 4 to 7: seconds played today, best rounds, how hard each game is, stars and how many of them went into eggs, friends that hatched, friends the child made
  grown:{perDay:2,play:20,open:false}});
-const merge=(a,b)=>{for(const k in b){if(k==='__proto__')continue;a[k]=b[k]&&typeof b[k]==='object'&&!Array.isArray(b[k])&&a[k]&&typeof a[k]==='object'?merge(a[k],b[k]):b[k];}return a;};
+const merge=(a,b)=>{for(const k in b){if(k==='__proto__')continue;const o=a[k];if(Array.isArray(o)&&!Array.isArray(b[k]))continue;if(o&&typeof o==='object'&&!Array.isArray(o)&&(!b[k]||typeof b[k]!=='object'||Array.isArray(b[k])))continue;a[k]=b[k]&&typeof b[k]==='object'&&!Array.isArray(b[k])&&a[k]&&typeof a[k]==='object'?merge(a[k],b[k]):b[k];}return a;};
 export function createSave(){
  let ok=true,both={two:false,who:'leaf'};
  const put=(k,v)=>{try{localStorage.setItem(k,v);return true;}catch{return ok=false;}},read=k=>{try{return JSON.parse(localStorage.getItem(k)||'null');}catch{return null;}},gone=k=>{try{localStorage.removeItem(k);}catch{}};
