@@ -16,7 +16,7 @@ const T={lost:['The picture went away for a moment. Let us open it again.','הת
 'f.grown':['A new plant in Ziki’s world','צמח חדש בעולם של זיקי'],'f.grown2':['Your colour, your shape. It stays for good.','הצבע שלכם, הצורה שלכם. הוא נשאר כאן לתמיד.'],'f.intobook':['Into the notebook','אל היומן'],
 'f.book':['Field notebook','יומן שטח'],'f.empty':['The first page is waiting for something only you have seen.','העמוד הראשון מחכה למשהו שרק אתם ראיתם.'],'f.finds':['{n} finds','{n} תגליות'],'f.find1':['1 find','תגלית אחת'],
 'f.end':['Done','סיימתי'],'f.dusk':['Wind down first','קודם נרגעים'],'f.bye':['That is all for now.','זה הכול לעכשיו.'],'f.bye2':['Ziki is fine. Go and have your day.','זיקי בסדר גמור. שיהיה לכם יום נהדר.'],'f.home':['Start screen','למסך הפתיחה'],
-'f.next':['Next page','העמוד הבא'],'f.prev':['Page before','העמוד הקודם'],'f.close':['Close','סגירה'],
+'f.next':['Next page','העמוד הבא'],'f.prev':['Page before','העמוד הקודם'],'f.hear':['Hear it again','לשמוע שוב'],'f.exit':['Exit game','יציאה מהמשחק'],'f.close':['Close','סגירה'],
 'c.green':['green','ירוק'],'c.yellow':['yellow','צהוב'],'c.coral':['orange','כתום'],'c.blue':['blue','כחול'],'c.pink':['pink','ורוד'],'c.violet':['purple','סגול'],
 's.round':['round','עיגול'],'s.heart':['heart','לב'],'s.star':['star','כוכב'],'s.feather':['feather','נוצה'],'s.long':['long','ארוך'],'s.bell':['bell','פעמון'],'s.fan':['fan','מניפה'],'s.drop':['drop','טיפה'],
 // dusk

@@ -7,7 +7,7 @@ import {createStage} from './stage.js';
 import {three,deed,short} from './deeds.js';
 import {MOODS} from '../gfx/moods.js';
 import {mix,card,tick,pad,phone,finger,pointLine,caption,night,paintDrop,shade,ember,paw,splats,aside,mark,more,deckIcon,doneIcon,note,backBadge,wish,twinkle,zeds} from './draw.js';
-import {recipe,parts,stepPic} from './recipe.js';
+import {recipe,stepPic} from './recipe.js';
 import {left,share,over,mins,minutes,phone as device,awake,finish} from '../core/rest.js';
 
 const DOZE=60,ALL=['green','yellow','coral','blue','pink','violet'],EVENING='dusk' in MOODS?'dusk':'night';
@@ -23,6 +23,7 @@ export default ctx=>{
  function line(id){const n=++talk.id;talk.on=true;talk.s=t('say.'+id);talk.min=.7+talk.s.length*.062;talk.max=talk.min*2+5;ui.say(talk.s);let v;try{v=audio.voice(id);}catch{}
   talk.done=false;Promise.resolve(v).then(()=>{if(talk.id===n)talk.done=true;},()=>{if(talk.id===n)talk.done=true;});}
  function* say(id,mood='talk'){line(id);if(mood)st.ziki.pose(mood);yield* until(()=>!talk.on);if(mood)st.ziki.pose('idle');}
+ const mute=()=>ctx.save.data.sound===false||ctx.save.data.voice===false;
  const hush=()=>{talk.id++;talk.on=false;audio.stopVoice?.();};
  // ---------- what the flat layer shows; every value eases to its goal
  const v={dim:0,cards:0,tick:0,phone:0,pads:0,night:0,aim:0,hand:0,badge:0,deed:0,back:0,glass:0,wish:0,go:0},g={...v},rate={dim:.17,night:.5};
@@ -35,7 +36,7 @@ export default ctx=>{
  // the phone rests for as long as the grown-up has set. The clock on the wall counts, whether the game is open, closed or the phone is locked
  const D=()=>ctx.preview?{...ctx.save.data,little:L}:ctx.save.data,todo=()=>left(D()),enough=()=>!!L.mission&&(L.mission.over||!!L.mission.left&&todo()<=0);
  const putDown=()=>{const M=L?.mission;if(!M||M.left)return;M.left=Date.now();save();device.rest(ctx);};
- let part=-1,partAt=0,boxes=[],heard=false,toldAt=0,saidOnce=new Set(),early={t:0},called=0,lull=0;
+ let part=-1,heard=false,toldAt=0,saidOnce=new Set(),early={t:0},called=0,lull=0;
  const setRest=on=>{if(on===resting)return;resting=on;if(gfx.rest)gfx.rest(on);else if(!on||v.dim>.8)gfx.scene.visible=!on;};
  const alive=()=>{stillT=0;setRest(false);};
  const newDay=()=>!ctx.preview&&L.lastDay&&L.lastDay!==today();
@@ -108,15 +109,16 @@ export default ctx=>{
   for(let i=0;i<3;i++){yield* wait(.17);audio.play('swing',{gain:.35,pitch:1+.15*i});}audio.preload?.([...cards.map(m=>'do.'+short(m.id)),'more']);line(first);
   let idle=-3,asked=1,was=-1,more=1;while(!chosen){const q=yield;idle+=q;if(swap){swap+=q*3;if(swap>2){round=(round+1)%4;go(choose('more'));return;}continue;}st.ziki.pose(talk.on?'talk':'idle');if(pick!==was||talk.on){was=pick;idle=0;}
    if(pick<0){if(idle>7&&asked<2){asked++;line('choose2');}}else if(idle>.35&&!saidOnce.has('tick')){saidOnce.add('tick');line('tick');}else if(idle>9&&more){more=0;line('tick2');}}
-  name='chosen';g.tick=0;hush();audio.play('catch',{});st.squash(-3);st.ziki.pose('cheer');L.mission={id:chosen.id,colour:chosen.colour,day:today(),left:0,away:0};recent0=L.recent||[];L.recent=[...(L.recent||[]),chosen.id].slice(-12);save();audio.preload?.([...parts(chosen.id),...(dances()?['ready.dance','dance.go','dance.stop','dance.more']:plays()?['ready','hero.go','hero.end']:['ready','leave',goLine()])]);yield* say('yes','cheer');go(show());}
+  name='chosen';g.tick=0;hush();audio.play('catch',{});st.squash(-3);st.ziki.pose('cheer');L.mission={id:chosen.id,colour:chosen.colour,day:today(),left:0,away:0};recent0=L.recent||[];L.recent=[...(L.recent||[]),chosen.id].slice(-12);save();audio.preload?.(['do.'+short(chosen.id),...(dances()?['ready.dance','dance.go','dance.stop','dance.more']:plays()?['ready','hero.go','hero.end']:['ready','leave',goLine()])]);yield* say('yes','cheer');go(show());}
  const doing=()=>L.mission?short(L.mission.id):'',dances=()=>doing()==='dance',plays=()=>dances()||doing()==='hero',ROUND=[20,16,16],BEAT=60/118;
+ // the small way out of the sleeping screens. The phone goes on resting: the time is in the save
+ function wayOut(ui){const g=ui.g,S=ui.safe,r=20,x=S.l+r+4,y=S.t+r+4,k=r*.3;g.save();g.globalAlpha=ui.isDown('exit')?1:.7;g.beginPath();g.arc(x,y,r-2,0,7);g.fillStyle='rgba(16,14,40,.6)';g.fill();g.lineWidth=1.6;g.strokeStyle='rgba(255,250,240,.7)';g.stroke();g.lineWidth=2.6;g.lineCap='round';g.beginPath();g.moveTo(x-k,y-k);g.lineTo(x+k,y+k);g.moveTo(x+k,y-k);g.lineTo(x-k,y+k);g.stroke();g.restore();if(ui.zone('exit',x-r-2,y-r-2,r*2+4,r*2+4,t('f.exit'),{r:r+2,esc:true})){hush();if(L.mission)putDown();ctx.go('start');}}
  // what Ziki says before the nap: go and make it, go and do it, or go on playing after the dance. Always: then come back to me
  const MAKES=['banana','stir','tower','boat','draw','den','bed','crown','ramp'],goLine=()=>plays()?'leave2.rest':MAKES.includes(doing())?'leave2.make':'leave2';
- // the recipe card: what is needed, then the three steps, one by one. Any part can be touched to hear it again; the green button goes on
- function hearPart(i){part=i;partAt=tm;toldAt=tm;line(parts(L.mission.id)[i]);st.nod(-2);audio.play('mote',{gain:.3,pitch:1+.1*i});}
+ // one big picture and one short spoken line. A touch on the picture says it again; the green button goes on
+ function tellDeed(){part=0;toldAt=tm;line('do.'+doing());st.nod(-2);audio.play('mote',{gain:.3});}
  function* show(){name='show';const READY=dances()?'ready.dance':'ready';chosen=null;ready=false;part=-1;g.cards=g.badge=0;g.deed=1;g.go=0;again3.t=0;look('show',1.1);st.turn(wide()?-.5:-1);st.lookV(null);st.ziki.pose('idle');yield* wait(.4);g.back=g.go=1;
-  for(let i=0;i<4&&!ready;i++){hearPart(i);st.ziki.pose('talk');yield* until(()=>!talk.on||part!==i||ready);st.ziki.pose('idle');if(part===i&&!ready)yield* wait(.25);else break;}
-  if(!ready){yield* until(()=>!talk.on||ready);part=-1;if(!ready)yield* say(READY);}
+  tellDeed();
   toldAt=tm;let asked=0;while(!ready){yield;st.ziki.pose(talk.on?'talk':'idle');if(talk.on)toldAt=tm;else if(part>=0&&tm-toldAt>.4)part=-1;if(again3.t>0)toldAt=tm;if(tm-toldAt>9&&!asked){asked=1;line(READY);}if(tm-toldAt>24)ready=true;}
   hush();part=-1;g.go=0;g.deed=g.back=0;audio.play('catch',{});go(dances()?dance():plays()?hero():leave());}
  // dancing needs the phone: it plays, Ziki dances along, and three times the music stops and everybody freezes. Then the phone rests as after any other activity
@@ -244,7 +246,7 @@ export default ctx=>{
   get state(){return name;},get stage(){return st;},get data(){return L;},get v(){return v;},get doze(){return doze;},get resting(){return resting;},get ribbon(){return 1-.6*v.dim;},get left(){return L?.mission?todo():0;},get part(){return part;},get boxes(){return boxes;},pull,
   enter(q={}){if(!st){st=createStage(ctx);const V=ctx.THREE.Vector3;pt=new V();tip=new V();goalP=new V();bandP=new V();}
    const S=ctx.save.data;L=ctx.preview?structuredClone(S.little):S.little;L.skins||=[];L.bands||=[];
-   round=0;for(const k in v){v[k]=g[k]=0;}rate.dim=.6;rate.night=.5;tm=0;pokes=0;lastPoke=-9;wakeBy=null;answers=0;lastTouch=stateAt=0;lastBreath=-99;stateWas='';doze=calm=false;resting=false;stillT=0;splash.t=9;did.t=deck.t=out.t=again3.t=0;tale.length=0;wishT=0;cards=[];pick=-1;chosen=null;ptr.on=false;ptr.seen=-9;pull.on=false;pull.shot=null;tongueOn=false;ring=bloom=newBand=9;talk.on=false;talk.a=0;st.goal.n=st.goal.l=0;st.move.vx=0;
+   round=0;for(const k in v){v[k]=g[k]=0;}rate.dim=.6;rate.night=.5;tm=0;pokes=0;lastPoke=-9;wakeBy=null;answers=0;lastTouch=stateAt=0;lastBreath=-99;stateWas='';doze=calm=false;resting=false;stillT=0;splash.t=9;did.t=deck.t=again3.t=0;tale.length=0;wishT=0;cards=[];pick=-1;chosen=null;ptr.on=false;ptr.seen=-9;pull.on=false;pull.shot=null;tongueOn=false;ring=bloom=newBand=9;talk.on=false;talk.a=0;st.goal.n=st.goal.l=0;st.move.vx=0;
    const now=week();ctx.isNewWeek=!!L.week&&L.week!==now;if(!L.week){L.week=now;save();}
    audio.preload?.(ctx.breaking?['break','once','choose','yes']:['hello','touch','skin','skin0','choose','yes','tick']);gfx.scene.visible=true;st.resize(ui.W,ui.H);st.enter(L.skins);st.line.group.visible=true;worn0=L.lastDay===today()&&!ctx.preview&&!L.mission?L.bands[L.bands.length-1]:null;blush=swap=move=0;st.wear(L.bands,0,worn0);off=ctx.input.on(input);addEventListener('pointermove',hover);addEventListener('pointerdown',touched,true);
    part=-1;lull=0;called=0;ready=false;saidOnce.clear();early.t=0;
@@ -273,7 +275,7 @@ export default ctx=>{
    if(v.cards>0)drawCards(ui,dt);
    if(v.phone>0){const s=w?Math.min(H*.42,W*.2):Math.min(W*.4,H*.21),a=ease.out(v.phone);G.save();G.globalAlpha=v.phone;phone(ui,w?W*.73:W*.5,(w?H*.42:H*.27)+(1-a)*40,s,phoneT%1,tm);G.restore();}
    if(v.badge>0&&L.mission){const m=deed(L.mission.id);if(m){const o=layout(),s=w?Math.min(H*.3,170):Math.min(W*.27,H*.17),k=s/o.h;card(ui,m,W-S.r-16-o.w*k/2,S.t+16+s/2,o.w,o.h,{rot:.06,scale:k,alpha:v.badge,time:tm,seed:2});}}
-   if(v.back>0&&mark(ui,'undo',S.l+50,S.t+50,deckIcon,t('l.undo'),t('l.other2'),again3,dt,name==='leave'||name==='show'?v.back:Math.min(.7,v.back))){again3.t=0;undo();}
+   if(v.back>0&&mark(ui,'undo',S.l+(name==='leave'?110:50),S.t+50,deckIcon,t('l.undo'),t('l.other2'),again3,dt,name==='leave'||name==='show'?v.back:Math.min(.7,v.back))){again3.t=0;undo();}
    if(v.wish>0)drawWish(ui,dt);
    if(tale.length&&(name==='tell'||name==='bloom'))drawTale(ui);
    if(v.pads>0)drawPads(ui,dt);
@@ -286,10 +288,10 @@ export default ctx=>{
    if(name==='nap'&&v.dim>.55)drawNap(ui);
    if((name==='nap'||doze)&&v.dim>.7){const q=shots[name==='nap'?'dream':shotName]();ember(ui,W*q.rx,H*q.ry,Math.min(W,H)*.42,(v.dim-.7)/.3*.75,tm,L.mission?.colour||'yellow');}
    if(v.deed>0&&L.mission)drawDeed(ui,dt);
-   const cy=H-S.b-26*u;if(v.night<.05)caption(ui,talk.s,talk.a*(v.deed>.3&&part>=0?0:name==='sleepy'||name==='call'?1:1-smooth(v.dim*1.2-.2)),(name==='choose'||name==='chosen')&&!w?S.t+34*u:cy);
+   const cy=H-S.b-26*u;if(v.night<.05)caption(ui,talk.s,talk.a*(v.deed>.3&&part>=0&&!mute()?0:name==='sleepy'||name==='call'?1:1-smooth(v.dim*1.2-.2)),(name==='choose'||name==='chosen')&&!w?S.t+34*u:cy);
    if(asleep()&&name!=='nap'){st.screen(st.mouth,A);const z=Math.min(W,H)*.075;zeds(G,A.x+z*.4,A.y-z*.6,z,tm,(name==='end'||name==='again'?smooth(v.night)*(1-.45*v.dim):1));}
-   if(v.night>0){night(ui,smooth(v.night)*(1-.5*v.dim),tm,t('l.end'));
-    if(v.night>=1){const z=88,x=ui.mx(S.l+6,z),y=S.t+6,p=ui.hold('out',x,y,z,z,t('l.out'),out,dt,2);G.save();G.globalAlpha=.3+.6*p;G.strokeStyle='#ffeec2';G.lineWidth=3;G.lineCap=G.lineJoin='round';ui.path(x+33,y+29,22,30,3);G.stroke();G.beginPath();G.arc(x+49,y+45,1.6,0,7);G.stroke();if(p>0){G.beginPath();G.arc(x+44,y+44,30,-Math.PI/2,-Math.PI/2+p*Math.PI*2);G.stroke();}G.restore();if(p>=1){out.t=0;ctx.go('start');}}}
+   if(v.night>0){night(ui,smooth(v.night)*(1-.5*v.dim),tm,t('l.end'));}
+   if(asleep()||name==='call'||name==='again')wayOut(ui);
   }};
  // the call of the moment, large enough to follow from across the room
  // it moves the way the child should; the ring round it closes as the time runs out, and a touch makes Ziki do it too
@@ -312,10 +314,10 @@ export default ctx=>{
   zeds(G,W*q.rx+z*.08,H*q.ry-z*.1,z*.095,tm,a*.9);}
  // the recipe card over Ziki; asleep it shows the way until the end of the nap, with two small marks for the grown-up
  function drawDeed(ui,dt){const W=ui.W,H=ui.H,S=ui.safe,w=wide(),a=v.deed,nap=name==='sleepy'||name==='nap',x=w?S.l+(W-S.l-S.r)*.35:Math.max(S.l,(W-560)/2,0)+9,pw=w?Math.min(W-S.r-12-x,780):Math.min(W-S.l-S.r-18,560),top=S.t+(w?10:92),ph=(w?H-S.b-(H<460?44:60)*Math.min(1.2,ui.u):H*.66)-top;
-  boxes=recipe(ui,t,{id:L.mission.id,x,y:top,w:pw,h:ph,part,since:partAt,time:tm,alpha:a,ring:nap?share(D()):null,colour:L.mission.colour,label:nap?t('l.minute',{n:mins(todo())}):''});
-  if(a>.9&&(name==='show'||name==='sleepy'))boxes.forEach((b,i)=>{if(ui.zone('part'+i,...b,t('l.hear')+'. '+t('say.'+parts(L.mission.id)[i]),{r:16}))hearPart(i);});
+  const box=recipe(ui,t,{id:L.mission.id,x,y:top,w:pw,h:ph,on:part===0&&talk.on,time:tm,alpha:a,ring:nap?share(D()):null,colour:L.mission.colour,label:nap?t('l.minute',{n:mins(todo())}):''});
+  if(a>.9&&(name==='show'||name==='sleepy'))if(ui.zone('hear',...box,t('l.hear')+'. '+t('say.do.'+doing()),{r:24}))tellDeed();
   if(v.go>0){const r=Math.min(w?H*.15:W*.14,64)*ease.back(v.go),tx=w?S.l+(x-S.l)*.5:W-S.r-r-16,ty=w?H-S.b-r-22*ui.u:H-S.b-r-58*ui.u;if(r>4){tick(ui,tx,ty,r,ui.isDown('go'),tm);if(name==='show'&&v.go>.8&&ui.zone('go',tx-r,ty-r,r*2,r*2,t('l.ready')))ready=true;}}
-  const l=name==='sleepy'?a:0,y=S.t+50;if(mark(ui,'other',w?S.l+50:ui.mx(S.l+50),y,deckIcon,t('l.other'),t('l.other2'),deck,dt,l)){deck.t=0;go(other());}else if(mark(ui,'did',w?S.l+150:ui.mx(W-S.r-50),y,doneIcon,t('l.early'),t('l.early2'),did,dt,l))already();}
+  const l=name==='sleepy'?a:0,y=S.t+50;if(mark(ui,'other',S.l+110,y,deckIcon,t('l.other'),t('l.other2'),deck,dt,l)){deck.t=0;go(other());}else if(mark(ui,'did',w?S.l+205:W-S.r-50,y,doneIcon,t('l.early'),t('l.early2'),did,dt,l))already();}
  // upright: two cards above and one below, so each picture is as big as a hand. sideways: three in a row beside Ziki
  // the one being listened to grows, its two neighbours fold into a small fan: that fan is the way back
  function layout(){const W=ui.W,H=ui.H,S=ui.safe,w=wide(),o=LAY;

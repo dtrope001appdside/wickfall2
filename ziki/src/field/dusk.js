@@ -51,8 +51,9 @@ export default ctx=>{
    if(st==='settle')say(young?'say.dusk.breathe':'d.breathe',clamp(T/.8),{size:young?20:25});
    if(st==='breathe'){const c=T%(IN+OUT),k=Math.floor(T/(IN+OUT)),inn=c<IN,f=inn?Math.min(1,c/.7,(IN-c)/.6):Math.min(1,(c-IN)/.7,(IN+OUT-c)/.8);say(young?`say.dusk.${inn?'in':'out'}${Math.min(BREATHS,k+1)}`:inn?'d.bin':'d.bout',clamp(f),{size:young?25:30});for(let i=0;i<BREATHS;i++){const x=(wide?bx+bw/2:ui.W/2)+(i-(BREATHS-1)/2)*20*u*(ctx.i18n.rtl()?-1:1),y=wide?mid.y+52*u:s.b-26*u;g.beginPath();g.arc(x,y,4.2*u,0,7);g.fillStyle=al(CREAM,i<k?.85:i===k?.35+.4*b:.2);g.fill();}}
    if(st==='sleep'){g.fillStyle=al('#03060f',dark);g.fillRect(0,0,ui.W,ui.H);zeds(g,mid.x+R0*.3,mid.y-R0*.1,R0*.3,A,clamp((T-1)/2)*(1-.5*dark));say(young?'say.dusk.sleep':'d.out',clamp((T-.4)/1)*clamp((6-T)/1.5),{size:young?20:25});say(young?'say.dusk.end':'d.end',clamp((T-7.5)/1.2)*clamp((13.4-T)/1.8),{size:young?22:30});}
-   if(st==='black'){g.fillStyle='#03060f';g.fillRect(0,0,ui.W,ui.H);zeds(g,ui.W/2,ui.H*.48,R0*.3,A,.5*(1-smooth((T-60)/30)));const r=24*u;if(T>1&&K.round('home',ui.W/2,s.b-r-8*u,r,'home',{label:t('f.home'),esc:true,alpha:.4*clamp((T-1)/2)}))leave();}
-   else{const bar=Math.max(40,40*u);if(K.round('skip',ui.mx(s.l+bar/2),s.t+bar/2,bar/2,'close',{label:t('d.skip'),esc:true,alpha:.75*(1-dark*.6)}))leave();}
+   const exit=a=>{const r=Math.max(20,18*u);if(K.round('skip',ui.mx(s.l+r),s.t+r,r,'close',{label:t('f.exit'),esc:true,alpha:a}))leave();};
+   if(st==='black'){g.fillStyle='#03060f';g.fillRect(0,0,ui.W,ui.H);zeds(g,ui.W/2,ui.H*.48,R0*.3,A,.5*(1-smooth((T-60)/30)));if(T>1)exit(.45*clamp((T-1)/2));}
+   else exit(.75*(1-dark*.4));
    g.restore();if(K.ribbon(st==='black'?.5:.85))leave();ui.say(st==='lights'?t('d.in'):st==='breathe'||st==='settle'?t('d.breathe'):st==='sleep'?t('d.out'):t('d.end'));}
  };
  function wakeUp(l){if(!l.self)still=0;l.go=true;l.order=n;n++;ctx.audio.play?.('chime',{gain:l.self?.4:.7,pitch:TUNE[l.order]*.5});S.ziki.look(S.at(l.x||ui.W/2,l.y||0,1.4,new ctx.THREE.Vector3()));if(n===N)setLook();}
