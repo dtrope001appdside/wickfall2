@@ -8,7 +8,7 @@ import {TAU,SKIN,GOLD} from './ink.js';
 import {createSigns,lookHex} from './signs.js';
 const outq=(t,d)=>1-(1-clamp(t/d))**3,along=(x,w,f)=>x+w*(rtl()?1-f:f); // a share f of the way in the direction of reading
 export const OPENS=1.7,ARMED=.6;   // the end is seen for so long before its sheet; and so long is the sheet deaf to keys and fingers, which are still in the run
-export function createSheets(ctx,K,I,hud){const{ui,t}=ctx,G=createSigns(ui),mask={then:false,at:-9};
+export function createSheets(ctx,K,I,hud,SH){const{ui,t}=ctx,G=createSigns(ui),mask={then:false,at:-9};
  const veil=(a,l)=>{if(a>0){ui.g.fillStyle=`rgba(4,14,24,${a})`;ui.g.fillRect(0,0,ui.W,ui.H);}ui.zone('veil',0,0,ui.W,ui.H,l,{modal:true});};
  const card=(x,y,w,h)=>w>40&&h>40&&K.glass(x,y,w,h,{r:18*ui.u,a:.74,tint:'#0c2a3c',shadow:false});
  const glow=(x,y,w,h,k)=>{const g=ui.g,u=ui.u;g.save();g.globalAlpha*=k;ui.path(x-7*u,y-7*u,w+14*u,h+16*u,h/2+8*u);g.fillStyle='#ffc64a';g.fill();g.restore();};
@@ -72,7 +72,7 @@ export function createSheets(ctx,K,I,hud){const{ui,t}=ctx,G=createSigns(ui),mask
  count(left){const g=ui.g,n=Math.min(3,Math.floor(left*3)+1),k=1-(left*3)%1,q=outq(k,.45);g.save();g.translate(ui.W/2,ui.H*.4);if(!ctx.reduced)g.scale(1.6-.6*q,1.6-.6*q);g.globalAlpha=clamp((1-k)*4);I.heavy(n,0,0,Math.min(130*ui.u,ui.H*.26),'#ffe27a');g.restore();},
  // after the run: how far, what is near now, and one key to go again. On a wide screen it keeps to the right third, so that the end itself is seen; on a narrow one to the lower part
  end(res,R,runs,m){const g=ui.g,T=res.t-OPENS,live=T>=ARMED,u=ui.u,s=K.safe(),wide=ui.W>ui.H*1.25,flat=ui.H<460,F=res.quest||{},l=[...(res.goals||[])],p=(flat?14:18)*u,w=wide?Math.min(Math.max(ui.W/3-s.p*.5,290*u),380*u):Math.min(s.w,430*u),gh=(flat?21:wide?26:23)*u,rr=(flat?12:15)*u,bh=(flat?46:58)*u,b2=Math.max(flat?36:40,(flat?36:42)*u),sp=(flat?8:12)*u,note=m.allowed?(F.next?.text||''):t('d.tomorrow'),nh=note?(flat?32:46)*u*(note.length>62?1.45:1):0;
-  const z1=(flat?16:19)*u,z2=(flat?40:54)*u,hh=12*u,tall=()=>{const b=[z1*1.3,z2*1.05,hh+z1*1.5,nh,F.newLook?(flat?32:40)*u:0,l.length*gh,m.relics.length===6?rr*2:0,bh,b2].filter(Boolean);return b.reduce((a,b)=>a+b,0)+sp*(b.length-1)+p*2;},h=(()=>{while(l.length&&tall()>s.h){const i=l.findLastIndex(o=>!o.done);l.splice(i<0?l.length-1:i,1);}return Math.min(s.h,tall());})(),x=wide?s.r-w:(ui.W-w)/2,y0=wide?s.t+(s.h-h)/2:s.b-h,k=outq(T,.7);
+  const z1=(flat?16:19)*u,z2=(flat?40:54)*u,hh=12*u,rh=m.real?(flat?44:58)*u:0;let noRel=false;const tall=()=>{const b=[z1*1.3,z2*1.05,hh+z1*1.5,nh,F.newLook?(flat?32:40)*u:0,l.length*gh,m.relics.length===6&&!noRel?rr*2:0,rh,bh,b2].filter(Boolean);return b.reduce((a,b)=>a+b,0)+sp*(b.length-1)+p*2;},h=(()=>{if(tall()>s.h)noRel=true;while(l.length&&tall()>s.h){const i=l.findLastIndex(o=>!o.done);l.splice(i<0?l.length-1:i,1);}return Math.min(s.h,tall());})(),x=wide?s.r-w:(ui.W-w)/2,y0=wide?s.t+(s.h-h)/2:s.b-h,k=outq(T,.7);
   if(live)ui.nav('dend'+runs,m.allowed?'d.again':'d.done',!ctx.touch);g.save();g.globalAlpha=smooth(T*5);g.translate(wide?(1-outq(T,.35))*60*u:0,wide?0:(1-outq(T,.35))*60*u);veil(0,t('d.title'));K.glass(x,y0,w,h,{r:26*u,a:.93,tint:'#0c2a3c'});const mid=x+w/2,iw=w-p*2,ix=x+p;let y=y0+p;
   ui.text(t(res.fell?'d.fell':'d.caught'),mid,y+z1*.65,{size:z1,weight:600,align:'center',color:'#a8d8d0',max:iw});y+=z1*1.3+sp;
   I.heavy(t('d.m',{n:Math.floor(res.m*k)}),mid,y+z2*.45,z2,GOLD,{max:iw});y+=z2*1.05+sp;
@@ -83,10 +83,12 @@ export function createSheets(ctx,K,I,hud){const{ui,t}=ctx,G=createSigns(ui),mask
   // what is near now
   if(note){const q=nh;ui.path(ix,y,iw,q,Math.min(q/2,19*u));g.fillStyle='rgba(143,240,164,.14)';g.fill();K.block(note,ix+12*u,y+2*u,iw-24*u,q-4*u,{size:Math.max(15,17*u),min:11,lh:1.1,weight:600,fam:FONT.title,align:'center',valign:'middle',even:true,color:'#d6ffe0'});y+=q+sp;}
   if(l.length){goals(l,ix,y,iw,gh,i=>clamp((T-.35-i*.18)*3.5));y+=l.length*gh+sp;}
-  if(m.relics.length===6){relics(m.relics,ix,y+rr,iw,rr,F.relics||[],(T-.6)*2,m.second);y+=rr*2+sp;}
+  if(m.relics.length===6&&!noRel){relics(m.relics,ix,y+rr,iw,rr,F.relics||[],(T-.6)*2,m.second);y+=rr*2+sp;}
   // the best moment of this run as a small picture on the empty side
   if(m.moment&&T>.25){const c=m.moment,room=wide?x-s.l-30*u:s.w*.46,top=wide?ui.H*.5:y0-s.t-14*u,W=Math.min(room,wide?(flat?190:300)*u:210*u,(top-34*u)*c.width/c.height);if(W>90*u){const H=W*c.height/c.width,e=outq(T-.25,.4),b=7*u,X=wide?s.l+W/2+22*u:s.l+W/2+14*u,Y=wide?s.b-H/2-34*u:s.t+H/2+14*u;g.save();if(wide)g.translate(-(1-outq(T,.35))*60*u,0);else g.translate(0,-(1-outq(T,.35))*60*u);g.globalAlpha=e;g.translate(X,Y);g.rotate(-.045);g.scale(1.25-.25*e,1.25-.25*e);g.fillStyle='rgba(3,14,20,.4)';g.fillRect(-W/2-b+3*u,-H/2-b+6*u,W+b*2,H+b*2+20*u);g.fillStyle='#fff8e6';g.fillRect(-W/2-b,-H/2-b,W+b*2,H+b*2+20*u);g.drawImage(c,-W/2,-H/2,W,H);ui.text(t('d.moment'),0,H/2+b+9*u,{size:14*u,weight:700,align:'center',color:'#1d2f3a',max:W});g.restore();}}
   const by=y0+h-p-b2-sp-bh,yb=y0+h-p-b2;let hit=null;
+  // the same game with real legs: one tap opens it
+  if(rh&&SH.strip(live?'d.real':'d.wait.real',ix,by-sp-rh,iw,rh,m.real,t('d.real'))&&live)hit='real';
   // a key that still belongs to the run does nothing here: the buttons wake up a moment after the sheet
   if(!live)g.globalAlpha*=.55;const id=n=>live?n:'d.wait.'+n;
   if(m.allowed){if(live)glow(ix,by,iw,bh,ctx.reduced?.25:.2+.22*(Math.sin(ui.time*4)*.5+.5));if(K.pill(id('d.again'),ix,by,iw,bh,t('d.again'),{size:27*u})&&live)hit='again';}

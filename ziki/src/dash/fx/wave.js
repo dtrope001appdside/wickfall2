@@ -28,9 +28,9 @@ export function createWave(ctx,env){const{scene,quality:Q}=env,low=Q==='low',gfx
   there(phase,D){if(!phase)return 1;const w=1.2+.16*D,k=W.at(D,w,w*.6);return phase===2?k:1-k;},
   flip(then,pool,perfect){then=then?1:0;if(then===state)return;state=then;calm=since<.7?.3:1; /* quick flips: no bright walls, slow light (nobody may be flashed at) */F.unshift({t:0,r:0,e:1,s:then,k:calm});if(F.length>3)F.pop();since=0;tear=max(tear,ctx.reduced?.25:perfect?1:.62);big=perfect?1:big;busy=true;put();if(pool&&calm===1)W.sparks(pool,then,perfect);},
   perfect(pool){tear=ctx.reduced?.3:1;big=1;if(pool)W.sparks(pool,state,true);},
-  sparks(pool,then,perfect){const k=(low?.45:Q==='mid'?.75:1)*(ctx.reduced?.4:1),c=TO[then],n=Math.round((perfect?90:64)*k),by=(K,x,y,z,vx,vy,vz,l,s,f,d,col,ex,late,lum)=>pool.put(K+SCENE,x,y,z,vx,vy,vz,l,s,f,d,col,ex,late,lum);
+  sparks(pool,then,perfect){const k=(low?.45:Q==='mid'?.75:1)*(ctx.reduced?.4:1),c=TO[then],n=Math.round((perfect?60:58)*k),by=(K,x,y,z,vx,vy,vz,l,s,f,d,col,ex,late,lum)=>pool.put(K+SCENE,x,y,z,vx,vy,vz,l,s,f,d,col,ex,late,lum);
    by(FLARE,0,1,-.2,0,0,0,.2,perfect?1.5:2,0,1,c.b,0,0,.6);for(const q of[0,.05])by(RING,0,.07,0,0,0,0,.42,5+q*60,0,1,q?c.b:c.a,0,q,perfect?.45:.8);
-   for(let i=0;i<n;i++){const a=i*2.39996,s=rr(9,30),x=cos(a),z=sin(a),q=i%3;by(q?STREAK:MOTE,x*.6,rr(.1,1.6),z*.6,x*s,rr(.5,7),z*s,rr(.3,.75),rr(.07,.16),q?5:-2,1.1,i%4?c.b:c.a,0,rr(0,.05),1.2);}
+   for(let i=0;i<n;i++){const a=i*2.39996,s=rr(9,30),x=cos(a),z=sin(a),q=i%3;by(q?STREAK:MOTE,x*.6,rr(.1,1.6),z*.6,x*s,rr(.5,7),z*s,rr(.3,.75),rr(.07,.16),q?5:-2,1.1,i%4?c.b:c.a,0,rr(0,.05),perfect?.7:1.1);}
    // chips of the old time torn off along the way
    for(let i=0;i<n*.5;i++){const x=rr(-5.5,5.5),z=-rr(4,38);by(i&1?CHIP:MOTE,x,.1,z,rr(-1,1),rr(3,9),rr(-4,4),rr(.4,.9),rr(.06,.16),i&1?16:3,1,i%3?c.b:c.a,0,Math.log(-z/3.1+1)/11.2,1.1);}},
   reset(s=0){state=s?1:0;F.length=0;mix=state;tear=big=0;busy=false;put();gfx.mixTimes(mix);},

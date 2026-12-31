@@ -74,7 +74,7 @@ export function createHud(ctx,chap,L){
    const w=Math.min(ui.W*.4,300*u),x=ui.W/2-w/2+(ui.portrait?6*u:0),k=clamp(S.x/L.end),ck=clamp(L.chase/L.end);g.lineCap='round';g.lineWidth=5*u;g.strokeStyle='rgba(8,24,30,.4)';g.beginPath();g.moveTo(x,y);g.lineTo(x+w,y);g.stroke();
    g.strokeStyle='rgba(205,212,220,.75)';g.lineWidth=3*u;g.beginPath();g.moveTo(x+w*ck,y);g.lineTo(x+w,y);g.stroke();g.strokeStyle=st.flow>.7?'#ffe27a':'#8fe6a4';g.lineWidth=5*u;g.beginPath();g.moveTo(x,y);g.lineTo(x+w*k,y);g.stroke();
    g.fillStyle='#fff';g.beginPath();g.arc(x+w*k,y,6.5*u,0,7);g.fill();
-   if(S.chain>=3){const a=clamp((S.chain-2)/3);g.globalAlpha=a;ui.text('×'+S.chain,ui.W/2+(ui.portrait?6*u:0),y+25*u,{size:(19+Math.min(9,S.chain*.4))*u,weight:700,align:'center',color:'#fff3c4',shadow:'rgba(0,0,0,.45)'});g.globalAlpha=1;}},
+   if(S.chain>=3){const a=clamp((S.chain-2)/3);g.globalAlpha=a;ui.text('×'+S.chain,ui.W/2+(ui.portrait?6*u:0),y+(H.race?82:25)*u,{size:(19+Math.min(9,S.chain*.4))*u,weight:700,align:'center',color:'#fff3c4',shadow:'rgba(0,0,0,.45)'});g.globalAlpha=1;}},
   callShells(s){st.call=s;},
   pauseButton(){const u=Math.min(1.25,ui.u),r=21*u,x=ui.W-ui.safe.r-r-12*u,y=ui.safe.t+27*u,g=ui.g,d=ui.isDown('wild.pause');g.fillStyle=d?'rgba(8,24,30,.75)':'rgba(8,24,30,.45)';g.beginPath();g.arc(x,y,r,0,7);g.fill();g.fillStyle='#fff';const b=r*.2;g.fillRect(x-b*1.7,y-b*2,b*1.15,b*4);g.fillRect(x+b*.55,y-b*2,b*1.15,b*4);return ui.zone('wild.pause',x-r-3,y-r-3,r*2+6,r*2+6,ctx.t('w.menu'),{r});},
   // the one coach: a ring where the thumb rests. For colours it sits on the leaf that is wanted, bottom left.

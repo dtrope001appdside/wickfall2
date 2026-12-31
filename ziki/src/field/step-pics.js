@@ -3,7 +3,8 @@ import {thing} from '../little/recipe.js';
 import {draw} from './pictures.js';
 import {pen} from './art/pen.js';
 import {ART} from './step-art.js';
-const P={flip:'room neck bottle',keepy:'room socks bounce',juggle:'pillow hands ball',toss:'socks basket think',lava:'cushion feet steps',dance8:'count8 arms dance',crossbar:'wall ball nearer',parkgolf:'targets fromhere tally',
+const P={obby:'cushion feet hopit',pulse:'grip hopit tally',reflex:'strip hands tally',crown:'book gaze steps',shadowtag:'two feet faraway',beasthunt:'pencils quiet clue',mapit:'toy pencils quiet',mirror:'faceface arms two',
+flip:'room neck bottle',keepy:'room socks bounce',juggle:'pillow hands ball',toss:'socks basket think',lava:'cushion feet steps',dance8:'count8 arms dance',crossbar:'wall ball nearer',parkgolf:'targets fromhere tally',
 chain:'book blocks hands',catapult:'pencils paper hit',bridge:'book paper blocks',run:'cushion book ball',glider:'paper sheet glide',chalk:'startline traps hopit',
 laser:'room crawl basket',code:'pencils write hands',escape:'toy clue quiet',tray:'gaze towel ticked',signs:'pencils feet gaze',faces:'tap faceface talk',soundmap:'centre beatbox two',
 looks:'knot name catwalk',sneaker:'pencils wear catwalk',mix:'grown glass vote',chef:'grown bites blind',comic:'strip pencils talk',giant:'gather outline faraway',

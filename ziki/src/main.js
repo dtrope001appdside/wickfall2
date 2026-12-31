@@ -35,13 +35,14 @@ ctx.go=(name,params={})=>{if((PLAY.has(name)||name==='dusk')&&evening()&&!(left(
 //  'left' (always the left side, also in Hebrew) or false (none now). Not beside the X of the
 //  sleeping screens, which does the same, nor in the quiet room before bed. homeGo(), if there, is called as it is pressed.
 //  It opens no way round a rest, bedtime or the minutes of a day: see choose() in start.js.
-//  While a game runs (homeAt = 'low') it asks for a second touch, so that a slip of the finger does not end the round.
+//  'high' (upper corner first, for a game with a stick below).
+//  While a game runs (homeAt = 'low' or 'high') it asks for a second touch, so that a slip of the finger does not end the round.
 let homeSpot=null,homeFor='',homeArm=0;
 function homeUI(){const n=Z.name,at=cur?.homeAt;if(n==='start'||n==='dusk'||ctx.preview||at===false||!cur||ui.has('exit'))return;const u=ui.u,r=Math.max(20,18*u),a=safe,m=Math.max(12,10*u),x0=a.l+m+r,y0=a.t+m+r,yb=ui.H-a.b-m-r,step=r*.5;
- const low=[[x0,yb],[ui.W-a.r-m-r,yb]],top=[],mx=x=>at==='left'?x:ui.mx(x);for(let i=0;i<7;i++)top.push([x0+i*step,y0]);for(let i=1;i<8;i++)top.push([x0,y0+i*step]);for(let i=1;i<8;i++)low.push([x0+i*step,yb]);for(let i=1;i<8;i++)low.push([x0,yb-i*step]);
+ const ask=at==='low'||at==='high',low=[[x0,yb],[ui.W-a.r-m-r,yb]],top=[],mx=x=>at==='left'?x:ui.mx(x);for(let i=0;i<7;i++)top.push([x0+i*step,y0]);for(let i=1;i<8;i++)top.push([x0,y0+i*step]);for(let i=1;i<8;i++)low.push([x0+i*step,yb]);for(let i=1;i<8;i++)low.push([x0,yb-i*step]);
  const all=at==='low'?low.concat(top):at==='left'?[top[0],low[0],...top.slice(7),...top.slice(1,7)]:at==='under'?[...top.slice(7),...top,...low]:top.concat(low),ok=([x,y])=>ui.free(mx(x),y,r),key=n+at+ui.W+ui.H+i18n.rtl();if(key!==homeFor||!homeSpot||!ok(homeSpot)){homeFor=key;homeSpot=all.find(ok)||null;}
- if(!homeSpot)return;ui.g.globalAlpha=1;const X=mx(homeSpot[0]),Y=homeSpot[1],on=homeArm>ctx.time;if(kit.round('gohome',X,Y,r,'home',{label:i18n.t('st.home'),alpha:at==='low'&&!on?.62:.95,tone:on?'amber':'glass'})&&!fade.then){if(at!=='low'||on||ui.keyboard){homeArm=0;cur.homeGo?.();ctx.go('start',{doors:true});}else{homeArm=ctx.time+2.6;audio.play?.('ui.down');}}
- if(on&&at==='low'){const g=ui.g;g.beginPath();g.arc(X,Y,r+4*u,-Math.PI/2,-Math.PI/2+Math.PI*2*(homeArm-ctx.time)/2.6);g.lineWidth=4*u;g.strokeStyle='#ffd43c';g.stroke();}}
+ if(!homeSpot)return;ui.g.globalAlpha=1;const X=mx(homeSpot[0]),Y=homeSpot[1],on=homeArm>ctx.time;if(kit.round('gohome',X,Y,r,'home',{label:i18n.t('st.home'),alpha:ask&&!on?.62:.95,tone:on?'amber':'glass'})&&!fade.then){if(!ask||on||ui.keyboard){homeArm=0;cur.homeGo?.();ctx.go('start',{doors:true});}else{homeArm=ctx.time+2.6;audio.play?.('ui.down');}}
+ if(on&&ask){const g=ui.g;g.beginPath();g.arc(X,Y,r+4*u,-Math.PI/2,-Math.PI/2+Math.PI*2*(homeArm-ctx.time)/2.6);g.lineWidth=4*u;g.strokeStyle='#ffd43c';g.stroke();}}
 function size(){const w=innerWidth,h=innerHeight;if(!(w>1&&h>1))return;W=w;H=h;D=devicePixelRatio||1;const cs=getComputedStyle($('a11y')),n=k=>parseFloat(cs[k])||0;top=n('paddingTop');safe.r=n('paddingRight');safe.b=n('paddingBottom');safe.l=n('paddingLeft');
  for(const c of[world,uiC]){c.style.width=w+'px';c.style.height=h+'px';}ui.resize(w,h,Math.min(3,D,Math.max(1,Math.sqrt(6e6/(w*h)))),safe);inset();ctx.gfx?.resize(w,h);cur?.resize?.(w,h);}
 addEventListener('resize',size);

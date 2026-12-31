@@ -21,6 +21,8 @@ const L=(id,kind,colour,mins,out=false)=>({id:'l.'+id,age:'little',kind,colour,m
 export const MISSIONS=[
  // sport and dance
  N('flip','move','blue',10,1,'obdkj',{max:12}),N('keepy','move','coral',10,1,'bvdhj',BIG),N('juggle','move','pink',15,1,'bdkj',BIG),N('toss','move','green',10,1,'obdjv',BIG),N('lava','move','yellow',10,-1,'hir'),N('dance8','move','violet',15,0,'wraxj',BEAT),N('crossbar','move','blue',15,1,'dvjh',{...BIG,out:true}),N('parkgolf','move','green',15,-1,'obdvp',{...BIG,out:true}),
+ // the running games with real legs (the end sheets of src/rush lead here)
+ N('obby','move','coral',20,-1,'hvrj',BIG),N('pulse','move','pink',5,0,'dv',BIG),N('reflex','move','yellow',5,1,'obdv',{max:12}),N('crown','move','violet',10,1,'hrbj',BIG),N('shadowtag','together','blue',10,1,'wrhn',{...BIG,out:true}),N('beasthunt','spy','yellow',15,1,'hgp',{max:8}),N('mapit','spy','green',20,0,'pgmt',BIG),N('mirror','together','coral',5,1,'xzwr',BIG),
  // building
  N('chain','build','violet',20,1,'odpv',BIG),N('catapult','build','green',15,1,'obdvj'),N('bridge','build','pink',10,1,'odplj',BIG),N('run','build','blue',20,1,'pldvj'),N('glider','build','yellow',15,1,'vdtlj',BIG),N('chalk','build','coral',20,1,'pgmsl',{out:true}),
  // spies and escapes

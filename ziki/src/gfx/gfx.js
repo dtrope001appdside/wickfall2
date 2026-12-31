@@ -111,6 +111,7 @@ export function createGfx(ctx,canvas){
   setGrey(a,s=0){if(fl.on)fl.on=false;greyFrom=grey;greyTo=Math.max(0,Math.min(1,a));gd=Math.max(.001,s);gt=s>0?0:1;if(gt===1)grey=greyTo;},
   flood(p,hex,s=2.4){fl.p.copy(p);fl.d=Math.max(.4,s);fl.t=0;fl.on=true;post.un.uFlC.value.set(hex||'#ffffff').convertLinearToSRGB();if(gt<1){greyTo=grey;gt=1;}api.burst('petal',p,hex);api.burst('spark',p,hex);api.shake(.12);},
   shake(a){if(!ctx.reduced)shake=Math.min(1,Math.max(shake,a));},burst(k,p,hex){parts.burst(k,p,hex,T,ctx.reduced?.6:q==='low'?.7:1);},setFocus(p){focus.copy(p);},
+  /* where the bursts live: a world that slides under the camera takes them along */get bursts(){return parts.mesh;},
   // whoever is busy making things says so: those frames do not count as a slow machine
   busy(){slow.n=slow.sum=0;slow.all.length=0;slow.wait=Math.max(slow.wait,250);},
   // shaders ahead of need: the card's driver translates them beside the game, so that nothing stands still when these are first drawn

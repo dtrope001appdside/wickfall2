@@ -58,7 +58,7 @@ syncA11y();syncRead(m);
   // text at x,y (y = middle). align: 'start'|'center'|'end' follow the reading direction.
   text(s,x,y,{size=20,weight=600,fam=FONT.title,color='#fff',align='start',max=0,shadow=null}={}){
    const R=rtl();ui.font(size,weight,fam);if(max){let w=g.measureText(s).width;if(w>max)ui.font(size*max/w,weight,fam);}
-   g.direction=R?'rtl':'ltr';g.textBaseline='middle';g.textAlign=align==='center'?'center':(align==='start')!==R?'left':'right';
+   g.direction=R&&!/^[-+−×x\d.,:/%\s]+$/.test(s)?'rtl':'ltr';/* a sign stays in front of its number, also in Hebrew */g.textBaseline='middle';g.textAlign=align==='center'?'center':(align==='start')!==R?'left':'right';
    if(shadow){g.fillStyle=shadow;g.fillText(s,x,y+Math.max(2,size*.07));}g.fillStyle=color;g.fillText(s,x,y);},
   wrap(s,w,size,weight=500,fam=FONT.text){ui.font(size,weight,fam);const out=[];for(const para of String(s).split('\n')){let l='';for(const word of para.split(' ')){const n=l?l+' '+word:word;if(l&&g.measureText(n).width>w){out.push(l);l=word;}else l=n;}out.push(l);}return out;},
   // returns the height used

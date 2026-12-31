@@ -11,6 +11,7 @@ import {createQuest} from './quest.js';
 import {createView} from './view.js';
 import {createDashHud} from './hud.js';
 import {createSheets,OPENS,ARMED} from './fx/sheets.js';
+import {createSheets as realSheets} from '../rush/sheets.js';
 import {createSound} from './sound.js';
 import {WORLDS,ASK,bit,there,laneX} from './path.js';
 import * as THREE from 'three';
@@ -18,7 +19,7 @@ import {U} from '../gfx/shade.js';
 import {TRIP} from '../rush/rush.js';
 import {care,used,spend as gifts} from '../care/state.js'; import {thought} from '../care/art.js';
 const HUES=['green','pink','blue','violet','coral','yellow'];
-export default ctx=>{const{ui,t,input,audio}=ctx,K=createKit(ctx),hud=createDashHud(ctx,K),sheets=createSheets(ctx,K,hud.ink,hud);
+export default ctx=>{const{ui,t,input,audio}=ctx,K=createKit(ctx),hud=createDashHud(ctx,K),SH=realSheets(ctx,K),sheets=createSheets(ctx,K,hud.ink,hud,SH);
  let bench=null,mode='off',R=null,view=null,snd=null,off=null,T=0,acc=0,slow=0,slowK=1,res=null,paused=false,I={},touch=new Map(),runs=0,still=0,seedNext=null,hint=null,intro=0,held=false,quest=null,beat=0,eased=-1,ease=0;
  // the sheets: what the keys have chosen, where the run starts (null: the newest world), what is left of 3-2-1, the picture moved up for a sheet
  let tale=false,showT=0,moment=null,snapIn=0,snapK=0,rode=0,sel='go',from=null,settle=0,count=0,leaving=false,lift=0,aims=[],M=null,page=0,paw1=0,gift=0,goOn=false;const spot=new THREE.Vector3();
@@ -97,7 +98,7 @@ const leave=(n,p={})=>{if(leaving)return;leaving=true;ctx.go(n,p);};
   snd.event(e,R);view.fx.event?.(e,R,view);view.beasts.event?.(e,R,view);view.props.event?.(e,R,view);hud.event(e);
   if(e.k==='turn'){view.kick(.35);if(!e.late)learn('turn');}else if(e.k==='near'){hud.say(t('d.close'),{p:1,size:32,hex:'#8ff0ff',d:.5});view.kick(.3);} // no slowing down: a close call is a push forward
   else if(e.k==='mult'){hud.pop();}
-  else if(e.k==='slip'){g.shake(.6);slow=Math.max(slow,.16);hud.say(t('d.slip'),{hex:'#ffb0a0',d:.8,p:6});}
+  else if(e.k==='slip'){g.shake(.6);slow=Math.max(slow,.16);hud.say(t(R.wound?'d.wound':'d.slip'),{hex:R.wound?'#ff8a6a':'#ffb0a0',d:R.wound?1.5:.8,p:6});}
   else if(e.k==='blaze'){view.kick(1);g.shake(.3);hud.say(t('d.blaze'),{hex:'#ffb03a',d:.9,p:4});}else if(e.k==='smash')g.shake(e.ride?.4:.25);
   else if(e.k==='flip'){if(e.auto!=='ride')view.kick(.3);if(e.auto==='gift'){gift=1.5;D().gift=1;write();}}
   else if(e.k==='reachgone'){if((D().missed||0)!==e.lost){D().missed=e.lost;write();}}
@@ -138,7 +139,7 @@ const leave=(n,p={})=>{if(leaving)return;leaving=true;ctx.go(n,p);};
    // the picture to keep is the ride: once when all is in view, and once more if Ziki turns round in it
    if(mode==='run'&&R.ride>0&&!paused){const q=view.beasts.guardian.ride.photo(R);if(q>rode&&3+q>snapK){const old=moment;moment=null;grab();if(moment){rode=q;snapK=3+q;snapIn=0;}else moment=old;}}
    if(mode==='ready'){const a=sheets.ready({...model(),then:turned,best:D().best,T,world:home(),sel,look:lookId(),allowed:true});if(tale){const two=!!quest?.second,a2=sheets.story(two&&page?quest.tales():quest?.story?.()||[],two&&page?quest.tail():quest?.end?.(),{two,page});if(a2==='page')page=1-page;else if(a2){tale=false;taleAt=clock;}return;}if(a==='go')go();else if(a==='story')openTale();else if(a==='more')leave('rush');else if(a==='home')leave('start');else if(a?.step)world(a.step);else if(a?.look)dress(a.look);else if(wish(ui.mx(s.r-bar*.62),s.t+bar*.62,bar*.62))leave('care');return;}
-   if(R.over&&res.t>=OPENS){const a=sheets.end(res,R,runs,{...model(),moment,allowed:allowed()});if(a==='again')again();else if(a==='more'||a==='done')leave('rush');else if(a==='save')snap();else if(res.t>=OPENS+ARMED&&wish(ui.portrait?ui.mx(s.r-bar*.8):s.l+bar*.8,s.t+bar*.8,bar*.8))leave('care');return;}
+   if(R.over&&res.t>=OPENS){const a=sheets.end(res,R,runs,{...model(),moment,allowed:allowed(),real:res.real||=SH.real('dash',ctx.save.data)});if(a==='again')again();else if(a==='real')leave('field',{view:'choose',open:true,three:[res.real,...SH.reals('dash',ctx.save.data).filter(r=>r!==res.real)].slice(0,3)});else if(a==='more'||a==='done')leave('rush');else if(a==='save')snap();else if(res.t>=OPENS+ARMED&&wish(ui.portrait?ui.mx(s.r-bar*.8):s.l+bar*.8,s.t+bar*.8,bar*.8))leave('care');return;}
    if(!paused)echo();hud.draw(paused?0:dt,R,{intro:intro>.4,hint:!!hint||gift>0,firstPaw:paw1>0,over:R.over?res.t:0});
    if(snapIn>0&&!paused&&(snapIn-=dt)<=0)grab();
    if(gift>0&&!R.over&&!paused)sheets.flip(true,true);else if(hint&&!R.over&&!paused&&!R.reach){if(hint.flip)sheets.flip(!!R.teach,!!R.teach||(D().flips||0)+R.flips<2);else sheets.hint(hint);}

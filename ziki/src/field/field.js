@@ -24,7 +24,8 @@ const BUD=1;
 export default ctx=>{
  const {ui,t}=ctx,K=createKit(ctx),S=createStage(ctx),B=createBook(ctx,K,{fix:e=>fix(e),drop:e=>{gone=e;ui.refocus();}});let edit=null,gone=null,small=false,mood=null,st='choose',T=0,A=0,three=[],round=0,m=null,find=null,step=0,chosenAt=-1,from=null,out={x:0,y:0},grown=null,rect=null,leaving=false,wake=0,W=0,H=0,book=null,flash=0,late=false,rung=0,rungAt=0,lv=0,tw=null,twAt=-9,lvAt=-9,letter=false,letterAt=0,shook=-9,hid=true,hidAt=-9,sc=null,beats=0,jam=0,ticks=0,only=null,played=false,after=null,acting=false;
  const d=()=>ctx.save.data,F=()=>d().field,save=()=>{if(!ctx.preview)ctx.save.write();};
- const deal=()=>{three=pick('wild',F().journal,today(),round,only);};
+ let given=null; // three that another screen has chosen: the end of a running game
+ const deal=()=>{three=!round&&!only&&given?given:pick('wild',F().journal,today(),round,only);};
  const rest=v=>ctx.gfx.rest?.(v);
  const to=(s,o)=>{if(st==='dark'||st==='bye')rest(false);st=s;ui.refocus();T=0;chosenAt=-1;hushOrder();told=false;if(m&&(s==='back'||s==='brief'))ctx.audio.preload?.(['go.'+m.id]);if(o?.rect)rect=o.rect;if(s==='back'||s==='brief')small=ui.H<420;else if(s==='choose')small=false;};
  const leave=(n,p)=>{if(leaving)return;leaving=true;hushOrder();if(n==='start'&&st==='bye')finish(ctx);ctx.go(n,p);};
@@ -287,8 +288,8 @@ export default ctx=>{
   if(st==='grow')return(sc?[sc.top,sc.l,sc.note,sc.dare].filter(Boolean).join(' ')+' ':'')+t('f.grown')+'. '+plantName(find)+'. '+words(find)+'. '+t(stays()?'f.grown2':'f.grown3');if(st==='bye')return t(late?'f.night':'f.bye')+' '+t(late?'f.night2':'f.bye2');
   return gone?t('f.goneq')+' '+t('f.gone2'):B.spoken();};
  return{
-  enter(p={}){from=p.view==='choose'?'menu':p.from||null;lv=0;tw=null;only=null;hid=true;letter=false;played=false;after=null;leaving=false;find=null;edit=null;gone=null;small=false;grown=null;rect=null;round=0;W=0;A=0;S.V3=ctx.THREE.Vector3;m=null;on=false;world('canopy','golden');ctx.audio.music?.('title',2);const a=F().active;
-   if(p.view==='journal')openBook(false);else if(a&&p.view!=='choose'&&mission(a.id)&&!ctx.preview){take(a);if(a.at&&(left(d())>0||p.from==='call'))dark();else to('back');}else{deal();to('choose');}},
+  enter(p={}){given=p.three?.map(mission).filter(Boolean);if(given?.length!==3)given=null;from=p.view==='choose'?'menu':p.from||null;lv=0;tw=null;only=null;hid=true;letter=false;played=false;after=null;leaving=false;find=null;edit=null;gone=null;small=false;grown=null;rect=null;round=0;W=0;A=0;S.V3=ctx.THREE.Vector3;m=null;on=false;world('canopy','golden');ctx.audio.music?.('title',2);const a=F().active;
+   if(p.view==='journal')openBook(false);else if(a&&p.view!=='choose'&&mission(a.id)&&!ctx.preview){take(a);if(a.at&&(left(d())>0||p.from==='call'))dark();else to('back');}else{deal();to('choose');if(p.open&&given){m=given[0];ctx.audio.play?.('leaf');twAt=-9;tw=null;lv=m.levels?next(m.id):0;played=false;letter=false;lvAt=A;shook=-9;hid=false;to('brief');}}},
   exit(){hushFan();hushOrder();rest(false);awake(false);after=null;if(on)rested();acting=false;if(on)S.exit();on=false;grown=null;},
   update(dt){T+=dt;A+=dt;if(ui.W!==W||ui.H!==H||S.for!==st){W=ui.W;H=ui.H;S.for=st;shots();}if(st==='grow')growUp(dt);if(st==='beat')jamming(dt);if(st==='count')counting();S.update(dt);},
   homeGo(){if(st==='bye')finish(ctx);},

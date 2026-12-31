@@ -3,6 +3,23 @@
 import {add} from '../core/i18n.js';
 const NEW={
 // sport and trick shots
+// the running games with real legs
+obby:[['Real obby','Build your own course. Beat your own time.','What colour was the start line?','What shape was the whole course?','How many seconds was your best run?'],'clear floor, cushions, rolled socks to throw, a chair|Pick five stations: crawl, balance, throw, hop, touch.|Bare feet or shoes, no socks. Walk it once, slowly.|Run it. Somebody counts, or count out loud.',
+ ['מסלול אמיתי','בונים מסלול משלכם. מנצחים את השיא שלכם.','באיזה צבע היה קו הזינוק?','איזו צורה הייתה לכל המסלול?','כמה שניות לקחה הריצה הכי מהירה?'],'רצפה פנויה, כריות, גרביים מגולגלים לזריקה, כיסא|בוחרים חמש תחנות: זחילה, שיווי משקל, זריקה, קפיצה, נגיעה.|יחפים או בנעליים, לא בגרביים. עוברים פעם אחת לאט.|רצים. מישהו סופר, או שסופרים בקול.'],
+pulse:[['Heart engine','Count your heartbeats. Then speed them up.','What colour did your cheeks turn?','What shape did you make in the star jump?','How many beats in 15 seconds, after moving?'],'two fingers, and a clock with seconds|Two fingers softly on your neck. Count 15 seconds.|Star jumps for one minute. Dizzy or sore? Stop.|Count again. How much faster is it?',
+ ['מנוע הלב','סופרים דופק. ואז מאיצים אותו.','באיזה צבע נהיו הלחיים?','איזו צורה עשה הגוף בקפיצת הכוכב?','כמה פעימות ב־15 שניות, אחרי התנועה?'],'שתי אצבעות, ושעון עם שניות|שתי אצבעות בעדינות על הצוואר. סופרים 15 שניות.|דקה של קפיצות כוכב. סחרחורת או כאב? עוצרים.|סופרים שוב. בכמה זה מהיר יותר?'],
+reflex:[['Lightning hands','Catch the falling strip before it is gone.','What colour was the strip?','What shape did your fingers make?','How many of 12 drops did you catch?'],'two sheets of paper, cut and taped into one long strip|Hold finger and thumb open round the lower end.|The other one lets go, without a warning.|12 drops. Count every catch. Then swap.',
+ ['ידיים של ברק','תופסים את הרצועה לפני שהיא נעלמת.','באיזה צבע הייתה הרצועה?','איזו צורה עשו האצבעות?','כמה פעמים מתוך 12 תפסתם?'],'רצועה ארוכה משני דפים מודבקים, ומישהו שיפיל אותה|אצבע ואגודל פתוחים סביב הקצה התחתון.|מישהו משחרר אותה, בלי אזהרה.|12 ניסיונות. סופרים כל תפיסה. ואז מתחלפים.'],
+crown:[['Temple crown','Walk like a guardian. The crown must not fall.','What colour was your crown?','What shape was your path?','How many steps before it fell, at best?'],'a light book, and clear floor|Put the book flat on your head.|Look far ahead, not down. Walk slowly.|It fell? Start again from one.',
+ ['כתר המקדש','הולכים כמו שומרי המקדש. הכתר לא נופל.','באיזה צבע היה הכתר?','איזו צורה הייתה לדרך?','כמה צעדים לפני שנפל, בניסיון הכי טוב?'],'ספר קל, ורצפה פנויה|מניחים את הספר שטוח על הראש.|מסתכלים רחוק קדימה, לא למטה. הולכים לאט.|נפל? סופרים שוב מאחת.'],
+shadowtag:[['Shadow tag','Step on a shadow to catch it.','What colour was the ground?','What shape was the longest shadow?','How many shadows did you catch?'],'two people or more, sun, an open place with no road|Tell a grown-up where you are. Never look at the sun.|The hunter steps on shadows, not on people.|Caught? Now you hunt. Hide yours in the shade!',
+ ['תופסת צללים','דורכים על צל כדי לתפוס אותו.','באיזה צבע הייתה הקרקע?','איזו צורה הייתה לצל הכי ארוך?','כמה צללים תפסתם?'],'שני אנשים או יותר, שמש, ומקום פתוח בלי כביש|אומרים למבוגר איפה אתם. לא מסתכלים על השמש.|דורכים על צללים, לא על אנשים.|נתפסתם? התור שלכם לצוד. מחביאים את הצל בתוך צל!'],
+beasthunt:[['Beasts in the dark','Hide paper beasts. Hunt them by torchlight.','What colour was the last one you found?','What shape was the trickiest beast?','How many of 8 were found?'],'paper, pencils, a torch, one dark room|Draw eight small beasts, and tear them out.|Somebody hides them. Low places only, no climbing.|Lights off, torch on. Find them all.',
+ ['חיות בחושך','מחביאים חיות מנייר. מוצאים אותן לאור פנס.','באיזה צבע הייתה האחרונה שמצאתם?','איזו צורה הייתה לחיה הכי ערמומית?','כמה מתוך 8 נמצאו?'],'נייר, עפרונות, פנס, חדר חשוך אחד|מציירים שמונה חיות קטנות, וקורעים מסביב.|מישהו מחביא אותן. רק במקומות נמוכים, בלי לטפס.|מכבים אור, מדליקים פנס. מוצאים את כולן.'],
+mapit:[['Secret map','Hide a treasure. Draw the only way to it.','What colour was the X?','What shape did the way make?','How many minutes until they found it?'],'paper, pencils, something to hide|Hide your treasure where you may.|Draw the way: steps, turns, one false trail.|Hand over the map. Not one word of help!',
+ ['מפה סודית','מחביאים אוצר. מציירים את הדרך היחידה אליו.','באיזה צבע היה ה־X?','איזו צורה הייתה לדרך?','כמה דקות עד שמצאו אותו?'],'נייר, עפרונות, ומשהו להחביא|מחביאים את האוצר במקום שמותר.|מציירים את הדרך: צעדים, פניות, ושביל מטעה אחד.|מוסרים את המפה. בלי אף מילה של עזרה!'],
+mirror:[['Mirror','Be the mirror of somebody else.','What colour was your mirror wearing?','What shape did your arms make together?','How many moves before the mirror broke?'],'two people, face to face|One moves slowly. The other is the mirror.|Count every move that matches.|The mirror breaks? Swap, and go again.',
+ ['מראה','הופכים למראה של מישהו אחר.','באיזה צבע היו הבגדים של המראה?','איזו צורה עשו הידיים שלכם ביחד?','כמה תנועות עד שהמראה נשברה?'],'שני אנשים, פנים אל פנים|צד אחד זז לאט. הצד השני הוא המראה.|סופרים כל תנועה תואמת.|המראה נשברה? מתחלפים, ושוב.'],
 flip:[['Bottle flip','Flip a bottle. Land it standing up.','What colour was the lid?','What shape did the water make in the air?','How many of 12 flips landed?'],'a closed plastic bottle, a third full of water|Lid tight. Clear some floor.|Hold the neck. Swing, and let go.|Flip 12 times. Count the landings.',
  ['היפוך בקבוק','הופכים בקבוק באוויר. נוחתים בעמידה.','באיזה צבע היה הפקק?','איזו צורה עשו המים באוויר?','כמה מ־12 הזריקות נחתו בעמידה?'],'בקבוק פלסטיק סגור, שליש מים|סוגרים היטב. מפנים קצת רצפה.|מחזיקים בצוואר. מניפים ומשחררים.|12 זריקות. סופרים נחיתות.'],
 keepy:[['Keep it up','Do not let the sock ball fall.','What colour was the ball?','What shape did it draw in the air?','How many touches in a row, at best?'],'a pair of socks, rolled tight|Stand in a clear space.|Tap it up, again and again.|It fell? Start again from one.',
@@ -76,6 +93,14 @@ sneak:[['Sneak up','Reach the guard without being caught.','What colour was the 
  ['מתגנבים','מגיעים עד השומרים בלי להיתפס.','באיזה צבע היו הבגדים של השומרים?','איזו צורה הייתה לקפיאה הכי מצחיקה?','כמה פעמים נתפסתם?'],'מישהו שיעמוד על המשמר, ומקום פתוח בלי כביש|השומרים עומדים עם הגב, במרחק עשרים צעדים.|מתקרבים לאט. הם מסתובבים? קופאים!|זזתם ונתפסתם? חוזרים להתחלה.']};
 // Three levels: each one changes the challenge itself, not only the amount. English, then Hebrew
 const LEVELS={
+obby:['Five stations.|Seven stations, one of them backwards.|Two people at once, holding one sock.','חמש תחנות.|שבע תחנות, אחת מהן אחורה.|שניים ביחד, מחזיקים גרב אחת.'],
+pulse:['Star jumps for one minute.|Dance as wildly as you can for two minutes.|Then bring it back down: slow breaths only.','דקה של קפיצות כוכב.|שתי דקות של הריקוד הכי פרוע שלכם.|ואז מרגיעים את הלב: רק נשימות איטיות.'],
+reflex:['Both hands ready.|One hand only.|Say an animal out loud before each catch.','שתי ידיים מוכנות.|יד אחת בלבד.|אומרים בקול שם של חיה לפני כל תפיסה.'],
+crown:['Straight across the room.|Round three cushions and back.|Sit down, stand up, and walk on.','ישר לאורך החדר.|סביב שלוש כריות ובחזרה.|מתיישבים, קמים, וממשיכים ללכת.'],
+shadowtag:['One hunter.|Two hunters. Shade is safe for five seconds only.|Whoever is caught joins the hunt.','צייד אחד.|שני ציידים. בצל מוגנים רק חמש שניות.|נתפסתם? מצטרפים לציד.'],
+beasthunt:['The hider may say hot and cold.|No hints at all.|Only as long as somebody hums one song.','מותר להגיד חם וקר.|בלי שום רמז.|מחפשים רק עד שנגמר השיר שמישהו מזמזם.'],
+mapit:['A map with drawings.|Steps and turns only, no drawings.|Tear the map in four, and hide the pieces too.','מפה עם ציורים.|צעדים ופניות בלבד, בלי ציורים.|קורעים את המפה לארבע, ומחביאים גם את החלקים.'],
+mirror:['Slow as honey.|Faces too: every eyebrow.|Nobody leads. You both follow.','לאט כמו דבש.|גם הפנים: כל גבה.|אף אחד לא מוביל. שניכם עוקבים.'],
 flip:['It lands on the floor.|It lands on top of a book.|Two whole turns in the air.','נחיתה על הרצפה.|נחיתה על ספר.|שני סיבובים שלמים באוויר.'],
 keepy:['Open palms, left and right in turn.|Only knees.|Foot, knee, hand, and round again.','כפות ידיים פתוחות, ימין ושמאל לסירוגין.|רק ברכיים.|כף רגל, ברך, יד, וחוזר חלילה.'],
 juggle:['Two, from hand to hand.|All three.|All three, while you sing.','שניים, מיד ליד.|כל השלושה.|כל השלושה, תוך כדי שירה.'],
@@ -128,6 +153,14 @@ l:['Sell it like the wildest advert on TV.','מוכרים את זה כמו בפ�
 n:['Halfway through, swap places and carry on.','באמצע מחליפים מקומות, וממשיכים.'],x:['Smuggle in one secret move. Who spots it?','מגניבים פנימה תנועה סודית אחת. יצליחו לעלות עליה?'],z:['Teach it to somebody without one word.','מלמדים את זה מישהו, בלי אף מילה.']};
 // One dare for the next time, for every mission
 const DARES={
+obby:['one second faster.','שנייה אחת פחות.'],
+pulse:['count somebody else\'s heartbeat.','סופרים דופק למישהו אחר.'],
+reflex:['a shorter strip.','רצועה קצרה יותר.'],
+crown:['two books.','שני ספרים.'],
+shadowtag:['play when shadows are long.','משחקים כשהצללים ארוכים.'],
+beasthunt:['make one that looks like the wall.','מכינים אחת שנראית כמו הקיר.'],
+mapit:['a map without any words.','מפה בלי אף מילה.'],
+mirror:['fool somebody who watches: who leads?','מבלבלים את הקהל: מי מוביל?'],
 flip:['two landings in a row.','שתי נחיתות ברצף.'],
 keepy:['just one touch more.','רק עוד נגיעה אחת.'],
 juggle:['one catch more.','עוד תפיסה אחת.'],

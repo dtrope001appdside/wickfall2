@@ -98,7 +98,7 @@ heart(W){const PA={d:'#5a5a6a',m:'#a3a2b2',l:'#efedf4',moss:'#c4c3d0'},WH=['#c9c
  const dust=W.air(W.air_specks({n:120,col:'#e6e6f2',size:.075,rise:.45,square:true}));W.front('#5a5a72',{},LF);},
 
 nest(W){const G=['#5fb83a','#8acb3e','#43a648','#b2d644'];
- const far=W.grove({z:[-90,-80],every:26,tag:'far'});W.strew(far,P.hill(),{},2,(p,q,j)=>{p.x+=j*12;p.z+=j*8;p.y=-16+j*-3;p.sx=22+q.s*9;p.sy=(j?22:36)+q.t*8;p.sz=10;p.c=j?'#8fce5a':'#7cc48a';});
+ const far=W.grove({z:[-90,-80],every:26,tag:'far'});W.strew(far,P.hill(),{},2,(p,q,j)=>{p.x+=j*12;p.z+=j*8;p.y=-16+j*-3;p.sx=22+q.s*9;p.sy=(j?22:36)+q.t*8;p.sz=10;p.c=j?'#86a878':'#8fb0a8';});
  const f2=W.grove({z:[-62,-44],every:9,tag:'f2'});crown(W,f2,P.bushy(),3,{y:[-15,-5],r:7,s:[4.5,7],c:G,flat:.9});
  const f1=W.grove({z:[-32,-22],every:11,tag:'f1'});crown(W,f1,P.bushy(),3,{y:[-14,-7.5],r:5,s:[3.4,5],c:G,flat:.9});
  const cl=W.grove({z:[-89,-84],every:17,tag:'cl'});W.strew(cl,P.cloud(),{NOFOG:1},1,(p,q)=>{p.y=11+q.s*24;const e=3.2+q.t*3.6;p.sx=e*1.15;p.sy=e*.9;p.sz=e*.5;p.c='#ffffff';p.v=.04;});

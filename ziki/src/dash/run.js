@@ -21,7 +21,7 @@ export const gentle=(best=0,told=0)=>told<2&&best<300?1:clamp(.98-Math.max(0,bes
 const TRY=[0,-.1,.1,-.2,.2,-.3,.3,-.4,.4,-.5,-.6,-.7,-.8,-.9,-1];
 const TIMERS=['safe','slide','magnet','wings'];
 export function createRun(seed=1,opt={}){const six=l=>[0,1,2,3,4,5].map(i=>l?.[i]?1:0),relics=six(opt.relics),mems=six(opt.mems),second=relics.every(Boolean); /* the second chapter: memories lie where the relics were */const P=createPath(seed,{...opt,relics:second?mems:relics}),dice=rng(seed*7+3);
- const R={P,seed,t:0,d:0,x:0,lane:1,y:0,vy:0,v:0,air:false,slide:0,sec:P.list[0],call:0,chase:5,safe:0,rescue:0,slow:0,blaze:0,charge:0,shield:0,magnet:0,wings:0,mult:1,clean:0,need:6,best:1,score:0,sparks:0,near:0,rows:0,worlds:1,over:null,ev:[],dip:1,slips:0,startT:0,duck:false,open:false,
+ const R={P,seed,t:0,d:0,x:0,lane:1,y:0,vy:0,v:0,air:false,slide:0,sec:P.list[0],call:0,chase:5,safe:0,rescue:0,slow:0,blaze:0,charge:0,shield:0,magnet:0,wings:0,mult:1,clean:0,need:6,best:1,score:0,sparks:0,near:0,rows:0,worlds:1,over:null,wound:false,ev:[],dip:1,slips:0,startT:0,duck:false,open:false,
   hunt:0,hunts:0,rage:0,grab:0,grabs:0,tail:null,lvl:0,turns:0,relics,found:[],heart:relics.every(Boolean),then:false,mix:0,shiftT:-9,flips:0,perfects:0,chain:0,forced:null,teach:null,miss:0,ride:0,rides:0,rideT:RIDE,helps:0,aid:0,mercy:false,spare:false,feast:FEAST,golden:!!opt.golden,mems,reach:null,smashed:0,stomp:null,stompAt:-9,walls:0,lost:opt.missed|0,how:'',look:opt.look||'leaf',trail:opt.trail||'none',
   showed(){flipOne=R.shiftT=0;}, /* the sheet before the run has just turned the world */
   get rested(){return R.t-R.shiftT>=(R.t-flipOne<1.5?.6:REST);}, /* two quick turns, then a breath: the picture must never flash more often */
@@ -45,14 +45,14 @@ export function createRun(seed=1,opt={}){const six=l=>[0,1,2,3,4,5].map(i=>l?.[i
  // what experience is worth, a little more with every run up to the fourteenth: the guardian gives up sooner, and one second mistake is forgiven if it comes before SPARE seconds.
  // It carries the traps and the speed that come with the runs, so that a run lasts longer and not shorter than the one before
  const OFTEN=clamp((opt.runs??0)/13),GRIT=1-.4*OFTEN,SPARE=42+8*OFTEN+36*OFTEN*OFTEN;
- const AID=(opt.runs??0)<3?6:3,aid=()=>R.aid<AID&&(R.miss>=2||R.miss>0&&R.chase>0)||(opt.runs??0)<OLD&&!R.mercy&&last()&&(R.mercy=true);
+ const AID=(opt.runs??0)<3?6:3,aid=()=>!(R.d>2500&&(opt.runs??0)>=7)&&R.aid<AID&&(R.miss>=2||R.miss>0&&R.chase>0)||(opt.runs??0)<OLD&&!R.mercy&&last()&&(R.mercy=true);
  function slip(kind,o){if(R.safe>0||R.over)return false;R.chain=0;if(R.shield>0&&kind!=='gap'){R.shield=0;R.safe=1.1;ev('shield',{o});return false;}
   if(R.blaze>0){ev('smash',{o});R.score+=25*R.m;return false;}
-  R.slips++;calmRage();R.mult=1;R.clean=0;R.need=6;if(last()&&!(!R.spare&&R.t<SPARE&&(R.spare=true))){R.over=kind==='gap'||R.golden?'fell':'caught';ev('over',{o,why:kind});return true;}
-  R.hunt=0;R.how=''; /* the ambush becomes a chase: never two mistakes at once */
+  R.slips++;calmRage();R.mult=1;R.clean=0;R.need=6;if((R.wound||last())&&!(!R.wound&&!R.spare&&R.t<SPARE&&(R.spare=true))){R.over=kind==='gap'||R.golden?'fell':'caught';ev('over',{o,why:kind});return true;}
+  /* past 5,000 m whoever knows the game has one mistake left, until a golden gate */if(R.d>5000&&(opt.runs??0)>=7)R.wound=true;R.hunt=0;R.how=''; /* the ambush becomes a chase: never two mistakes at once */
   R.chase=(CALM+(R.rides?7.5:-1)*(+opt.fresh||0)+10*clamp(R.d/2200))*GRIT+45*clamp((R.d-3000)/5000); /* the further, the more stubborn it is */reachAt=R.t-rodeAt>14&&R.t-lastReach>(novice()?1.5:R.rides?27:5)?R.chase-1.5:-1;R.dip=.62;R.safe=1.25;ev('slip',{o,why:kind});return true;}
  function taken(S,dir){ // round the corner: x stays, the way ahead starts anew
-  const c=S.d0+S.len;if(S.turn===2){const w=P.choose(S,dir);R.worlds++;ev('world',{w,dir});R.score+=500*R.m;if(S.gold===dir&&R.then){R.shield=1;const n=1000*R.m;R.score+=n;ev('golden',{w,score:n});}}
+  const c=S.d0+S.len;if(S.turn===2){const w=P.choose(S,dir);R.worlds++;ev('world',{w,dir});R.score+=500*R.m;if(S.gold===dir&&R.then){R.wound=false;R.shield=1;const n=1000*R.m;R.score+=n;ev('golden',{w,score:n});}}
   missed(S);P.ensure(c+260);const past=R.d-c;R.d=c+(dir>0?R.x:-R.x);if(Math.abs(past+dir*R.x)>.6){R.x=clamp(-dir*past,-LANE,LANE);R.lane=clamp(Math.round(R.x/LANE)+1,0,2);} /* late: Ziki comes out on the far side */R.sec=P.list[P.list.indexOf(S)+1];R.call=0;R.turnT=0;R.turns++;ev('turn',{dir,late:R.late});R.late=false;R.score+=20*R.m;}
  // ---- the shift
  // what would hit Ziki within `sec` seconds if the world stayed as it is, and stands only in this time

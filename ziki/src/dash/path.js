@@ -257,7 +257,7 @@ export function createPath(seed=1,opt={}){const old3=(opt.runs??0)>=OLD,K=ripene
   if(S.kind!=='run'||p?.turn)wave++;const tense=S.kind==='run'?[1.08,1,.92][wave%3]*(S.amb?1-.06*(1-soft):1):S.kind==='chute'?.8:.97;
   s=first*v0;let fresh=true;for(;;){const hard=clamp((base+s-60)/1700)*ease,v=at(s),B=lerp(1.04,.78,hard)*tense*easy*(1-.12*clamp((base+s-2600)/5000)-.1*clamp((base+s-5000)/6000));
    if(!queue.length){const room=edge?(end-s)/(v*B)+(fresh?.999:0):99;let q=null;if(busy>9&&!edge&&S.kind==='run'){q=REST;busy=0;flip=r()<.5;}else q=choose(S,hard,room,S.t0+s/v);if(!q)break;queue=[...q.rows];}
-   const q=queue[0],half=m1(q)?broken(v)/2:0,dt=fresh&&p&&first>0&&(p.turn||p.kind!==S.kind)||fresh&&!p&&!first1||fresh&&p&&wait>0?0:q.m?.87:q.b<.6?q.b*B:Math.max(feet(q)&&feet(P.was)?.82-.01*(v/kv-14):q.then?trap(q)&&P.was&&trap(P.was)&&trap(q)!==trap(P.was)?.8:.66:.6,q.b*B),e0=s+dt*v,n=e0+half;
+   const Z=(opt.runs??0)>=7?clamp((base+s-2500)/3500):0;const q=queue[0],half=m1(q)?broken(v)/2:0,dt=fresh&&p&&first>0&&(p.turn||p.kind!==S.kind)||fresh&&!p&&!first1||fresh&&p&&wait>0?0:q.m?.87:q.b<.6?q.b*B:Math.max(feet(q)&&feet(P.was)?.82-.01*(v/kv-14):q.then?trap(q)&&P.was&&trap(P.was)&&trap(q)!==trap(P.was)?.8-.12*Z:.66-.08*Z:.6-.12*Z,q.b*B*(1-.18*Z)*(1-.25*clamp((base+s-6000)/6250))),e0=s+dt*v,n=e0+half;
    if(n+half>end){if(edge)queue=[];else wait=(e0-S.len)/v;break;}
    // nothing lies on a fall, nor right behind it, where it could not be seen
    {const b=S.steps?.find(h=>n>h.s-(h.big?v*.3:2)&&n<free(h,v));if(b){s=free(b,v);if(b.big&&!b.fed){b.fed=1;leap(S,b,v);}fresh=true;first=1;wait=0;if(s>end){queue=[];break;}lay(S,s,queue.shift(),flip,b.s+b.l,v,hard);last=s;fresh=false;continue;}}

@@ -5,16 +5,20 @@ import {scene} from './cards.js';
 import {createView} from './view.js';
 import {createHud} from './hud.js';
 import {createStory,nextChapter} from './story.js';
+import {TRIP} from '../rush/rush.js';
 import {COLOURS,FOUND,PALE} from '../core/colours.js';
 import {today} from '../core/save.js';
 import {clamp,damp,lerp,smooth} from '../core/util.js';
 import {FONT} from '../core/ui.js';
+import {recorder,createGhost,drawGhost,drawClock,clock,times,medalOf,MEDALS} from './race.js';
 import {settle,measure,levelOf,pack,unpack} from './feats.js';
 
 export default ctx=>{
  const {ui,input,audio}=ctx,t=ctx.t,W=()=>ctx.save.data.wild;
  let mode='off',ch=0,chap,L,sim,view,hud,story,acc=0,slow=1,slowT=0,time=0,note=null,noteT=0,grey=-1,off=null,mainId=null,hintI=0,end=0,flooded=false,look=0,first=null,moteRun=0,moteT=0,coach='',want=-1,seen={},res=null,sleeper=null,paused=false,runT=0,dawn=0,nearN=0,threat=0,teachT=0,roar=0,walkT=0;
  let fruits={},slHeld=false;let slowTo=.34,greyHold=0,walkT2=false,vr=0,wideT=0,own=false;const P={x:0,y:0};
+ // a race against the own best trip: the light of that trip, and what is written down of this one
+ let ghost=null,rec=null,raced=0;const races=()=>W().race||(W().race={});
  const chasing=()=>sim.chasing;let lesson=0,frozen=0,since=9,beat=0,eyed=false,word='',mothK=-1,first1=true;
  // what the hands already know is kept, so that a lesson is given only until it has worked a few times
  const learn=k=>{const s=W().skill||(W().skill={});if((s[k]=(s[k]||0)+1)===3)ctx.save.write();},knows=(k,n=2)=>(W().skill?.[k]||0)>=n;
@@ -78,25 +82,32 @@ export default ctx=>{
    case 'look':view.lookNow=true;look=.001;story.clear();story.say('w.5.l0',2,'now');story.say('w.5.l1',3.4,'echo');audio.play('echo');audio.music(null,1.2);break;
    case 'done':finish();break;}
  }
- function keep(){W().resume={ch,v:vr,perch:sim.perch,motes:sim.motes,best:sim.best,stat:pack(sim.feat),echo:[...sim.echo],skin:sim.skin,gem:[...sim.gem],hard:1};ctx.save.write();}
- function begin(c,resume){clean();ch=c;chap=CHAPTERS[c];if(resume&&(resume.ch!==c||!resume.hard))resume=null;fruits={};word='';mothK=-1;first1=!resume;vr=resume?resume.v||0:way(c);finM=featMid=false;L=level(c,vr);L.tag=vr>0&&(W().chapter||0)>=6;if(L.tag&&c===5){L.events=L.events.filter(e=>e.kind!=='stumble');L.look=false;L.greet=true;L.end=Math.min(L.end,L.calm+34);}/* rescued long ago: at the end the two only say hello */
-  {const n=gemCount(),l=PERKS.filter(p=>n>=p[1]);sim=createSim(L,{on,assist:!!W().assist,perk:Object.fromEntries(l.map(p=>[p[0],true])),gemsKnown:W().gems?.[c]||[]});}view=createView(ctx,L,chap,sim);view.scenes.sound=sound;hud=createHud(ctx,chap,L);story=createStory(ctx,c);wideT=0;own=false;
+ function keep(){if(ghost)return; /* a race leaves the place in the story alone */W().resume={ch,v:vr,perch:sim.perch,motes:sim.motes,best:sim.best,stat:pack(sim.feat),echo:[...sim.echo],skin:sim.skin,gem:[...sim.gem],hard:1};ctx.save.write();}
+ function begin(c,resume,race=null){clean();spend();ghost=race&&createGhost(race);raced=0;ch=c;chap=CHAPTERS[c];if(resume&&(resume.ch!==c||!resume.hard))resume=null;fruits={};word='';mothK=-1;first1=!resume;vr=race?race.v:resume?resume.v||0:way(c);finM=featMid=false;L=level(c,vr);L.tag=race?race.g:vr>0&&(W().chapter||0)>=6;if(L.tag&&c===5){L.events=L.events.filter(e=>e.kind!=='stumble');L.look=false;L.greet=true;L.end=Math.min(L.end,L.calm+34);}/* rescued long ago: at the end the two only say hello */
+  {const n=gemCount(),l=PERKS.filter(p=>n>=p[1]);sim=createSim(L,{on,assist:!!W().assist,perk:Object.fromEntries(l.map(p=>[p[0],true])),gemsKnown:W().gems?.[c]||[]});}view=createView(ctx,L,chap,sim);view.scenes.sound=sound;hud=createHud(ctx,chap,L);story=race?{say(){},clear(){},promote(){},update(){},echo(){},alpha:()=>0,line:null,time:9}:createStory(ctx,c);hud.race=!!race;rec=resume?null:recorder();wideT=0;own=false;
   acc=0;slow=1;slowT=0;runT=0;time=0;frozen=0;since=9;beat=0;eyed=false;note=null;end=0;flooded=false;walkT2=false;look=0;first=null;hintI=0;coach='';want=-1;seen={};res=null;paused=false;dawn=0;nearN=0;threat=0;greyHold=0;roar=0;walkT=0;slowTo=.34;mainId=null;grey=-1;mode='play';
   if(sim.perk.gold)view.Z.setBands(['#ffd24a','#fff0b0','#ffd24a','#fff0b0','#ffd24a']);
   // Ziki sets out in the last colour the child brought home
   const j=ctx.save.data.field.journal,l=j&&j[j.length-1];if(!chap.leaves&&l&&FOUND[l.colour]){view.setBase(FOUND[l.colour]);view.Z.setSkin(view.base,0);}else if(!chap.leaves&&!resume){view.Z.setSkin(COLOURS.green,0);}
   if(resume&&resume.ch===c&&resume.perch>0&&resume.perch<L.perches.length){sim.goPerch(resume.perch);sim.motes=resume.motes||0;sim.best=resume.best||0;unpack(sim.feat,resume.stat);for(let i=0;i<L.motes.length;i++)if(L.motes[i].x<sim.x)sim.got[i]=1;(resume.gem||[]).forEach((v,i)=>{if(i<sim.gem.length)sim.gem[i]=v;});for(let i=0;i<L.fruits.length;i++)if(L.fruits[i].x<sim.x)sim.ate[i]=1;(resume.echo||[]).forEach((v,i)=>{sim.echo[i]=!!v;});if(resume.skin>=0){sim.skin=resume.skin;view.Z.setSkin(COLOURS[chap.p[resume.skin]],0);}note='w.back';noteT=3;view.mark();while(hintI<L.hints.length&&L.hints[hintI].x<sim.x)hintI++;}
+  else if(race){note='w.race.i';noteT=3.4;ui.say(t(note));dawn=.01;grey=0;}
   else{if(vr)story.say((W().echoes[c]||[]).length<3?'w.r.i':'w.r.i2',3.6);else{story.say(`w.${c}.i`,c===0?4:3.5);}dawn=2.2;}
   view.st.x=sim.x;view.st.y=sim.y;view.mark();if(vr&&c===5)view.world.bloom?.(1);ctx.gfx.setMood(lights(c,vr)[L.light!=null&&sim.x>=L.light?1:0],0);setGrey(dawn>0?0:.5,0);audio.music('wild',1.5);audio.level(0);view.update(.016,1,1);}
  function clean(){if(view){view.dispose();view=null;}if(sleeper){sleeper.dispose();sleeper=null;}sim=null;}
  function finish(){audio.play('land');if(!flooded)setGrey(.88,.45);}   // one last grey breath, then the flood
- function results(){const w=W(),d=today(),b=w.best[ch]||(w.best[ch]={motes:0,flow:0});const bm=b.motes,bf=b.flow;b.motes=Math.max(b.motes,sim.motes);b.flow=Math.max(b.flow,sim.best);
+ function results(){const w=W(),b=w.best[ch]||(w.best[ch]={motes:0,flow:0});const bm=b.motes,bf=b.flow;b.motes=Math.max(b.motes,sim.motes);b.flow=Math.max(b.flow,sim.best);
   const g0=gemCount(),G=w.gems||(w.gems={}),gl=G[ch]||(G[ch]=[]);sim.gem.forEach((v,i)=>{if(v&&!gl.includes(i))gl.push(i);});const g1=gemCount(),perk=PERKS.filter(p=>g0<p[1]&&g1>=p[1]).pop();
-  if(!ctx.preview){if(w.lastDay!==d){w.lastDay=d;w.runsToday=0;}w.runsToday++;if(ch===w.chapter&&w.chapter<6)w.chapter++;else if(w.chapter>=6){(w.again||(w.again={}))[ch]=(w.again?.[ch]||0)+1;}w.story=Math.max(w.story||0,ch+1);}
-  const feat=settle(w,ch,sim,L);w.resume=null;ctx.save.write();res={feat,rang:false,bits:[],motes:sim.motes,of:L.sparks,gems:gl.length,perk:perk?.[0],echo:[...sim.echo],known:(w.echoes[ch]||[]),flow:sim.best,bm,bf,hear:-1,ht:9,t:0};mode='card';if(perk)audio.play('power.new');story.clear();ui.say(t(lastLine()));}
+  if(!ctx.preview){if(ghost);else if(ch===w.chapter&&w.chapter<6)w.chapter++;else if(w.chapter>=6){(w.again||(w.again={}))[ch]=(w.again?.[ch]||0)+1;}w.story=Math.max(w.story||0,ch+1);}
+  const feat=settle(w,ch,sim,L);w.resume=null;
+  // the first whole trip through a chapter lays down the course of its race; from then on only a faster one takes its place
+  aid=w.assist?1.15:1;const old=races()[ch],same=old&&old.v===vr&&!!old.g===!!L.tag,R0=ghost?{t:raced,old:ghost.r.t,m:medalOf(ch,L.end,raced/aid),was:medalOf(ch,L.end,ghost.r.t/aid)}:null;if(rec&&raced&&(!old||same&&raced<old.t))races()[ch]={v:vr,g:!!L.tag,t:+raced.toFixed(2),p:rec.p};
+  ctx.save.write();res={race:R0,feat,rang:false,bits:[],motes:sim.motes,of:L.sparks,gems:gl.length,perk:perk?.[0],echo:[...sim.echo],known:(w.echoes[ch]||[]),flow:sim.best,bm,bf,hear:-1,ht:9,t:0};mode='card';if(perk)audio.play('power.new');story.clear();ui.say(R0?raceLine(R0)+'. '+clock(R0.t):t(lastLine()));}
+ const raceLine=r=>{const d=Math.abs(r.t-r.old);return d<.05?t('w.race.same'):t(r.t<r.old?'w.race.new':'w.race.late',{n:d.toFixed(1)});};
  // the riddle of a chapter; after the story, how the place is now
- const lastLine=()=>L.tag?`w.r.z${ch}`:`w.${ch}.z`;
- const allowed=()=>{const w=W();return ctx.preview||w.lastDay!==today()||(w.runsToday||0)<(ctx.save.data.grown.perDay||2);};
+ let aid=1;/* with the parent's or the child's help switched on, the world runs slower by itself: the medals allow for it */const lastLine=()=>L.tag?`w.r.z${ch}`:`w.${ch}.z`;
+ // an outing is six minutes of play in any of the games for this age, and the trip that is open is always finished
+ const Q=()=>ctx.save.data.rush||(ctx.save.data.rush={}),pool=()=>ctx.preview||Q().day===today()&&Q().left>0,spend=()=>{if(pool())return;const w=W(),d=today();if(w.lastDay!==d){w.lastDay=d;w.runsToday=0;}w.runsToday++;Q().day=d;Q().left=TRIP;ctx.save.write();};
+ const allowed=()=>{const w=W();return pool()||w.lastDay!==today()||(w.runsToday||0)<(ctx.save.data.grown.perDay||2);};
  function sleep(){clean();mode='asleep';time=0;grey=-1;ch=Math.max(0,Math.min(5,(W().chapter||1)-1));chap=CHAPTERS[ch];
   const M={branches:[{x0:-30,x1:40,y0:0,y1:.6,amp:.4}],blossoms:[],walls:[],motes:[],echoes:[],drafts:[],perches:[{x:6,y:.2,branch:0}],vistas:[{x0:-2,x1:16}],hints:[],next:[],chase:null,calm:1e9,end:1e9,length:60,floor:()=>-20};
   const S=createSim(M,{});S.x=6;S.y=surf(M.branches[0],6);view=createView(ctx,M,{...chap,biome:'canopy',dark:false},S);sleeper=view;view=null;{const j=ctx.save.data.field.journal,l=j&&j[j.length-1];sleeper.Z.setSkin(FOUND[l?.colour]||COLOURS.green,0);}sleeper.still=ui.portrait?{w:9.5,up:-.16}:{w:19,up:-.02};ctx.gfx.setMood('bedtime',0);setGrey(0,0);audio.music('dusk',2);}
@@ -107,7 +118,7 @@ export default ctx=>{
  
  const down=()=>{if(mode==='play'&&!paused)sim.down();},up=()=>{if(mode==='play'&&sim)sim.up();};
  function listen(type,e){
-  if(type==='key'){if(e.code==='Escape'||e.code==='KeyP'){if(mode==='play'&&!sim.done)paused?resumeRun():pause();return;}if(e.code==='Space'||e.code==='ArrowUp'){if(mode==='card'&&res.t>1.2){leave();return;}press();}else if(e.code==='ArrowDown')down();else if(e.code==='KeyX'&&sim)wear(((sim.skin??-1)+1)%3);}
+  if(type==='key'){if(e.code==='Escape'||e.code==='KeyP'){if(mode==='play'&&!sim.done)paused?resumeRun():pause();return;}if(e.code==='Space'||e.code==='ArrowUp'){if(mode==='card'){if(!res.race&&res.t>1.2&&(e.code==='Space')&&!races()[ch])leave();return;}press();}else if(e.code==='ArrowDown')down();else if(e.code==='KeyX'&&sim)wear(((sim.skin??-1)+1)%3);}
   else if(type==='keyup'){if(e.code==='Space'||e.code==='ArrowUp')release();else if(e.code==='ArrowDown')up();}
   else if(type==='down'){// the left corner belongs to the leaves; a slip there never jumps
    if(chap?.leaves&&ctx.touch&&hud?.nearLeaf(e.x,e.y))return;mainId=e.id;press();}
@@ -144,9 +155,9 @@ export default ctx=>{
  // a blossom that is still shy: the words hang right under it
  function shyTip(){const S=sim;if(S.done||S.waitLook||S.mode==='tumble'||((seen.shy||0)>2&&S.here<1))return;for(const b of L.blossoms){if(b.x<S.x+.3||L.blossoms[S.bl]===b)continue;if(b.x-S.x>11)return;if(!b.shy)return;view.screen(b.x,b.y-1.5,P);hud.tip(t('w.shy'),P.x,P.y);return;}}
 
- function play(dt){runT+=dt;const base=(W().assist?.8:1)*(story.line&&story.line.kind!=='now'&&!sim.chasing&&!sim.done&&look<=0?.86:1);let target=base*teach(dt);if(slowT>0){slowT-=dt;target=Math.min(target,slowTo);}if(sim.waitLook)target=1;slow=damp(slow,target,target<slow?16:9,dt);
+ function play(dt){runT+=dt;if(!sim.done&&!ctx.preview)Q().left-=dt;const base=(W().assist?.8:1)*(story.line&&story.line.kind!=='now'&&!sim.chasing&&!sim.done&&look<=0?.86:1);let target=base*teach(dt);if(slowT>0){slowT-=dt;target=Math.min(target,slowTo);}if(sim.waitLook)target=1;slow=damp(slow,target,target<slow?16:9,dt);
   if(!sim.done){while(hintI<L.hints.length&&sim.x>=L.hints[hintI].x){const h=L.hints[hintI++];if(h.kind==='slide'||h.kind==='dark'){note='w.'+h.kind;noteT=2.8;}}}
-  acc+=dt*slow;let n=0;while(acc>=STEP&&n++<14){acc-=STEP;const sk=sim.skin;view.mark();sim.step();if(!sim)return;if(sk!==sim.skin&&ch===3)seen.need=(seen.need||0)+1;}if(n>=14)acc=0;
+  acc+=dt*slow;let n=0;while(acc>=STEP&&n++<14){acc-=STEP;const sk=sim.skin;view.mark();sim.step();if(!sim)return;if(!raced){rec?.step(sim);if(sim.done)raced=sim.t;}if(sk!==sim.skin&&ch===3)seen.need=(seen.need||0)+1;}if(n>=14)acc=0;
   moteT-=dt;if(noteT>0){noteT-=dt;if(noteT<=0){note=null;word='';}}
   {const h=L.hazards.findIndex((h,i)=>h.fly&&i>mothK&&h.x>sim.x);if(h>=0&&L.hazards[h].x-sim.x<sim.vx*1.7){mothK=h;audio.play('moth');}}
   // the first breath of a chapter still has its colours. Then the grey comes through and takes them.
@@ -169,7 +180,7 @@ export default ctx=>{
   // a line of the story waits for a stretch where nothing has to be done
   const sec=ahead(),calmNow=look>0||sim.done||(runT>2.9&&!coach&&!sim.chasing&&noteT<=0&&sec>4.3);story.update(dt,calmNow,!(look>0||sim.done)&&(sim.chasing||sec<1.9));if(story.line?.key==='w.0.i'&&story.time<.1)hud.callShells(3.6);view.update(dt,clamp(acc/STEP),slow);}
 
- if(typeof window!=='undefined'&&window.Z)window.Z.wild={get sim(){return sim;},get L(){return L;},get mode(){return mode;},get view(){return view||sleeper;}};   // read by the test bench
+ if(typeof window!=='undefined'&&window.Z)window.Z.wild={keep,race:(c,r)=>begin(c,null,r),get sim(){return sim;},get L(){return L;},get mode(){return mode;},get view(){return view||sleeper;}};   // read by the test bench
  return {
   enter(p={}){off=input.on(listen);audio.unlock?.();const w=W();
    const c=p.chapter!=null?clamp(+p.chapter|0,0,5):null;
@@ -191,6 +202,7 @@ export default ctx=>{
     if(sim.done||look>0){story&&hud.line(story.line,story.alpha());return;}
     hud.top(dt,sim,L.tag||vr?known():null);if(!paused)shyTip();const L1=story.line,titleOn=first1&&runT<(ch===0&&!vr?2.5:3.1)&&!note;hud.title(titleOn&&!paused&&!coach?smooth(runT*1.6)*smooth(((ch===0&&!vr?2.5:3.1)-runT)*2):0,(ch>0||vr>0)&&levelOf(W(),ch)<2?t('w.ft',{f:featName(ch,levelOf(W(),ch))}):'');if((!titleOn||L1?.kind==='now'||L1?.kind==='echo')&&!(coach==='hold'||coach==='letgo'))hud.line(L1,story.alpha());
     if(word&&noteT>0)hud.note(word,smooth(noteT*3),{y:ui.portrait?.3:.32});
+    if(ghost){const s=sim.t;drawGhost(ui,ghost,s,view.screen,ctx.reduced,sim);if(!paused)drawClock(ui,s,ghost.gap(s,sim.x),ui.safe.t+53*Math.min(1.25,ui.u),dt);}
     if(note)hud.note(t(note),smooth(noteT*2)*smooth((2.8-noteT+.2)*4),{y:ui.portrait?.33:.36});
     if(chap.leaves&&!sim.waitLook){const k=hud.leaves(paused?0:dt,sim.skin,paused?-1:want);if(k>=0)wear(k);}
     {const h=hud.slideButton(paused?0:dt,sim.slideT>0||sim.dive);if(h)down();else if(!hud.slideHeld&&slHeld)up();slHeld=hud.slideHeld;}
@@ -198,7 +210,7 @@ export default ctx=>{
     {let e=-1;for(let k=0;k<3;k++){const q=L.echoes[k];if(q&&!sim.echo[k]&&q.x>sim.x-2&&q.x-sim.x<16)e=k;}hud.echoNear(e);}
     if(hud.pauseButton()&&!paused)pause();
     if(paused)drawPause(dt);return;}
-   if(mode==='card')drawCard();else if(mode==='asleep')drawAsleep();else if(mode==='pick')drawPick();}
+   if(mode==='card')res.race?drawRace():drawCard();else if(mode==='asleep')drawAsleep();else if(mode==='pick')drawPick();}
  };
  function sleeperless(){sleep();mode='pick';ctx.gfx.setMood('golden',0);audio.music('title',1);}
  function dim(a){const g=ui.g;g.fillStyle=`rgba(6,20,26,${a})`;g.fillRect(0,0,ui.W,ui.H);}
@@ -208,7 +220,7 @@ export default ctx=>{
   const a=!!W().assist;if(ui.button('wild.slow',{x:x+p,y:q,w:w-p*2,h:bh,label:`${t('w.slow')}: ${t(a?'w.on':'w.off')}`,bg:a?'#8fe6a4':'#dfe7ea'})){W().assist=!a;sim.setAssist(!a);ctx.save.write();}q+=bh+gap;
   if(ui.button('wild.stop',{x:x+p,y:q,w:w-p*2,h:bh,label:t('w.stop'),bg:'#31525c',fg:'#fff'})){if(sim.perch>0)keep();ctx.go('start');}q+=bh+20*u;
   ui.text(t('w.kept'),ui.W/2,q,{size:15*u,weight:500,fam:FONT.text,align:'center',color:'#bcd3d8',max:w-40});}
- function drawCard(){const g=ui.g,k=smooth(res.t*1.8),u=ui.u,flat=!ui.portrait&&ui.H<520;g.save();dim(.3*k);const w=Math.min(ui.W-32,(flat?620:376)*u),fh=(flat?31:50)*u,h=Math.min(ui.H-16,(flat?372:508)*u),x=(ui.W-w)/2,y=(ui.H-h)/2+(1-k)*40;g.globalAlpha=k;ui.panel(x,y,w,h,{bg:'rgba(12,34,42,.93)',r:32*u});
+ function drawCard(){const g=ui.g,k=smooth(res.t*1.8),u=ui.u,flat=!ui.portrait&&ui.H<520;g.save();dim(.3*k);const w=Math.min(ui.W-32,(flat?620:376)*u),fh=(flat?31:50)*u,rc=allowed()&&races()[ch],rh=rc&&!flat?46*u:0,h=Math.min(ui.H-16,(flat?372:508)*u+(rh?rh+10*u:0)),x=(ui.W-w)/2,y=(ui.H-h)/2+(1-k)*40;g.globalAlpha=k;ui.panel(x,y,w,h,{bg:'rgba(12,34,42,.93)',r:32*u});
   let q=y+(flat?30:36)*u;ui.text(t('w.c'+ch),ui.W/2,q,{size:29*u,weight:700,align:'center',max:w-40});q+=24*u;const nx=PERKS.find(p=>p[1]>gemCount());ui.text(res.perk?t('w.p.'+res.perk):nx?t('w.goal',{p:t('w.g.'+nx[0]),n:nx[1]-gemCount()}):t('w.done'),ui.W/2,q,{size:(res.perk?17:15)*u,weight:res.perk?700:500,fam:FONT.text,align:'center',color:res.perk?'#ffe27a':'#9fd9c0',max:w-36});q+=(flat?14:22)*u;
   const four=!ui.portrait&&res.flow>1,nI=four?4:3,cw=(w-32*u)/nI,ih=(flat?96:118)*u,items=['motes','echoes','gems',...(four?['flow']:[])],R=document.documentElement.lang==='he';
   items.forEach((it,i0)=>{const i=R?nI-1-i0:i0,cx=x+16*u+cw*(i+.5),a=smooth((res.t-.35-i0*.22)*2.4);g.globalAlpha=k*a;const cy=q+(flat?27:32)*u,l1=q+ih-(flat?31:36)*u,l2=q+ih-13*u,o1={size:16*u,weight:600,align:'center',max:cw-6},o2={size:13*u,weight:500,fam:FONT.text,align:'center',color:'#a9c6cc',max:cw-6};
@@ -216,11 +228,19 @@ export default ctx=>{
    else if(it==='echoes'){let any=false;for(let e0=0;e0<3;e0++){const e=R?2-e0:e0,sp=Math.min(48*u,cw*.32),ex=cx+(e0-1)*sp,ey=cy-(e0===1?4*u:0),on=res.echo[e],kn=on||res.known.includes(e),sel=res.hear===e;any=any||kn;if(sel){g.fillStyle='rgba(255,211,234,.2)';g.beginPath();g.arc(ex,ey,17*u,0,7);g.fill();}
       g.lineWidth=(kn?3.6:2.2)*u;g.lineCap='round';g.strokeStyle=on?'#ffd3ea':kn?'#c9ecff':'rgba(255,255,255,.26)';hud.shell(g,ex,ey,(sel?13:11.5)*u,.4);g.stroke();
       if(kn&&res.t>.9&&ui.zone('wild.shell'+e,ex-sp/2,ey-24*u,sp,48*u,`${t('w.hear')}: ${t('w.shell',{n:e+1})}`,{r:16*u,on:sel})){res.hear=sel?-1:e;res.ht=0;audio.play('echo',{pitch:1+.1*e});if(!sel)ui.say(t(`w.${ch}.e${e}`));}}
-     ui.text(t('w.echoes'),cx,l1,o1);if(any)ui.text(t('w.hear'),cx,l2,{...o2,color:'#ffd3ea'});}
+     ui.text(`${[0,1,2].filter(e=>res.echo[e]||res.known.includes(e)).length}/3`,cx,l1,o1);if(!any)ui.text(t('w.echoes'),cx,l2,o2);if(any)ui.text(t('w.hear'),cx,l2,{...o2,color:'#ffd3ea'});}
    else if(it==='gems'){for(let e=0;e<5;e++){const on=e<res.gems;hud.gemPath(g,cx+(e-2)*Math.min(19*u,cw*.18),cy+(e%2?4:-4)*u,8.5*u);g.fillStyle=on?'#d9c4ff':'rgba(255,255,255,.08)';g.fill();g.lineWidth=1.8*u;g.lineJoin='round';g.strokeStyle=on?'#fff':'rgba(255,255,255,.3)';g.stroke();}ui.text(`${res.gems}/5`,cx,l1,o1);ui.text(t('w.gems'),cx,l2,o2);}
    else{num(g,'×'+res.flow,cx,cy,30*u,'#ffe9a8');ui.text(t('w.flow'),cx,l1,o1);if(res.bf)ui.text(t('w.best',{n:Math.max(res.bf,res.flow)}),cx,l2,o2);}});
-  res.ht+=1/60;const hr=res.hear>=0;g.globalAlpha=k*smooth((res.t-1)*2)*(hr||res.ht<1?smooth(res.ht*4):1);q+=ih+(flat?4:12)*u;const key=hr?`w.${ch}.e${res.hear}`:lastLine(),lw=w-52*u,s=(flat?16.5:18)*u,hh=ui.para(t(key),x+26*u,q,lw,{size:s,align:'center',draw:false}),bh=(flat?52:60)*u,by0=y+h-bh-(flat?14:20)*u,by=by0-fh-(flat?9:13)*u;const ask=!hr&&!L.tag,hq=ask?s*1.45:0,q0=q+Math.max(0,(by-q-hh-hq)/2-4*u);ui.para(t(key),x+26*u,q0,lw,{size:s,align:'center',color:hr?'#e4f5ff':'#fff'});if(ask)ui.text(t(`w.${ch}.q`),ui.W/2,q0+hh+hq*.55,{size:s*1.08,weight:700,align:'center',color:'#ffe27a',max:lw});
-  g.globalAlpha=k*smooth((res.t-1)*2);const two=allowed(),all=Math.min(w-44*u,(two?420:330)*u),b2=two?all*.4:0,bw=two?all-b2-10*u:all,x0=ui.W/2-all/2,go=W().chapter<6?W().chapter:ch;if(res.t>1.4)ui.nav('wcard','wild.next',!ctx.touch);if(res.t>.9&&ui.button('wild.next',{x:R&&two?x0+b2+10*u:x0,y:by0,w:bw,h:bh,label:t('w.next')})){leave();return g.restore();}if(two&&res.t>.9&&ui.button('wild.more',{x:R?x0:x0+bw+10*u,y:by0,w:b2,h:bh,label:t(go===ch?'w.once':'w.onward'),bg:'#31525c',fg:'#fff'})){g.restore();begin(go,null);return;}g.globalAlpha=k*smooth((res.t-1.1)*2.4);drawFeat(x+18*u,by,w-36*u,fh,flat);g.restore();}
+  res.ht+=1/60;const hr=res.hear>=0;g.globalAlpha=k*smooth((res.t-1)*2)*(hr||res.ht<1?smooth(res.ht*4):1);q+=ih+(flat?4:12)*u;const key=hr?`w.${ch}.e${res.hear}`:lastLine(),lw=w-52*u,s=(flat?16.5:18)*u,hh=ui.para(t(key),x+26*u,q,lw,{size:s,align:'center',draw:false}),bh=(flat?52:60)*u,by0=y+h-bh-(flat?14:20)*u-(rh?rh+10*u:0),by=by0-fh-(flat?9:13)*u;const ask=!hr&&!L.tag,hq=ask?s*1.45:0,q0=q+Math.max(0,(by-q-hh-hq)/2-4*u);ui.para(t(key),x+26*u,q0,lw,{size:s,align:'center',color:hr?'#e4f5ff':'#fff'});if(ask)ui.text(t(`w.${ch}.q`),ui.W/2,q0+hh+hq*.55,{size:s*1.08,weight:700,align:'center',color:'#ffe27a',max:lw});
+  g.globalAlpha=k*smooth((res.t-1)*2);const two=allowed(),al0=Math.min(w-44*u,(two?rc&&flat?600:420:330)*u),r2=rc&&flat?al0*.34:0,all=al0-(r2?r2+10*u:0),b2=two?all*.4:0,bw=two?all-b2-10*u:all,x0=ui.W/2-al0/2+(R&&r2?r2+10*u:0),go=W().chapter<6?W().chapter:ch;if(res.t>1.4)ui.nav('wcard','wild.next',!ctx.touch);if(res.t>.9&&ui.button('wild.next',{x:R&&two?x0+b2+10*u:x0,y:by0,w:bw,h:bh,label:t('w.next')})){leave();return g.restore();}if(two&&res.t>.9&&ui.button('wild.more',{x:R?x0:x0+bw+10*u,y:by0,w:b2,h:bh,label:t(go===ch?'w.once':'w.onward'),bg:'#31525c',fg:'#fff'})){g.restore();begin(go,null);return;}
+  if(rc&&res.t>.9&&ui.button('wild.race',{x:r2?(R?x0-r2-10*u:x0+all+10*u):x0,y:r2?by0:by0+bh+10*u,w:r2||all,h:r2?bh:rh,label:t(r2?'w.race':'w.raceb',{t:clock(rc.t)}),bg:'#9be8ff'})){g.restore();begin(ch,null,rc);return;}g.globalAlpha=k*smooth((res.t-1.1)*2.4);drawFeat(x+18*u,by,w-36*u,fh,flat);g.restore();}
+ // the end of a race: the time, how far from the best, and the three medals
+ function drawRace(){const g=ui.g,u=ui.u,r=res.race,k=smooth(res.t*1.8),flat=!ui.portrait&&ui.H<520,R=document.documentElement.lang==='he',w=Math.min(ui.W-32,(flat?560:376)*u),h=Math.min(ui.H-16,(flat?330:452)*u),x=(ui.W-w)/2,y=(ui.H-h)/2+(1-k)*40,cx=ui.W/2,fast=r.t<r.old-.05,two=allowed();g.save();dim(.3*k);g.globalAlpha=k;ui.panel(x,y,w,h,{bg:'rgba(12,34,42,.97)',r:32*u});if(fast&&!ctx.reduced&&res.t<6){for(let i=0;i<46;i++){const p=res.t*(.17+.07*(i%5))-(i%9)*.05;if(p<0||p>1.1)continue;const z=(5+i%4)*u;g.save();g.translate(((i*.618)%1)*ui.W+Math.sin(res.t*2+i)*18,-20+p*ui.H*1.05);g.rotate(res.t*3+i);g.scale(1,Math.sin(res.t*6+i));g.fillStyle=['#ffd23f','#ff7fb6','#9be8ff','#8ff0a4','#fff1c8'][i%5];g.fillRect(-z/2,-z*.8,z,z*1.6);g.restore();}}
+  let q=y+(flat?26:36)*u;ui.text(t('w.c'+ch),cx,q,{size:(flat?20:24)*u,weight:700,align:'center',max:w-40});q+=(flat?44:62)*u;const e=1-(1-clamp(res.t/1.1))**3;num(g,clock(r.t*e),cx,q,(flat?48:64)*u,fast?'#8ff0a4':'#ffe9a8');q+=(flat?36:50)*u;g.globalAlpha=k*smooth((res.t-1)*3);ui.text(raceLine(r),cx,q,{size:(flat?17:20)*u,weight:700,align:'center',color:fast?'#8ff0a4':'#ffd0b8',max:w-40});q+=(flat?42:62)*u;
+  const l=times(ch,L.end).map(v=>v*aid),best=Math.max(r.m,r.was),sp=w/3.6;for(let i0=0;i0<3;i0++){const i=R?2-i0:i0,mx=cx+(i0-1)*sp,on=i<best,z=clamp((res.t-1.2-i*.25)*4),pop=on&&i>=r.was?1+(ctx.reduced?0:1.6*(1-z)**2):1;g.save();g.globalAlpha=k*(on?z:1);g.translate(mx,q);g.scale(pop,pop);g.beginPath();g.arc(0,0,(flat?17:23)*u,0,7);g.fillStyle=on?MEDALS[i][1]:'rgba(255,255,255,.07)';g.fill();g.lineWidth=2.6*u;g.strokeStyle=on?'rgba(255,255,255,.85)':'rgba(255,255,255,.3)';g.stroke();if(on){g.fillStyle='rgba(20,40,50,.55)';star(g,0,0,(flat?9:12)*u);g.fill();}g.restore();g.globalAlpha=k;ui.text(clock(l[i]).slice(0,-2),mx,q+(flat?28:38)*u,{size:15*u,weight:600,align:'center',color:on?'#fff':'#a9c6cc'});}q+=(flat?52:72)*u;
+  ui.text(best>2?t('w.race.all'):t('w.race.go',{t:clock(l[best]).slice(0,-2)}),cx,q,{size:15.5*u,weight:600,fam:FONT.text,align:'center',color:'#9fd9c0',max:w-40});
+  const bh=(flat?50:60)*u,all=w-44*u,b2=two?all*.47:0,x0=cx-all/2,bw=all-(two?b2+10*u:0),by=y+h-bh-(flat?14:20)*u;if(res.t>1.4)ui.nav('wrace',two?'wild.again':'wild.next',!ctx.touch);if(res.t>.9){if(two&&ui.button('wild.again',{x:R?x0+bw+10*u:x0,y:by,w:b2,h:bh,label:t('w.race2')})){g.restore();begin(ch,null,races()[ch]);return;}if(ui.button('wild.next',{x:two&&!R?x0+b2+10*u:x0,y:by,w:bw,h:bh,label:t('w.next'),...(two?{bg:'#31525c',fg:'#fff'}:{})})){leave();}}g.restore();}
+ function star(g,x,y,r){g.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,q=i%2?r*.45:r;g[i?'lineTo':'moveTo'](x+Math.cos(a)*q,y+Math.sin(a)*q);}g.closePath();}
  // the feat of this chapter: a stamp comes down on it when it is won. If not: how far it went, and the way is open
  function drawFeat(x,y,w,h,flat){const g=ui.g,u=ui.u,F=res.feat,R=document.documentElement.lang==='he',T0=1.7,q=res.t-T0,on=F.both||F.won&&q>0,s=(flat?14.5:16)*u,mx=R?x+w-24*u:x+24*u,my=y+h/2,k=F.both?2:F.won?F.lv+1:F.lv;
   ui.path(x,y,w,h,Math.min(h/2,18*u));g.fillStyle=on?'rgba(255,210,90,.17)':'rgba(255,255,255,.07)';g.fill();g.lineWidth=1.6*u;g.strokeStyle=on?'rgba(255,214,110,.75)':'rgba(255,255,255,.16)';g.stroke();
