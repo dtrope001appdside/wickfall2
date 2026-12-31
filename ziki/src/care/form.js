@@ -25,13 +25,13 @@ const BACK={
 // built round the tip, which is the origin; the tail points to -x
 const TAIL={
  ball:g=>{const P=['#ff4a3a','#fff4dc','#ffc42e','#fff4dc','#2f9bff','#fff4dc'],n=24,m=12,q=(i,j)=>{const b=i/m*PI,a=j/n*PI*2;return[sin(b)*cos(a),sin(b)*sin(a),cos(b)];};g.in(IN(-.03,0,0,.5,0,0),g=>{for(let i=0;i<m;i++)for(let j=0;j<n;j++){const c=C(i<1||i>=m-1?'#ff4a3a':P[Math.floor(j/4)%6]);g.q(...[q(i,j),q(i+1,j),q(i+1,j+1),q(i,j+1)].map(([x,y,z])=>g.v(x*.098,y*.098,z*.098,x,y,z,c)));}});},
- kite:g=>{plate(g,IN(-.02,-.13,0,0,0,0),'square',.001,'#ffffff','#ffffff');const P=[[0,.17,'#ff4f6e'],[.12,.02,'#ffd23f'],[0,-.17,'#3d7bff'],[-.12,.02,'#2fc07a']],m=[0,.02];for(let i=0;i<4;i++){const a=P[i],b=P[(i+1)%4],c=C(a[2]);for(const z of[.012,-.012]){const q=[g.v(m[0]-.03,m[1],z*1.6,0,0,z,c),g.v(a[0]-.03,a[1],z*.3,0,0,z,c),g.v(b[0]-.03,b[1],z*.3,0,0,z,c)];z>0?g.t(q[0],q[2],q[1]):g.t(q[0],q[1],q[2]);}}both(s=>ball(g,-.03,-.2-.045*(s+1),0,.02,s>0?'#ffd23f':'#ff4f6e',1));},
+ kite:g=>{const P=[[0,.19,'#ffc42e'],[.14,.03,'#2fb8a0'],[0,-.18,'#2f86ff'],[-.14,.03,'#ff4a5c']],m=[0,.02];for(let i=0;i<4;i++){const a=P[i],b=P[(i+1)%4],c=C(a[2]);for(const z of[.012,-.012]){const q=[g.v(m[0]-.03,m[1],z*1.6,0,0,z,c),g.v(a[0]-.03,a[1],z*.3,0,0,z,c),g.v(b[0]-.03,b[1],z*.3,0,0,z,c)];z>0?g.t(q[0],q[2],q[1]):g.t(q[0],q[1],q[2]);}}/* the same kite as in the hand: spars, a string to the tail and three bows */for(const z of[.022,-.022])for(const[a,b]of[[P[0],P[2]],[P[1],P[3]]])g.tube([V(a[0]-.03,a[1],z),V(b[0]-.03,b[1],z)],()=>.007,{rad:5,seg:2,c:()=>C('#8a5230')});g.tube([V(.10,-.07,0),V(.05,-.03,.02),V(-.03,.02,.02)],()=>.006,{rad:5,seg:4,c:()=>C('#fff4dc')});for(let i=0;i<3;i++)both(s=>g.in(IN(-.03+.02*sin(i*2),-.20-i*.045,0,0,0,s*1.57),g=>g.leaf({len:.05,wid:.034,seg:2,fold:.1,bend:.1,c0:C('#fff4dc'),c1:C(['#ff4a5c','#ffc42e','#2f86ff'][i])})));},
  wheel:g=>{const c=['#ff4f6e','#ffd23f','#2fc07a','#3d7bff','#a06bff'];for(let i=0;i<5;i++)g.in(IN(0,0,0,0,0,i/5*PI*2),g=>g.leaf({len:.20,wid:.15,seg:3,fold:.35,bend:.1,c0:mix(C(c[i]),[1,1,1],.18),c1:C(c[i])}));ball(g,0,0,0,.042,'#ffc23a',1);},
  lamp:g=>{g.lathe([[.02,-.095],[.062,-.08],[.082,-.02],[.074,.04],[.03,.075]],{rad:28,ribs:.035,c:t=>mix(C('#ff7a1a'),C('#ffc83a'),sin(t*PI)*.8)});for(const s of[1,-1])g.lathe([[.045,s*.075],[.05,s*.09],[.012,s*.108]],{rad:16,c:()=>C('#7a2f1c')});}
 };
 const AIR={
  stars:[g=>g.shape('star',{c0:C('#ffd23f'),c1:C('#fff6c0'),size:.10,cup:0,bend:0}),7],
- sea:[g=>{/* little fish */g.lump({r:[.062,.040,.022],d:2,amp:0,c:t=>mix(C('#ff7a2a'),C('#ffe08a'),t)});g.in(IN(-.055,0,0,0,0,2.5),g=>g.leaf({len:.06,wid:.045,seg:2,fold:0,bend:0,c0:C('#ff9a3a'),c1:C('#fff0b0')}));g.in(IN(-.055,0,0,0,0,-2.5),g=>g.leaf({len:.06,wid:.045,seg:2,fold:0,bend:0,c0:C('#ff9a3a'),c1:C('#fff0b0')}));ball(g,.036,.012,.019,.009,'#1a1430',1);ball(g,.036,.012,-.019,.009,'#1a1430',1);},8],
+ sea:[g=>g.in(IN(0,0,0,0,0,0,1.45),g=>{/* little fish, as in the dream */g.lump({r:[.062,.040,.022],d:2,amp:0,c:t=>mix(C('#1f7be0'),C('#5fd4ff'),t)});g.in(IN(-.055,0,0,0,0,2.5),g=>g.leaf({len:.06,wid:.045,seg:2,fold:0,bend:0,c0:C('#ff9a3a'),c1:C('#fff0b0')}));g.in(IN(-.055,0,0,0,0,-2.5),g=>g.leaf({len:.06,wid:.045,seg:2,fold:0,bend:0,c0:C('#ff9a3a'),c1:C('#fff0b0')}));ball(g,.036,.012,.019,.009,'#1a1430',1);ball(g,.036,.012,-.019,.009,'#1a1430',1);}),6],
  wings:[g=>both(s=>g.in(IN(0,0,0,0,s*.7,-s*1.0),g=>g.leaf({len:.16,wid:.13,seg:3,fold:0,bend:0,c0:C('#ffc0ee'),c1:C('#a98cff')}))),6],
  snow:[g=>{for(let i=0;i<3;i++)g.in(IN(0,0,0,0,0,i*PI/3),g=>g.leaf({len:.08,wid:.026,seg:2,fold:0,bend:0,c0:[1,1,1],c1:C('#bfeaff')}).in(IN(0,0,0,0,0,PI),g=>g.leaf({len:.08,wid:.026,seg:2,fold:0,bend:0,c0:[1,1,1],c1:C('#bfeaff')})));},10]};
 const DEW={aqua:['#19b8e8','#d6fbff'],gold:['#ffb01f','#fff3b0'],rose:['#ff4f93','#ffe0ee']};
@@ -44,7 +44,7 @@ const geo=(k,f)=>{let g=geos.get(k);if(!g){const b=new Geo();f(b);geos.set(k,g=b
 const own=(m,k)=>{m.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <emissivemap_fragment>',`totalEmissiveRadiance+=vColor.rgb*${k};`);};m.customProgramCacheKey=()=>'care'+k;return m;};
 const material=()=>mats||=(o=>({solid:own(new THREE.MeshStandardMaterial({...o,roughness:.5}),'.3'),lamp:own(new THREE.MeshStandardMaterial({...o,roughness:.7}),'.4'),air:new THREE.MeshBasicMaterial({...o,transparent:true,opacity:.95})}))({vertexColors:true,side:THREE.DoubleSide});
 export function createForm(ziki,ctx,style,bones,bind){
- const S=SEAT[style]||SEAT.little,worn={},grow={},wob=[0,0];let T=0,sig='',last=0;const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),p=V(0,0),sc=V(1,1,1);
+ const S=SEAT[style]||SEAT.little,worn={},grow={},big={},wob=[0,0];let T=0,sig='',last=0;const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),p=V(0,0),sc=V(1,1,1);
  const layer=o=>{if(ctx?.gfx?.scene)o.layers.set(1);else o.layers.enable(1);o.frustumCulled=false;return o;};
  const hang=(b,at,o)=>{o.position.set(at[0]-bind[b][0],at[1]-bind[b][1],(at[2]||0)-bind[b][2]);bones[b].add(o);return o;};
  function drop(part){const o=worn[part];if(!o)return;for(const x of o)x.removeFromParent();delete worn[part];}
@@ -57,7 +57,7 @@ export function createForm(ziki,ctx,style,bones,bind){
   if(l)worn[part]=l;}
  function follow(){const f=ctx?.save?.data?.care?.form,s=f?`${f.head}|${f.back}|${f.tail}|${f.air}|${f.dew}`:'';if(s===sig)return;const was=sig.split('|');sig=s;['head','back','tail','air','dew'].forEach((k,i)=>{if((f?.[k]||'undefined')!==(was[i]||'undefined'))f?.[k]?put(k,f[k]):drop(k);});}
  return{
-  bump(part){follow();grow[part]=[.02,7];},
+  bump(part){follow();grow[part]=[.02,7];big[part]=1.7;},
   // something else that shall go along with the body, at a place [x,y,z] of the sculpted body: head, chest or hip carries it
   hang([x,y,z],o){return hang(x>.28?HEADB:x>-.05?CHEST:HIP,[x,y,z],o);},
   // for looking at one part by itself
@@ -65,12 +65,12 @@ export function createForm(ziki,ctx,style,bones,bind){
   update(dt){T+=dt;follow();if(!sig)return;const move=ctx?.reduced?.25:1;
    // a loose thing on the head and the back answers to the speed of the body
    const y=bones[HEADB].position.y,v=dt>0?clamp((y-last)/dt,-3,3):0;last=y;const h=Math.min(dt,.034);wob[1]+=(-wob[0]*150-wob[1]*9-v*22)*h;wob[0]=clamp(wob[0]+wob[1]*h,-.5,.5);
-   for(const k in worn){let g=1;const s=grow[k];if(s){s[1]+=((1-s[0])*130-s[1]*9)*h;s[0]=Math.max(.02,s[0]+s[1]*h);g=s[0];if(Math.abs(1-g)<.004&&Math.abs(s[1])<.02)delete grow[k];}
+   for(const k in worn){let g=1;const s=grow[k];if(s){s[1]+=((1-s[0])*130-s[1]*9)*h;s[0]=Math.max(.02,s[0]+s[1]*h);g=s[0];if(Math.abs(1-g)<.004&&Math.abs(s[1])<.02)delete grow[k];}if(big[k]>0){/* what is new is larger for a moment */big[k]-=dt;g*=1+.35*Math.sin(clamp(big[k]/1.7)*PI);}
     for(const o of worn[k]){
      if(k==='head'){let hat=false;for(const c of bones[HEADB].children)if(c!==o&&c.visible&&c.isGroup&&!c.userData.care)hat=true;o.visible=!hat;/* what a child has brought home sits there now */o.scale.setScalar(S.head[2]*g);o.rotation.z=(wob[0]*.5+.04*sin(T*2.1))*move;}
      else if(k==='back'){const f=(id=>id==='petal'||id==='feather')(sig.split('|')[1]);o.scale.set(S.back[2]*g,S.back[2]*g*(f?1+(.12*sin(T*3.2)+wob[0]*.8)*move:1),S.back[2]*g);}
      else if(k==='tail'){o.scale.setScalar(S.tail*g);const id=sig.split('|')[2];if(id==='wheel')o.rotation.set(0,.6,T*3*move);else if(id==='kite')o.rotation.x=.4*sin(T*2.6)*move;}
      else if(k==='dew')o.scale.setScalar(1);
      else if(k==='air'){const{id,n}=o.userData,R=S.air[2];for(let i=0;i<n;i++){const a=i/n*PI*2+T*(id==='wings'?.55:.32)*move,up=id==='sea'||id==='snow'?((T*(id==='sea'?.10:-.16)*move+i*.37)%1+1)%1*1.0-.45:.20*sin(T*.9*move+i*1.9),fade=id==='sea'||id==='snow'?sin(clamp((up+.45)/1)*PI):1;
-       p.set(cos(a)*R*(1+.12*sin(i*5)),up,sin(a)*R*.85);e.set(0,id==='wings'?-a:id==='sea'?-a-PI/2:0,id==='stars'?sin(T+i)*.4*move:id==='snow'?T*.7*move+i:0);q.setFromEuler(e);const z=g*(.72+.4*((i*7)%5)/4)*Math.max(.01,fade);sc.set(id==='wings'?z*(.35+.65*Math.abs(sin(T*9*(move<1?.2:1)+i))):z,z,z);m4.compose(p,q,sc);o.setMatrixAt(i,m4);}o.instanceMatrix.needsUpdate=true;}}}}};
+       p.set(cos(a)*R*(1+.12*sin(i*5)),up+(id==='sea'?.5*Math.max(0,sin(a)):0)/* over the face, never across it */,sin(a)*R*.85);e.set(0,id==='wings'?-a:id==='sea'?-a-PI/2:0,id==='stars'?sin(T+i)*.4*move:id==='snow'?T*.7*move+i:0);q.setFromEuler(e);const z=g*(.72+.4*((i*7)%5)/4)*Math.max(.01,fade);sc.set(id==='wings'?z*(.35+.65*Math.abs(sin(T*9*(move<1?.2:1)+i))):z,z,z);m4.compose(p,q,sc);o.setMatrixAt(i,m4);}o.instanceMatrix.needsUpdate=true;}}}}};
 }
