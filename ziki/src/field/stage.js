@@ -8,6 +8,8 @@ import {lerp,smooth,damp} from '../core/util.js';
 import {today} from '../core/save.js';
 import {dress} from '../little/stage.js';
 const D=Math.PI/180;let world=null;const cast={};
+// one Ziki of each kind serves all of these screens
+export const actor=(ctx,style)=>cast[style]||(cast[style]=createZiki(ctx,{style}));
 export function createStage(ctx){
  const V=()=>new THREE.Vector3(),{scene,camera:cam}=ctx.gfx,S={};
  let land=null,front=[],own=[],z=null,T=0,yaw=-.6,yawTo=-.6,ct=1,cs=1,free=true;const move={vx:0,vy:0,ground:true,swing:null,aim:null},p=V(),q=V(),dir=V(),right=V(),up=V();
@@ -22,7 +24,7 @@ export function createStage(ctx){
  S.shot=(o,secs=1.4)=>{Object.assign(from,cur);Object.assign(to,o);ct=0;cs=Math.max(.001,secs);if(secs<=0){Object.assign(cur,to);ct=1;}};
  S.enter=({biome='nest',style='little',mood=null,seed='door',garden=[]}={})=>{world||(world=createWorld(ctx));land=world.build({biome,seed,length:biome==='nest'?12:26,garden});
   front=(land.strips||[]).filter(q=>q.gr?.near>3&&q.m?.renderOrder===300).map(q=>q.m);
-  z=cast[style]||(cast[style]=createZiki(ctx,{style}));S.style=style;S.wave=false;waved=0;scene.add(z.root);z.root.position.set(0,0,0);z.root.scale.setScalar(1);z.pose('idle');z.look(null);z.tongue(null);yaw=yawTo=-.62;
+  z=actor(ctx,style);S.style=style;S.wave=false;waved=0;scene.add(z.root);z.root.position.set(0,0,0);z.root.scale.setScalar(1);z.pose('idle');z.look(null);z.tongue(null);yaw=yawTo=-.62;
   const bare=!land.group.children.length;if(biome!=='nest'||bare)S.add(world.branch([{x:-13,y:-1.6,z:-2.4},{x:-6,y:-.42,z:-.6},{x:-2,y:-.02,z:0},{x:2,y:.02,z:0},{x:6,y:.34,z:-.5},{x:13,y:1.9,z:-2.6}],.34));
   if(mood)ctx.gfx.setMood(mood,0);ctx.gfx.setFocus(new THREE.Vector3(0,.6,0));ctx.gfx.setGrey(0,0);S.world=world;S.ziki=z;S.dress();};
  S.add=o=>{own.push(o);scene.add(o);return o;};

@@ -79,6 +79,12 @@ export function createZiki(ctx,{style='little'}={}){
   cheer(t){const f=(t%.92)/.92,cr=f<.20?smooth(f/.2):f<.32?1-smooth((f-.2)/.12):f>.76?.75*sin((f-.76)/.24*PI):0,air=f>.26&&f<.78?sin((f-.26)/.52*PI):0,wv=sin(t*13);G[BY]=(-.055*cr+.17*air+.045)*K;G[STR]=-.05*cr;G[PITCH]=.80-.12*cr;G[CHP]=.14;G[HDP]=-.42;G[HDR]=.10*wv*.6;
    for(let k=0;k<2;k++)foot(k,.030,.455+.045*(k?-wv:wv)+.13*air,.095);for(let k=2;k<4;k++){foot(k,.045,.15*air,.018);G[FP+k]=-.5*air;}G[FP]=G[FP+1]=1.25;G[BX]=-.045*K;G[LU]=0;G[LL]=0;G[ARC]=1;G[TILT]=0;G[JW]=.85;G[TLIFT]=-1.02+.25*air;G[TCURL]=.13;G[TTIP]=.60;G[TWAVE]=.12;},
   talk(t){poses.idle(t);const s=sin(T*3.1)*.5+sin(T*4.7+1)*.5,sy=abs(sin(T*9.5))*(.45+.55*abs(sin(T*2.3+.4)));G[JW]=.10+.62*sy*(sin(T*1.35)>-.82?1:.1);G[HDP]+=.05*s+.03*sy;G[HDY]+=.07*sin(T*1.7);G[HDR]+=.05*sin(T*2.2);G[BY]+=.006*sy;G[LL]=.86;},
+  // the quiet room: heavy lids and slow; and up on the hind feet, as tall as a tree, without a jump
+  calm(t){poses.idle(t);G[LU]=wild?.60:.56;G[LL]=.62;G[ARC]=.45;G[TILT]=-.22;G[HDP]+=.03;G[BRR]=1.2;},
+  rest(t){poses.idle(t);G[LU]=wild?.80:.86;G[ARC]=-.1;G[TILT]=-.06;G[BRR]=1.4;},
+  tall(t){poses.cheer(0);G[JW]=.08;G[HDP]=-.30;G[HDR]=.05*sin(T*1.1);},
+  lie(t){poses.sleep(t);G[LU]=.40;G[LL]=.6;G[ARC]=.45;G[TILT]=-.22;G[HDP]+=.05;G[BRE]=.03;},
+  squeeze(t){poses.cling(t);G[HIDE]=0;G[LU]=.05;G[LL]=.2;G[HDP]=-.12;},
   sad(t){G[BY]=-.030*K;G[PITCH]=-.03;G[CHP]=-.05;G[HDP]=-.25+.02*sin(T*1.1);G[LU]=.44;G[LL]=.92;G[TILT]=-.36;G[TLIFT]=.55;G[TCURL]=.20;G[TTIP]=.16;G[FLAT]=1;G[TWAVE]=0;G[BRR]=1.2;G[BRE]=.022;G[ARC]=-.8;}
  };
  function pose(p){if(!poses[p]||p===name)return api;const was=name;name=api.state=p;pt=0;mixT=0;A.set(P);
@@ -173,16 +179,16 @@ export function createZiki(ctx,{style='little'}={}){
   U.uT.value=T;}
  const ev={vx:0,vy:0,dt:0,sp:0},MB=new THREE.Matrix4();let ywT=0,piT=0,hYaw=0,hPit=0,jawN=0,fresh=true;
 
- function eyes(dt,tgt,qHead,hp){const asleep=P[LU]<.12;
-  if(blinkT>=0){blinkT+=dt;if(blinkT>.26)blinkT=-1;}else{nextBlink-=dt;if(nextBlink<0){nextBlink=1.8+Math.random()*3.6;if(Math.random()<.18)nextBlink=.32;if(!TT.phase&&name!=='fall')blinkT=0;}}
-  const bk=blinkT<0?0:blinkT<.08?smooth(blinkT/.08):blinkT<.12?1:1-smooth((blinkT-.12)/.14);
+ function eyes(dt,tgt,qHead,hp){const asleep=P[LU]<.12,mild=name==='calm'||name==='lie'||name==='rest',bq=mild?2.2:1;
+  if(blinkT>=0){blinkT+=dt;if(blinkT>.26*bq)blinkT=-1;}else{nextBlink-=dt;if(nextBlink<0){nextBlink=1.8+Math.random()*3.6;if(Math.random()<.18)nextBlink=.32;if(!TT.phase&&name!=='fall')blinkT=0;}}
+  const bk=blinkT<0?0:blinkT<.08*bq?smooth(blinkT/.08/bq):blinkT<.12*bq?1:1-smooth((blinkT/bq-.12)/.14);
   const gl=glanceV;if(gl)tgt=gl;
   for(let i=0;i<2;i++){const E=eye[i];
    if(tgt){d.copy(tgt).applyMatrix4(M).sub(hp).applyQuaternion(q1.copy(qHead).invert());a.fromArray(B.bind[EYE+i]).sub(bindV[HEAD]);d.sub(a);const w=d.dot(E.w),u=d.dot(E.u);E.ty=clamp(atan2(u,w),gl?-1.3:-.95,.95);E.tp=clamp(atan2(d.dot(E.v),hypot(u,w)),-.7,.7);if(!gl&&w<-.3&&abs(u)<.2)E.ty=.4;}
    else if(name==='run'||name==='leap'||name==='swing'||name==='bound'||name==='star'||name==='tuck'||name==='dive'){E.ty=.42;E.tp=name==='leap'?.18:.04;E.next=0;}
-   else{E.next-=dt;if(E.next<0){E.next=.7+Math.random()*2.4;const both=i===1&&Math.random()<.55;E.ty=both?eye[0].ty:-.25+Math.random()*.95;E.tp=both?eye[0].tp:-.3+Math.random()*.6;if(both)E.next=eye[0].next;}}
+   else{E.next-=dt;if(E.next<0){E.next=mild?3+Math.random()*3:.7+Math.random()*2.4;const both=i===1&&Math.random()<.55;E.ty=both?eye[0].ty:-.25+Math.random()*.95;E.tp=both?eye[0].tp:-.3+Math.random()*.6;if(both)E.next=eye[0].next;}}
    if(asleep){E.ty=.1;E.tp=0;}else if(name==='sad'&&!tgt){E.ty=.30;E.tp=-.42;}
-   E.yaw=damp(E.yaw,E.ty,tgt?20:15,dt);E.pit=damp(E.pit,E.tp,tgt?20:15,dt);
+   {const q=mild?5:tgt?20:15;E.yaw=damp(E.yaw,E.ty,q,dt);E.pit=damp(E.pit,E.tp,q,dt);}
    // the turret turns part of the way, the pupil does the rest
    const o=bones[EYE+i];a.fromArray(B.bind[EYE+i]).sub(bindV[HEAD]).applyQuaternion(qHead).add(hp);o.position.copy(a);q1.setFromAxisAngle(E.v,(i?-1:1)*E.yaw*.42);h.copy(E.u);qE.setFromAxisAngle(h,(i?1:-1)*E.pit*.42);q1.multiply(qE);o.quaternion.copy(qHead).multiply(q1);
    U.uPup.value[i].set(sin(E.yaw)*.30,sin(E.pit)*.30,P[PUP],0);const sm=TT.phase===1&&TT.t<.12?.75:1;U.uLid.value[i].set(P[LU]*(1-bk)*sm,P[LL]*(1-bk),lerp(P[ARC],-.4,bk),P[TILT]*(1-bk*.7));}}

@@ -127,17 +127,17 @@ export function createAudio({save,i18n}={}){
  const hush=()=>{if(!vo)return;const v=vo;vo=null;if(v.src){try{v.e.gain.setTargetAtTime(0,now(),.025);v.src.stop(now()+.12);}catch{}}if(v.tts)try{W.speechSynthesis.cancel();}catch{}if(duck)for(const p of [duck.gain,duck._wet.gain]){p.cancelScheduledValues(now());p.setTargetAtTime(1,now()+.12,.35);}v.res();};
  // the very first line may be asked for in the same press that wakes the sound
  const awake=async()=>{for(let i=0;i<30&&!running();i++)await new Promise(r=>setTimeout(r,40));};
- function voice(key){hush();const tok=++voTok;if(!LINES[key]||data().voice===false||!soundOn()||!C||hidden||!running()&&Date.now()-pressAt>1500)return Promise.resolve();
+ const back=k=>/^(bed|late)\./.test(k)?.6:.3;function voice(key){hush();const tok=++voTok;if(!LINES[key]||data().voice===false||!soundOn()||!C||hidden||!running()&&Date.now()-pressAt>1500)return Promise.resolve();
   return new Promise(res=>{const l=i18n?.getLang?.()==='he'?'he':'en';vo={res,src:null,till:now()+5};const mine=()=>tok===voTok&&vo;const end=()=>{if(mine())hush();};
    Promise.all([line(l,key),awake()]).then(([b])=>{if(!mine())return;if(!running())return end();if(!b){if(l!=='en'||!spoken(LINES[key][0],'en',end))end();return;}
-    const s=C.createBufferSource(),e=g(1);s.buffer=b;s.connect(e);e.connect(talk);vo.src=s;vo.e=e;vo.till=now()+b.duration+.4;s.onended=()=>{e.disconnect();end();};for(const p of [duck.gain,duck._wet.gain]){p.cancelScheduledValues(now());p.setTargetAtTime(.3,now(),.09);}s.start(now()+.05);
+    const s=C.createBufferSource(),e=g(1);s.buffer=b;s.connect(e);e.connect(talk);vo.src=s;vo.e=e;vo.till=now()+b.duration+.4;s.onended=()=>{e.disconnect();end();};for(const p of [duck.gain,duck._wet.gain]){p.cancelScheduledValues(now());p.setTargetAtTime(back(key),now(),.09);}s.start(now()+.05);
     const all=Object.keys(LINES),i=all.indexOf(key);for(let k=1;k<4;k++)if(all[i+k])load(l,all[i+k]);}).catch(end);});}
 
  /* ---------- what the game calls ---------- */
  const api={camera:null,get ready(){return !!running();},
   unlock:safe(()=>{pressAt=Date.now();if(!C&&!build())return;if(C.state!=='running'&&!hidden){C.resume?.()?.catch?.(nil);const s=C.createBufferSource();s.buffer=C.createBuffer(1,1,22050);s.connect(C.destination);s.start(0);}}),
   play:safe((name,o={})=>{const f=E[name];if(!f||!C||!soundOn()||hidden)return;if(!running()&&!(name.startsWith('ui.')&&Date.now()-pressAt<250))return;const T=now(),l=last.get(name);if(l!==undefined&&T-l<.03&&T>=l)return;last.set(name,T);
-   const [pan,far]=place(o.at),k=clamp(o.gain??1,0,2)*far*rr(.9,1.08),r=clamp(o.pitch||1,.25,4)*rr(.985,1.015);if(k<.01)return;const b=g(k*(TRIM[name]||1));b.connect(fxBus);old.push({bus:b,t:T+7});f(T+.004,{pan,rate:r,bus:b,sh:o.pitch?12*Math.log2(clamp(o.pitch,.25,4)):0,set:o.pitch!==undefined});}),
+   const [pan,far]=place(o.at),k=clamp(o.gain??1,0,2)*far*rr(.9,1.08),r=clamp(o.pitch||1,.25,4)*rr(.985,1.015);if(k<.01)return;const b=g(k*(TRIM[name]||1));b.connect(fxBus);old.push({bus:b,t:T+7});f(T+.004,{pan,rate:r,bus:b,i:o.i,s:o.s,sh:o.pitch?12*Math.log2(clamp(o.pitch,.25,4)):0,set:o.pitch!==undefined});}),
   music:safe((name,sec=1.6)=>{name=name||null;if(name&&!PIECES[name])name=null;if(name===wanted)return;wanted=name;nextSec=Math.max(.15,sec);next=name;if(!name&&C&&cur){leave(cur,now(),nextSec);cur=null;next=undefined;}else if(name===cur?.name&&!cur.over)next=undefined;if(name)prepare(name);}),
   // a game may bring noises of its own: f gets the tools of this file and gives back {name(t,o){..}}; `want` works a sound out before it is needed
   extend:f=>{Object.assign(E,f({note,hit,tone,near,want,dip}));},

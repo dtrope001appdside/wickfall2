@@ -52,4 +52,8 @@ MOODS.ember={top:'#1a0f3c',mid:'#4a2a78',hor:'#c8688a',sun:'#ffc9a0',sunK:1.1,su
 MOODS.thaw={top:'#575a7c',mid:'#a99fc0',hor:'#f2d8d4',sun:'#fff0e4',sunK:.8,sunD:[0,.2,-1],disc:.05,cloud:.5,star:0,
   key:'#fbeef0',keyK:1.45,rim:'#ffe6dc',rimK:1.6,skyL:'#a8a8d0',skyK:.62,gnd:'#7a6c84',gndK:.44,
   fog:'#a094b4',fogS:'#f0d8d4',fogL:'#c8b6cc',fp:[15,.0145,-3,.13],exp:.94,sat:1.06,con:1.1,lift:'#1a1430',gain:'#fffaf8',vig:.36,bloom:.65,shaft:.9,wind:.4};
+// the room of quiet light (night/room.js) brings its own walls and lamps; this is only the film it is seen on
+MOODS.dream={top:'#05060f',mid:'#0a0c1c',hor:'#10122a',sun:'#ffd9a0',sunK:0,sunD:[0,.3,-1],disc:0,cloud:0,star:0,
+  key:'#ffdcb8',keyK:.8,rim:'#c8b0ff',rimK:.8,skyL:'#5a5a90',skyK:.4,gnd:'#3a2c44',gndK:.3,
+  fog:'#05060f',fogS:'#05060f',fogL:'#05060f',fp:[90,.001,-60,.01],exp:1.1,sat:1.04,con:1,lift:'#0a0818',gain:'#fff6ea',vig:.38,bloom:.85,shaft:0,wind:0};
 export const BIOME_MOOD={canopy:'golden',market:'bedtime',canyon:'rain',lake:'lake',roots:'night',heart:'heart',nest:'morning'};

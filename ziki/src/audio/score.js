@@ -149,5 +149,13 @@ const groove={vol:.8,scale:[69,72,74,76,79],bpm:472,steps:16,swing:.09,chords:gr
   if(open||hush)for(const q of [0,3,6,9,12])if(q===s&&!stop)a.note('kalimba',c[1+(q/3)%3]+12,t,.26,{pan:q%2?.4:-.35});
   // the hook: in the second part alone, in the drop with a sparkle on top. Its last bar answers differently
   if(part===1||drop)for(const [q,l,m] of HOOK[b&3])if(q===s){const n=drop&&last&&q>5?m+(m<76?5:0):m;a.note('lead',n===m?m:near(c,n),t,drop?.46:.42,{len:l*B*.9,tail:.08,pan:-.08});if(drop)a.note('kalimba',m+12>93?m:m+12,t,.2,{pan:.35});}}};
-export const PIECES={fin0,fin1,fin2,fin3,fin4,fin5,groove,title,little,wild,chase,dusk,sleep,dance,hero};
+/* ---------- dream: the quiet room before bed. Wide chords that hardly move, a few bells far apart, no beat. It begins at the pace of a calm heart (60) and slows to 44 within five minutes ---------- */
+const dreamCh=[[38,57,62,66],[43,59,62,66],[38,57,64,66],[40,55,59,66],[43,57,62,67],[42,57,61,66],[47,54,62,69],[45,57,62,64]];
+const dream={vol:.8,scale:[62,64,66,69,71],bpm:120,steps:8,chords:dreamCh,uses:['kalimba','pad','hum','bass'],
+ step(b,s,t,a){const c=a.chord,k=Math.min(1,b/64);a.beat=.5+.18*k;const f=1-.45*k;if(s===0)a.fade((.62*f+.2)*(dream.hush?.35:1),dream.hush?3:6);
+  if(s===0){c.slice(1).forEach((m,i)=>a.note('pad',m,t+i*.12,.19,{pan:i*.6-.6,len:a.beat*8.4}));a.note('bass',c[0]<43?c[0]+12:c[0],t,.20,{len:3.4});}
+  if(s===4&&chance(.5))a.note('pad',c[2]+12>69?c[2]:c[2]+12,t,.09,{pan:.4,len:a.beat*5});
+  if(b%4===1&&s===2)a.note('hum',near(c,66),t,.13*f,{len:a.beat*4,pan:-.15});if(b%4===3&&s===0)a.note('hum',near(c,62),t,.12*f,{len:a.beat*5,pan:.15});
+  if(!dream.still&&chance((s===0?.55:s===3?.4:s===5?.3:.06)*f*.6))a.note('kalimba',c[1+(random()*3|0)]+(chance(.1)?24:12),t+random()*.09,.15*f+.05,{pan:.6*Math.sin(b*2.1+s)});}};
+export const PIECES={dream,fin0,fin1,fin2,fin3,fin4,fin5,groove,title,little,wild,chase,dusk,sleep,dance,hero};
 export {near};

@@ -98,7 +98,7 @@ export function createGfx(ctx,canvas){
   return()=>{dock.children=[];o.visible=k.v;o.layers.mask=k.l;o.frustumCulled=k.f;o.castShadow=k.h;if(o.isInstancedMesh)o.count=k.n;d.start=k.s;d.count=k.c;if(g.isInstancedBufferGeometry)g.instanceCount=k.i;o.onBeforeRender=k.a;o.onAfterRender=k.b;};}
  const whole=new THREE.Vector4();
  const Z_lost=()=>gl.isContextLost?.();
- const api={tear:post.un.uTear.value,drain:1,/* how readily the place gives up its colour: 1 as asked, 2 much sooner (the bright nest) */scene,camera,renderer,sky,get quality(){return q;},get pace(){return{q,at,scale,lite,done:slow.done,out:renderer.getPixelRatio(),px:renderer.getPixelRatio()*fine(),w:rt?.width,h:rt?.height};},get mood(){return moodName;},get grey(){return grey;},U,feet:new Set(),onQuality:new Set(),
+ const api={tear:post.un.uTear.value,drain:1,/* how readily the place gives up its colour: 1 as asked, 2 much sooner (the bright nest) */scene,camera,renderer,sky,lights:{key,rim,hemi}/* on Ziki; every mood sets them anew */,post:post.un,get quality(){return q;},get pace(){return{q,at,scale,lite,done:slow.done,out:renderer.getPixelRatio(),px:renderer.getPixelRatio()*fine(),w:rt?.width,h:rt?.height};},get mood(){return moodName;},get grey(){return grey;},U,feet:new Set(),onQuality:new Set(),
   setQuality(n,auto,i=0){if(!Q[n])return;q=n;if(!auto){locked=true;slow.done=false;slow.before=slow.roof=0;}step(i);const s=Q[q].shadow,flip=renderer.shadowMap.enabled!==!!s;key.castShadow=!!s;renderer.shadowMap.enabled=!!s;if(s){key.shadow.mapSize.set(s,s);key.shadow.map?.dispose();key.shadow.map=null;}if(flip)scene.traverse(o=>{if(o.material)for(const m of[].concat(o.material))m.needsUpdate=true;});layout();for(const f of api.onQuality)f(q);},
   resize(w,h){W=w;H=h;camera.aspect=w/h;camera.updateProjectionMatrix();post.un.uAsp.value=w/h;layout();},
   setMood(n,s=0){if(!flat[n])return;moodName=n;to=flat[n];from.set(cur);md=Math.max(.001,s);toB=other(n);fromB.set(curB);mt=s>0?0:1;if(mt===1){cur.set(to);curB.set(toB);apply();}},
@@ -119,7 +119,8 @@ export function createGfx(ctx,canvas){
   touch(o){soon.push(o);},get soon(){return soon.length;},
   // look again how fast the card is (another place, or the first picture of a run)
   probe(){probe.on=true;probe.n=0;probe.l.length=0;},
-  render(dt=0){if(!resting)watch();T+=dt;U.uT.value=T;U.uWind.value=windK*(ctx.reduced?.25:1);parts.tick(T);
+  render(dt=0){if(probe.ready){probe.ready=false;fit();} // a new size empties the picture, so it is chosen before drawing and never after
+   if(!resting)watch();T+=dt;U.uT.value=T;U.uWind.value=windK*(ctx.reduced?.25:1);parts.tick(T);
    if(mt<1){mt=Math.min(1,mt+dt/md);const e=mt*mt*(3-2*mt);for(let i=0;i<cur.length;i++){cur[i]=from[i]+(to[i]-from[i])*e;curB[i]=fromB[i]+(toB[i]-fromB[i])*e;}apply();}
    if(gt<1){gt=Math.min(1,gt+dt/gd);const e=gt*gt*(3-2*gt);grey=greyFrom+(greyTo-greyFrom)*e;}
    {let f=0;if(!renderer.shadowMap.enabled)for(const o of api.feet){if(seen(o)===2)continue;let on=true;for(let p=o;p&&on;p=p.parent)on=p.visible;if(on){o.getWorldPosition(v);U.uFoot.value.set(v.x,v.y,v.z,.72*o.scale.x);f=1;break;}}if(!f)U.uFoot.value.w=0;}
@@ -140,7 +141,7 @@ export function createGfx(ctx,canvas){
    rt.texture.generateMipmaps=gm;camera.layers.set(1);scene.matrixWorldAutoUpdate=false;renderer.render(scene,camera);scene.matrixWorldAutoUpdate=true;camera.layers.mask=mask;renderer.autoClear=true;
    renderer.setRenderTarget(null);post.use(fl.on);renderer.render(post.scene,post.cam);
    if(sx||sy){camera.position.x-=sx;camera.position.y-=sy;}
-   if(timed){sync();probe.l.push(performance.now()-at);if(probe.l.length>=4)fit();}}};
+   if(timed){sync();probe.l.push(performance.now()-at);if(probe.l.length>=4)probe.ready=true;}}};
  // where the last visit of today ended. A tablet or phone begins one step below its best and climbs when the first look says that it can
  let first=ctx.touch&&!locked?1:0;try{const p=JSON.parse(localStorage.getItem(PACE)||'null');if(p&&Date.now()-p.t<864e5&&(locked?p.q===q:Q[p.q])){if(!locked&&!(q==='low'||q==='mid'&&p.q==='high'))q=p.q;first=p.at|0;}}catch{}
  api.setQuality(q,true,first);return api;}

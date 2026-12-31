@@ -5,8 +5,9 @@
 //  language, sound, spoken lines, less motion, picture quality and how long the phone rests belong to the device and are the same in both.
 //  save.clear() forgets everything; save.clear('leaf'|'shell') empties one notebook and leaves the other and the settings alone.
 import {REC} from './rest.js';
-const KEY='ziki.v1',FILE={leaf:KEY,shell:KEY+'.shell'},BOTH=KEY+'.both',SHARED=['lang','sound','voice','motion','quality','rest'];
-const fresh=()=>({age:null,lang:null,quality:null,sound:true,voice:true,motion:null,rest:{...REC},
+const KEY='ziki.v1',FILE={leaf:KEY,shell:KEY+'.shell'},BOTH=KEY+'.both',SHARED=['lang','sound','voice','motion','quality','rest','bed'];
+const fresh=()=>({age:null,lang:null,quality:null,sound:true,voice:true,motion:null,rest:{...REC},bed:{on:false},night:null,bedAge:null,
+
  little:{week:null,skins:[],bands:[],lastDay:null,mission:null},
  wild:{chapter:0,best:{},echoes:{},gems:{},feats:{},skill:{},lastDay:null,runsToday:0,story:0},
  field:{active:null,journal:[],seen:[]},   // journal: {id,day,colour,shape,count}
@@ -23,8 +24,16 @@ export function createSave(){
  const kept={},load=who=>{const s=(ok&&read(FILE[who]))||kept[who],n=fresh();return s&&typeof s==='object'?merge(n,s):n;};
  {const b=read(BOTH);if(b&&typeof b==='object')Object.assign(both,b);if(!both.two||!FILE[both.who])both.who='leaf';}
  let d=load(both.who);const share=()=>{for(const k of SHARED)if(both[k]!==undefined)d[k]=both[k];};share();
- const write=()=>{for(const k of SHARED)both[k]=d[k];kept[both.who]=d;const a=put(FILE[both.who],JSON.stringify(d)),b=put(BOTH,JSON.stringify(both));if(a&&b)ok=true;return a&&b;};
+ // bedtime is changed in the grown-ups' corner only. A page that was open all along must neither miss it nor write its old one over it
+ const news=()=>{const b=ok&&read(BOTH);if(b?.bed)d.bed=both.bed=b.bed;const n=ok&&read(FILE[both.who])?.night,m=d.night;if(!n||n===m)return;
+  // the same evening in two pages: what is done or let go in one holds in the other
+  if(!m||n.key>m.key)d.night=n;else if(n.key===m.key){if((n.offAt||0)>(m.offAt||0)){m.off=n.off;m.offAt=n.offAt;}m.done=m.done||n.done;m.part=Math.max(m.part||0,n.part||0);m.spent=Math.max(m.spent||0,n.spent||0);m.seen=[...new Set([...(m.seen||[]),...(n.seen||[])])];}};
+ if(typeof addEventListener==='function')addEventListener('storage',e=>{if(e.key===BOTH||e.key===FILE[both.who])news();});
+ const write=(own=false)=>{if(own!==true)news();for(const k of SHARED)both[k]=d[k];kept[both.who]=d;const a=put(FILE[both.who],JSON.stringify(d)),b=put(BOTH,JSON.stringify(both));if(a&&b)ok=true;return a&&b;};
  return{get data(){return d;},get ok(){return ok;},get two(){return!!both.two;},get who(){return both.who;},write,
+  // only the evening, into what stands on the device now: the quiet room never writes an old notebook over a newer one
+  keepNight(){news();const o=ok&&read(FILE[both.who]);if(!o)return write();o.night=d.night;return put(FILE[both.who],JSON.stringify(o));},
+  setBed(o){d.bed=o;write(true);},news,
   choose(who){if(!FILE[who]||who===both.who||!both.two)return;write();both.who=who;d=load(who);share();write();},
   // closing the second notebook hides it and keeps what is in it
   setTwo(on){if(!on&&both.who!=='leaf')this.choose('leaf');both.two=!!on;write();},
