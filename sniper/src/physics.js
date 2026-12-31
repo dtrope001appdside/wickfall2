@@ -80,6 +80,7 @@ export function createPhysics() {
     const t0 = d.y < -1e-6 ? -o.y / d.y : Infinity;
     if (t0 >= 0 && t0 < best) { best = t0; hit = 'ground'; }
     const test = b => {
+      if (b.ghost) return; // stops feet, not bullets or eyes
       const dx = o.x - b.x, dz = o.z - b.z;
       const ou = lx(b, dx, dz), ov = lz(b, dx, dz), oy = o.y - b.y, du = lx(b, d.x, d.z), dv = lz(b, d.x, d.z);
       let tn = 0, tf = best, a = -1, sgn = 1, ok = true;

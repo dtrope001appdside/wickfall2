@@ -1,6 +1,7 @@
 // 1 m ground grid plus a sparse layer of raised nodes (stairs, roofs) found by walking up from the ground. 8-way A*, string-pulled.
 // Queries take an optional y. A goal beside the target (the player) is read as the target's own level, because callers pass ground goals.
 import * as THREE from 'three';
+import { MAP } from './map.js';
 export function createNav(physics, half = 46, target = () => null) {
   const N = half * 2, free = new Uint8Array(N * N), R = 0.48;
   const cx = i => i - half + 0.5, idx = v => Math.max(0, Math.min(N - 1, Math.floor(v + half)));
@@ -53,7 +54,7 @@ export function createNav(physics, half = 46, target = () => null) {
     return -1;
   }
   const clear = (a, b) => { const d = Math.hypot(b.x - a.x, b.z - a.z), n = Math.ceil(d / 0.3); for (let k = 1; k < n; k++) { const t = k / n; if (!free[idx(a.z + (b.z - a.z) * t) * N + idx(a.x + (b.x - a.x) * t)]) return false; } return true; };
-  function findPath(a, b) {
+  function findPath(a, b, way = 0) {
     const t = target(), up = t && b.y < 1 && t.y > 1 && Math.hypot(b.x - t.x, b.z - t.z) < 2.6, s = nearest(a.x, a.z, a.y || 0), e = up ? nearest(t.x, t.z, t.y) : nearest(b.x, b.z, b.y || 0); if (s < 0 || e < 0) return [];
     run++; const heap = [], ex = px(e), ez = pz(e);
     const H = k => { const p = Math.abs(px(k) - ex), q = Math.abs(pz(k) - ez); return Math.max(p, q) + 0.414 * Math.min(p, q); };
@@ -62,7 +63,7 @@ export function createNav(physics, half = 46, target = () => null) {
     g[s] = 0; mark[s] = run; from[s] = -1; push(H(s), s); let ok = false;
     while (heap.length) {
       const [f, k] = pop(); if (k === e) { ok = true; break; } if (f > g[k] + H(k) + 1e-3) continue;
-      const l = links.get(k); if (l) for (const m of l) { const c = g[k] + Math.hypot(px(m) - px(k), pz(m) - pz(k)) * 1.05; if (mark[m] !== run || c < g[m] - 1e-4) { mark[m] = run; g[m] = c; from[m] = k; push(c + H(m), m); } }
+      const l = links.get(k); if (l) for (const m of l) { const c = g[k] + Math.hypot(px(m) - px(k), pz(m) - pz(k)) * 1.05 + (way && MAP.ways && py(m) > 0.4 && MAP.ways.some((w, i) => i !== way - 1 && Math.hypot(px(m) - w[0], pz(m) - w[1]) < w[2]) ? 6 : 0); if (mark[m] !== run || c < g[m] - 1e-4) { mark[m] = run; g[m] = c; from[m] = k; push(c + H(m), m); } }
       if (k >= NN) continue; const i = k % N, j = (k / N) | 0;
       for (let q = -1; q <= 1; q++) for (let p = -1; p <= 1; p++) {
         if (!p && !q) continue; const x = i + p, z = j + q; if (x < 0 || z < 0 || x >= N || z >= N) continue; const m = z * N + x;

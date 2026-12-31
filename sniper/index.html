@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Sniper</title>
-<meta name="description" content="Sniper is a playable first-person shooter in the browser. The player defends a fictional military compound at dusk against waves of soldiers, drones and a gunship, with five weapons, grenades and a squad. Also known as an FPS, wave survival or horde mode game. Dark, cinematic 3D look; plays with a keyboard and mouse, or with touch controls on a phone.">
+<meta name="description" content="Sniper is a playable first-person shooter in the browser. The player defends a fictional military compound at dusk or a cargo harbour at night against waves of soldiers, drones and a gunship, with five weapons, grenades and a squad. Also known as an FPS, wave survival or horde mode game. Dark, cinematic 3D look; plays with a keyboard and mouse, or with touch controls on a phone.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="src/style.css">
@@ -29,6 +29,7 @@
     <p id="record" hidden>New best score</p>
     <p id="lead">Hold the compound with your squad. Soldiers, drones and a gunship are on the way.</p>
     <dl id="stats" hidden></dl>
+    <div id="maps" role="group" aria-label="Choose the place"><button data-map="compound" aria-pressed="true"><img src="img/compound.jpg" alt="" width="320" height="180"><span>Compound<small>Dusk</small></span></button><button data-map="night" aria-pressed="false"><img src="img/harbour.jpg" alt="" width="320" height="180"><span>Harbour<small>Night</small></span></button></div>
     <div class="acts"><button id="play" disabled>Loading</button><button id="restart" class="ghost" hidden>Restart</button></div>
     <p id="best" role="status"></p>
     <div class="tabs"><button id="tabRank" aria-expanded="false" aria-controls="paneRank">Rank and missions</button><button id="tabSet" aria-expanded="true" aria-controls="paneSet">Settings</button><button id="tabKeys" aria-expanded="false" aria-controls="paneKeys">Controls</button></div>

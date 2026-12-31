@@ -59,7 +59,7 @@ export async function createEnemies(ctx) {
   const goalDist = e => Math.hypot(e.goal.x - e.position.x, e.goal.z - e.position.z);
   function follow(e, speed, dt) { // sets the wanted velocity in _d and returns true on arrival
     _d.set(0, 0, 0); e.repath -= dt;
-    if (e.wantPath && frame.path < 1 && e.repath <= 0) { frame.path++; e.wantPath = false; e.repath = R(0.5, 0.9); e.path = nav.findPath(e.position, e.goal); e.pi = 0; e.best = 1e9; if (!e.path.length) { e.path = null; e.fail = (e.fail || 0) + 1; if (e.fail > 3) { e.fail = 0; relocate(e); } } else e.fail = 0; }
+    if (e.wantPath && frame.path < 1 && e.repath <= 0) { frame.path++; e.wantPath = false; e.repath = R(0.5, 0.9); e.path = nav.findPath(e.position, e.goal, e.way ||= 1 + (Math.random() * 3 | 0)); e.pi = 0; e.best = 1e9; if (!e.path.length) { e.path = null; e.fail = (e.fail || 0) + 1; if (e.fail > 3) { e.fail = 0; relocate(e); } } else e.fail = 0; }
     if (!e.path) return goalDist(e) < 0.4 && !e.wantPath;
     let w = e.path[e.pi]; while (w && Math.hypot(w.x - e.position.x, w.z - e.position.z) < (e.pi === e.path.length - 1 ? 0.3 : 0.55)) { e.pi++; e.best = 1e9; w = e.path[e.pi]; }
     if (!w) { e.path = null; return true; }

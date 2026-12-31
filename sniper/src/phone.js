@@ -50,7 +50,7 @@ export function lightenWorld(ctx) {
   // simple boxes stand in for the detailed meshes in the shadow map
   const parts = [], idx = [], s = 0.05; let k = 0;
   for (const b of ctx.physics.boxes) {
-    if (b.hx > 20 && b.hz > 20) continue; const g = new THREE.BoxGeometry(Math.max(0.02, b.hx * 2 - s * 2), Math.max(0.02, b.hy * 2 - s), Math.max(0.02, b.hz * 2 - s * 2)).applyMatrix4(new THREE.Matrix4().makeRotationY(Math.atan2(b.s, b.c)).setPosition(b.x, b.y - s / 2, b.z));
+    if (b.ghost || b.hx > 20 && b.hz > 20) continue; const g = new THREE.BoxGeometry(Math.max(0.02, b.hx * 2 - s * 2), Math.max(0.02, b.hy * 2 - s), Math.max(0.02, b.hz * 2 - s * 2)).applyMatrix4(new THREE.Matrix4().makeRotationY(Math.atan2(b.s, b.c)).setPosition(b.x, b.y - s / 2, b.z));
     parts.push(...g.attributes.position.array); for (const i of g.index.array) idx.push(i + k); k += 24;
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(parts, 3)); g.setIndex(idx);

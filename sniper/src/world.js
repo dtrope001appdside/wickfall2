@@ -4,19 +4,21 @@ import { createSurfaces, decalAtlas, screenAtlas } from './world-tex.js';
 import { Builder, rnd, rr } from './world-build.js';
 import { SUN, patchFog, createSky, worldMaterial, groundMaterial, createReflection } from './world-sky.js';
 import * as P from './world-props.js';
+import { NIGHT, POWER } from './map.js';
+import * as HARBOUR from './world-night.js';
 const { COL } = P, PI = Math.PI, HALF = 48; // the ground maps cover 96 x 96 m
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const PLASTER = [0.62, 0.55, 0.43], TRIM = [0.5, 0.47, 0.41];
-const ROOMS = [{ x: 0, z: -8, hx: 8.9, hz: 5.9, top: 3.35, ao: 0.62 }, { x: 0, z: -8, hx: 8.9, hz: 5.9, bot: 3.4, top: 6.62, ao: 0.66 }, { x: 31, z: -23, hx: 9.95, hz: 10.95, top: 7.2, ao: 0.48 }, { x: -33.5, z: 2, hx: 1.1, hz: 2.9, top: 2.5, ao: 0.4 }];
+const ROOMS = NIGHT ? HARBOUR.ROOMS : [{ x: 0, z: -8, hx: 8.9, hz: 5.9, top: 3.35, ao: 0.62 }, { x: 0, z: -8, hx: 8.9, hz: 5.9, bot: 3.4, top: 6.62, ao: 0.66 }, { x: 31, z: -23, hx: 9.95, hz: 10.95, top: 7.2, ao: 0.48 }, { x: -33.5, z: 2, hx: 1.1, hz: 2.9, top: 2.5, ao: 0.4 }];
 
 // ---------------------------------------------------------------- architecture
 // Straight wall with openings, along X or Z. Collider and mesh pieces are the same boxes.
-function wall(B, axis, fix, a, b, y0, y1, th, open = [], mat = 'concrete', seg = 1.1) {
+export function wall(B, axis, fix, a, b, y0, y1, th, open = [], mat = 'concrete', seg = 1.1) {
   const piece = (u0, u1, v0, v1) => { if (u1 - u0 < 0.01 || v1 - v0 < 0.01) return; const c = (u0 + u1) / 2, y = (v0 + v1) / 2, l = u1 - u0, h = v1 - v0; if (axis === 'x') B.solid(c, y, fix, l, h, th, mat, { b: 0, seg }); else B.solid(fix, y, c, th, h, l, mat, { b: 0, seg }); };
   let u = a; for (const o of [...open].sort((p, q) => p.c - q.c)) { piece(u, o.c - o.w / 2, y0, y1); piece(o.c - o.w / 2, o.c + o.w / 2, y0, o.y0); piece(o.c - o.w / 2, o.c + o.w / 2, o.y1, y1); u = o.c + o.w / 2; } piece(u, b, y0, y1);
 }
 // Opening trim, drawn in a frame whose +Z is outdoors
-function frame(B, x, z, ry, o, th, kind) {
+export function frame(B, x, z, ry, o, th, kind) {
   B.at(x, 0, z, ry, () => { const w = o.w, h = o.y1 - o.y0, d = th + 0.1, t = 0.13; B.use('concrete', TRIM);
     for (const s of [-1, 1]) B.box(s * (w / 2 + t / 2 - 0.02), (o.y0 + o.y1) / 2, 0, t, h + (kind === 'door' ? 0 : 0.1), d, { b: 0.018 }); B.box(0, o.y1 + t / 2 - 0.02, 0, w + t * 2, t + 0.04, d + 0.03, { b: 0.018 });
     if (kind !== 'door') { B.box(0, o.y0 - 0.04, 0.03, w + t * 2 + 0.06, 0.1, d + 0.12, { b: 0.02 }); P.decal(B, 'drip', 0, o.y0 - 0.62, th / 2 + 0.006, w + 0.2); }
@@ -29,7 +31,7 @@ function frame(B, x, z, ry, o, th, kind) {
     if (kind === 'door') { for (const s of [-1, 1]) B.box(s * (w / 2 - 0.03), h / 2, 0, 0.07, h, 0.12, { b: 0.01 }); B.box(0, o.y1 - 0.03, 0, w, 0.07, 0.12, { b: 0.01 }); B.use('steel:n', 0x777777).box(0, 0.012, 0, w - 0.1, 0.02, th + 0.1, { b: 0.006 }); }
   });
 }
-const DOOR = (c, w = 2, y1 = 2.45) => ({ c, w, y0: 0, y1, k: 'door' }), WIN = (c, w = 1.6, y0 = 1.05, y1 = 2.25, k = 'open') => ({ c, w, y0, y1, k });
+export const DOOR = (c, w = 2, y1 = 2.45) => ({ c, w, y0: 0, y1, k: 'door' }), WIN = (c, w = 1.6, y0 = 1.05, y1 = 2.25, k = 'open') => ({ c, w, y0, y1, k });
 
 function opsBuilding(B) {
   const X0 = -9, X1 = 9, Z0 = -14, Z1 = -2, t = 0.35, H1 = 3.3, S1 = 3.6, H2 = 6.6, R = 6.9;
@@ -270,11 +272,11 @@ function yard(B) { // everything that is not a building
 function groundMaps(phys, lamps) {
   const N = 1024, k = N / (HALF * 2), px = v => (v + HALF) * k, ch = () => { const c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d', { willReadFrequently: true }); g.fillStyle = '#000'; g.fillRect(0, 0, N, N); g.setTransform(k, 0, 0, k, HALF * k, HALF * k); return g; };
   const soil = ch(), tyre = ch(); const rect = (g, x0, z0, x1, z1, v) => { g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(x0, z0, x1 - x0, z1 - z0); };
-  rect(soil, -48, -48, 48, 48, 200); rect(soil, -41, -41, 41, 41, 92); for (const r of [[-30.5, -48, -21.5, 34], [-30, 24, 30, 41], [-12, -3, 13.5, 30], [12, -44, 19.5, 41], [-30, -43, 42, -36], [19, -12, 44, 12], [21, -34, 41, -11], [-13, -17, 13, 1]]) rect(soil, ...r, 60); rect(soil, 21, -34, 41, -12, 0);
+  if (!NIGHT) { rect(soil, -48, -48, 48, 48, 200); rect(soil, -41, -41, 41, 41, 92); for (const r of [[-30.5, -48, -21.5, 34], [-30, 24, 30, 41], [-12, -3, 13.5, 30], [12, -44, 19.5, 41], [-30, -43, 42, -36], [19, -12, 44, 12], [21, -34, 41, -11], [-13, -17, 13, 1]]) rect(soil, ...r, 60); rect(soil, 21, -34, 41, -12, 0); }
   for (let i = 0; i < 90; i++) { const x = rr(-46, 46), z = rr(-46, 46), r = rr(1, 4.5), g = soil.createRadialGradient(x, z, 0, x, z, r), v = rnd() < 0.42 ? 190 : 40; g.addColorStop(0, `rgba(${v},${v},${v},.55)`); g.addColorStop(1, `rgba(${v},${v},${v},0)`); soil.fillStyle = g; soil.fillRect(x - r, z - r, r * 2, r * 2); }
-  const SL = [[20, -34.5, 42, -4], [-12, -16, 12, 0], [-8, 32, 8, 44], [24, 20, 42, 32]], slabD = (x, z) => { let d = -9; for (const r of SL) d = Math.max(d, Math.min(x - r[0], r[2] - x, z - r[1], r[3] - z)); return d; }; // metres inside the nearest slab edge
+  const SL = NIGHT ? HARBOUR.SLABS : [[20, -34.5, 42, -4], [-12, -16, 12, 0], [-8, 32, 8, 44], [24, 20, 42, 32]], slabD = (x, z) => { let d = -9; for (const r of SL) d = Math.max(d, Math.min(x - r[0], r[2] - x, z - r[1], r[3] - z)); return d; }; // metres inside the nearest slab edge
   const track = (pts, w = 1.95, a = 0.6) => { const c = new THREE.CatmullRomCurve3(pts.map(p => V(p[0], 0, p[1]))), q = c.getPoints(pts.length * 14); for (const s of [-1, 1]) { tyre.strokeStyle = `rgba(255,255,255,${a * rr(0.7, 1)})`; tyre.lineWidth = 0.3; tyre.lineCap = 'butt'; tyre.setLineDash([rr(3, 9), rr(0.1, 1.4), rr(1, 5), 0.3]); tyre.beginPath(); q.forEach((p, i) => { const b = q[Math.min(q.length - 1, i + 1)], o = q[Math.max(0, i - 1)], l = Math.hypot(b.x - o.x, b.z - o.z) || 1; tyre.lineTo(p.x - (b.z - o.z) / l * s * w / 2, p.z + (b.x - o.x) / l * s * w / 2); }); tyre.stroke(); } tyre.setLineDash([]); };
-  track([[-25.5, -45], [-26, -20], [-25.6, 8], [-24, 24], [-14, 32], [4, 31.5], [16, 31], [20, 12], [24.6, 0]]); track([[-24.8, -45], [-25.4, -18], [-26.4, 6], [-25.5, 22], [-18, 33.5], [0, 34], [12, 32], [15.8, 24], [15.6, 0], [15.4, -24], [15, -38], [0, -40], [-24, -40]]); track([[31, -26], [31, -10], [29, 0], [22, 9], [16, 18], [14.6, 27]]); track([[34, -2], [33, -8], [24, -8], [16.2, -14], [16, -30]], 1.95, 0.5); track([[-26, 24], [-14, 26], [0, 25], [10, 24], [14.4, 22]], 1.95, 0.7); track([[3, 30], [2, 22], [-7, 14], [-6.4, 4]], 1.6, 0.35); track([[-36, 33], [-30, 30], [-24, 26]], 1.95, 0.6); track([[3.2, 43], [2.6, 36], [1.2, 30], [-1.6, 24], [-6, 17]], 1.95, 0.75); track([[-6.4, 42], [-5.6, 36], [-7.5, 31], [-13, 27]], 1.95, 0.55);
+  if (NIGHT) HARBOUR.paintGround(rect, soil, track); else { track([[-25.5, -45], [-26, -20], [-25.6, 8], [-24, 24], [-14, 32], [4, 31.5], [16, 31], [20, 12], [24.6, 0]]); track([[-24.8, -45], [-25.4, -18], [-26.4, 6], [-25.5, 22], [-18, 33.5], [0, 34], [12, 32], [15.8, 24], [15.6, 0], [15.4, -24], [15, -38], [0, -40], [-24, -40]]); track([[31, -26], [31, -10], [29, 0], [22, 9], [16, 18], [14.6, 27]]); track([[34, -2], [33, -8], [24, -8], [16.2, -14], [16, -30]], 1.95, 0.5); track([[-26, 24], [-14, 26], [0, 25], [10, 24], [14.4, 22]], 1.95, 0.7); track([[3, 30], [2, 22], [-7, 14], [-6.4, 4]], 1.6, 0.35); track([[-36, 33], [-30, 30], [-24, 26]], 1.95, 0.6); track([[3.2, 43], [2.6, 36], [1.2, 30], [-1.6, 24], [-6, 17]], 1.95, 0.75); track([[-6.4, 42], [-5.6, 36], [-7.5, 31], [-13, 27]], 1.95, 0.55); }
   const S = soil.getImageData(0, 0, N, N).data, T = tyre.getImageData(0, 0, N, N).data;
   // occlusion: blurred collider footprints
   const M = 1024, q = M / (HALF * 2), occ = new Float32Array(M * M), roof = new Float32Array(M * M);
@@ -299,17 +301,17 @@ function groundMaps(phys, lamps) {
 // ---------------------------------------------------------------- assembly
 export async function createWorld(ctx) {
   const { scene, renderer, physics, quality } = ctx, hi = quality.level === 'high', low = quality.level === 'low', t0 = performance.now(), marks = {}; const lap = n => { marks[n] = Math.round(performance.now() - t0); };
-  patchFog(); scene.fog = new THREE.FogExp2(0x8a7a80, 0.0030);
+  patchFog(); scene.fog = new THREE.FogExp2(0x8a7a80, NIGHT ? 0.0072 : 0.0030);
   const T = createSurfaces(renderer, low ? 512 : 1024); lap('textures');
   const sky = createSky(T.noise, !!quality.phone); scene.add(sky.mesh);
   { // image-based light: the same sky without the disc
-    const s = new THREE.Scene(), m = createSky(T.noise, !!quality.phone).mesh; m.material.uniforms.env.value = 1; m.layers.enable(0); s.add(m); const g = new THREE.PMREMGenerator(renderer); const rt = g.fromScene(s, 0, 0.1, 10); scene.environment = rt.texture; scene.environmentIntensity = 1.9; g.dispose(); m.material.dispose(); m.geometry.dispose(); }
+    const s = new THREE.Scene(), m = createSky(T.noise, !!quality.phone).mesh; m.material.uniforms.env.value = 1; m.layers.enable(0); s.add(m); const g = new THREE.PMREMGenerator(renderer); const rt = g.fromScene(s, 0, 0.1, 10); scene.environment = rt.texture; scene.environmentIntensity = NIGHT ? 3.2 : 1.9; g.dispose(); m.material.dispose(); m.geometry.dispose(); }
   lap('sky');
   const decals = decalAtlas(), screens = screenAtlas(); lap('atlases');
 
   const tiles = { concrete: 3, plaster: 4, paint: 2.5, coat: 2.5, cont: 2.5, steel: 1.2, wood: 1.2, fabric: 0.8, sheet: 1.2, hesco: 1.07, grime: 1, gravel: 2.4 }; const B = new Builder(physics, tiles);
-  perimeter(B); opsBuilding(B); hangar(B); yard(B); lap('geometry');
-  B.bakeAO(ROOMS, ['emit', 'screen', 'wire']); lap('ao');
+  if (NIGHT) HARBOUR.layout(B); else { perimeter(B); opsBuilding(B); hangar(B); yard(B); } lap('geometry');
+  B.bakeAO(ROOMS, ['emit', 'screen', 'wire']); lap('ao'); if (NIGHT) { HARBOUR.bakeLamps(B, physics); lap('lamps'); }
 
   const mk = (n, o) => worldMaterial(T[n], T.noise, o);
   const mats = {
@@ -317,7 +319,7 @@ export async function createWorld(ctx) {
     glass: new THREE.MeshStandardMaterial({ color: 0x0b0f12, roughness: 0.06, metalness: 0, envMapIntensity: 1.5 }), emit: new THREE.MeshBasicMaterial({ vertexColors: true }), screen: new THREE.MeshBasicMaterial({ map: screens, vertexColors: true }), wire: new THREE.MeshStandardMaterial({ color: 0xa2a4a6, metalness: 0.8, roughness: 0.42, side: THREE.DoubleSide }),
     decal: new THREE.MeshStandardMaterial({ map: decals, vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, roughness: 0.8 })
   };
-  for (const n of ['emit', 'screen', 'decal']) mats[n].onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', n === 'decal' ? 'diffuseColor.rgb*=vColor.rgb*vColor.rgb*(.35+.65*vColor.a);' : `diffuseColor.rgb*=vColor.rgb*vColor.rgb*${n === 'emit' ? '16.' : '4.'};`); };
+  for (const n of ['emit', 'screen', 'decal']) mats[n].onBeforeCompile = s => { if (NIGHT && n === 'emit') { s.uniforms.uPow = POWER; s.vertexShader = 'uniform float uPow; varying float vOn;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vOn=abs(modelMatrix[3].x)+abs(modelMatrix[3].z)<1e-4&&position.z>-41.?uPow:1.;'); s.fragmentShader = 'varying float vOn;\n' + s.fragmentShader; } s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', n === 'decal' ? 'diffuseColor.rgb*=vColor.rgb*vColor.rgb*(.35+.65*vColor.a);' : `diffuseColor.rgb*=vColor.rgb*vColor.rgb*${n === 'emit' ? NIGHT ? '16.*vOn' : '16.' : '4.'};`); };
   for (const n in mats) if (mats[n].isMeshStandardMaterial) mats[n].shadowSide = THREE.DoubleSide;
   mats.net = camoNet(T); mats.net.shadowSide = THREE.DoubleSide;
   const root = new THREE.Group(); root.name = 'world'; scene.add(root); let tris = 0; const bufs = {};
@@ -325,39 +327,41 @@ export async function createWorld(ctx) {
   B.bufs = null; lap('meshes');
 
   // ---- lights
-  const sun = new THREE.DirectionalLight(new THREE.Color(1, 0.60, 0.33), 6.2); sun.castShadow = true; sun.layers.enable(1); sun.target.position.set(0, 0, 0); sun.position.copy(SUN).multiplyScalar(110); scene.add(sun, sun.target);
+  const sun = new THREE.DirectionalLight(NIGHT ? new THREE.Color(0.52, 0.68, 1) : new THREE.Color(1, 0.60, 0.33), NIGHT ? 1.5 : 6.2); sun.castShadow = true; sun.layers.enable(1); sun.target.position.set(0, 0, 0); sun.position.copy(SUN).multiplyScalar(110); scene.add(sun, sun.target);
   { // fit the shadow camera to the compound in light space; the box is wide and shallow because the sun is low
     const c = sun.shadow.camera; sun.updateMatrixWorld(); sun.target.updateMatrixWorld(); const l = new THREE.Object3D(); l.position.copy(sun.position); const m = new THREE.Matrix4().lookAt(sun.position, sun.target.position, V(0, 1, 0)).setPosition(sun.position).invert(); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, z0 = 1e9, z1 = -1e9;
     for (const x of [-46, 46]) for (const z of [-46, 46]) for (const y of [0, 5]) { const p = V(x, y, z).applyMatrix4(m); x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z); } const top = V(0, 17, -24).applyMatrix4(m).y;
     c.left = x0; c.right = x1; c.bottom = y0; c.top = Math.max(y1, top); c.near = Math.max(1, -z1 - 20); c.far = -z0 + 2; c.updateProjectionMatrix(); const s = quality.shadowSize || 2048; sun.shadow.mapSize.set(s, s / 2); sun.shadow.bias = quality.phone ? -0.0012 : -0.0006; sun.shadow.normalBias = quality.phone ? 0.07 : 0.035; sun.shadow.radius = quality.phone ? 0.9 : 1.1; }
-  const bounce = new THREE.HemisphereLight(0xa0b0d4, 0xc08a5c, 1.1); bounce.layers.enable(1); scene.add(bounce);
+  const bounce = NIGHT ? new THREE.HemisphereLight(0x7c9ade, 0x4a3a2c, 0.75) : new THREE.HemisphereLight(0xa0b0d4, 0xc08a5c, 1.1); bounce.layers.enable(1); scene.add(bounce);
   renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;
   const pt = (x, y, z, col, i, d) => { const l = new THREE.PointLight(col, i, d, 2); l.position.set(x, y, z); l.layers.enable(1); scene.add(l); return l; };
-  const neon = pt(-3.6, 1.95, -8.6, 0xdcebff, 42, 13), rooms = [[-3.6, 1.95, -8.6, 0xdcebff], [5.6, 2, -8.4, 0xffcf98], [-3.6, 5.45, -8.4, 0xffdcb0], [5.4, 5.45, -8.2, 0xdcebff]]; let lit = 0; pt(31, 4.5, -22, 0xffd19a, 72, 22); if (!quality.phone) { pt(6, 2.0, -8, 0xffc98a, 24, 9); pt(-9.6, 8.0, 24.0, 0xffd9a8, 130, 24); pt(18.0, 8.0, -7.6, 0xffd9a8, 120, 22); const l = new THREE.SpotLight(0xffa860, 120, 14, 1.2, 0.9, 2); l.position.set(0.5, 2.6, -1.45); l.target.position.set(0.5, 0, -0.75); l.layers.enable(1); scene.add(l, l.target); }
+  const neon = pt(-3.6, 1.95, -8.6, 0xdcebff, 42, 13), rooms = [[-3.6, 1.95, -8.6, 0xdcebff], [5.6, 2, -8.4, 0xffcf98], [-3.6, 5.45, -8.4, 0xffdcb0], [5.4, 5.45, -8.2, 0xdcebff]]; let lit = 0; if (NIGHT) neon.position.set(0, 5, -5); else pt(31, 4.5, -22, 0xffd19a, 72, 22); if (!quality.phone && !NIGHT) { pt(6, 2.0, -8, 0xffc98a, 24, 9); pt(-9.6, 8.0, 24.0, 0xffd9a8, 130, 24); pt(18.0, 8.0, -7.6, 0xffd9a8, 120, 22); const l = new THREE.SpotLight(0xffa860, 120, 14, 1.2, 0.9, 2); l.position.set(0.5, 2.6, -1.45); l.target.position.set(0.5, 0, -0.75); l.layers.enable(1); scene.add(l, l.target); }
 
   // ---- ground
   const W = [1, 0.62, 0.3], C = [1, 0.84, 0.62], lamps = [{ x: -8.3, y: 2.5, z: -1.5, c: W, k: 15, r: 9 }, { x: -9.5, y: 2.6, z: -7, c: W, k: 15, r: 9 }, { x: 5.2, y: 2.6, z: -14.5, c: W, k: 15, r: 9 }, { x: -29.6, y: 8, z: -27.8, c: C, k: 130, r: 22 }, { x: -29.75, y: 4.1, z: -44.6, c: W, k: 30, r: 12 }, { x: -21.25, y: 4.1, z: -44.6, c: W, k: 30, r: 12 }, ...[[28, -18], [34, -18], [28, -27], [34, -27]].map(([x, z]) => ({ x, y: 4.7, z, c: [1, 0.80, 0.54], k: 190, r: 5.6 }))];
-  const maps = groundMaps(physics, lamps); lap('ground');
+  const maps = groundMaps(physics, NIGHT ? HARBOUR.LAMPS.map(l => ({ ...l, k: l.k * 1.15 })) : lamps); lap('ground');
   const refl = createReflection(ctx, low ? 0 : hi ? 0.5 : 0.35), gm = groundMaterial(T, maps.mask, maps.light, refl.U, HALF);
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(HALF * 2, HALF * 2, 8, 8).rotateX(-PI / 2), gm); ground.receiveShadow = true; ground.name = 'ground'; ground.renderOrder = 1; if (!low) ground.onBeforeRender = refl.before; scene.add(ground);
-  const om = worldMaterial(T.gravel, T.noise, { streak: 0, dirt: 0 }), og = new THREE.RingGeometry(46, 850, 48, 10).rotateX(-PI / 2); { const p = og.attributes.position, n = p.count, c = new Uint8Array(n * 4).fill(235); og.setAttribute('color', new THREE.BufferAttribute(c, 4, true)); for (let i = 0; i < n; i++) og.attributes.uv.setXY(i, p.getX(i) / 2.4, p.getZ(i) / 2.4); } const outer = new THREE.Mesh(og, om); outer.position.y = -0.06; outer.layers.enable(1); outer.name = 'outer'; scene.add(outer);
-  { // the town beyond the wall: shelled blocks and leaning pylons as one dark shape in the haze
+  const ground = new THREE.Mesh(NIGHT ? new THREE.PlaneGeometry(HALF * 2, HALF - HARBOUR.QUAY, 8, 8).rotateX(-PI / 2).translate(0, 0, (HALF + HARBOUR.QUAY) / 2) : new THREE.PlaneGeometry(HALF * 2, HALF * 2, 8, 8).rotateX(-PI / 2), gm); ground.receiveShadow = true; ground.name = 'ground'; ground.renderOrder = 1; if (!low) ground.onBeforeRender = refl.before; scene.add(ground);
+  const om = worldMaterial(T.gravel, T.noise, { streak: 0, dirt: 0 }), og = (NIGHT ? new THREE.PlaneGeometry(800, 400 - HARBOUR.QUAY, 30, 16).rotateX(-PI / 2).translate(0, 0, 200 + HARBOUR.QUAY / 2) : new THREE.RingGeometry(46, 850, 48, 10).rotateX(-PI / 2)); { const p = og.attributes.position, n = p.count, c = new Uint8Array(n * 4).fill(235); og.setAttribute('color', new THREE.BufferAttribute(c, 4, true)); for (let i = 0; i < n; i++) og.attributes.uv.setXY(i, p.getX(i) / 2.4, p.getZ(i) / 2.4); } const outer = new THREE.Mesh(og, om); outer.position.y = -0.06; outer.layers.enable(1); outer.name = 'outer'; scene.add(outer);
+  if (!NIGHT) { // the town beyond the wall: shelled blocks and leaning pylons as one dark shape in the haze
     const p = [], n = [], u = [], ix = [], col = []; let sd = 7; const r = () => (sd = sd * 16807 % 2147483647) / 2147483647; const box = (x, y, z, w, h, d, yaw, tone) => { const g = new THREE.BoxGeometry(w, h, d).rotateY(yaw).translate(x, y + h / 2, z), o = p.length / 3; p.push(...g.attributes.position.array); n.push(...g.attributes.normal.array); for (let i = 0; i < 24; i++) { u.push(g.attributes.uv.getX(i) * w / 3, g.attributes.uv.getY(i) * h / 3); col.push(tone, tone, tone, 255); } for (const i of g.index.array) ix.push(i + o); };
     for (let i = 0; i < 46; i++) { const a = i / 46 * PI * 2 + r() * 0.1, R = 112 + r() * 95, x = Math.sin(a) * R, z = Math.cos(a) * R, w = 11 + r() * 17, h = 9 + r() * 20, d = 7 + r() * 8, yaw = a + (r() - 0.5) * 0.5, t = 24 + r() * 26 | 0, k = 3 + r() * 3 | 0; for (let j = 0; j < k; j++) { const off = (j - (k - 1) / 2) * w / k; box(x + Math.cos(yaw) * off, 0, z - Math.sin(yaw) * off, w / k + 0.02, h * (r() < 0.3 ? 0.35 + r() * 0.3 : 0.8 + r() * 0.35), d, yaw, t); } if (r() < 0.4) box(x, 0, z, 1.1, h * 1.2 + r() * 3, 1.1, yaw, t);
       const cw = Math.cos(yaw), sw = Math.sin(yaw), o0 = -d / 2 - 0.08; for (let u0 = -w / 2 + 1; u0 < w / 2 - 1; u0 += 2.3) for (let y = 1.6; y < h * 0.8; y += 3) { const q = r(); if (q < 0.18) continue; const ww = q > 0.94 ? 2.1 : 1.15, hh = q > 0.94 ? 2.4 : 1.5, k = p.length / 3; for (const [a1, b1] of [[0, 0], [ww, 0], [ww, hh], [0, hh]]) { const lx = u0 + a1; p.push(x + cw * lx + sw * o0, y + b1, z - sw * lx + cw * o0); n.push(-sw, 0, -cw); u.push(a1, b1); { const l = q > 0.3 && q < 0.36; col.push(l ? 255 : 9, l ? 170 : 9, l ? 80 : 11, 255); } } ix.push(k, k + 2, k + 1, k, k + 3, k + 2); } }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setAttribute('color', new THREE.BufferAttribute(new Uint8Array(col), 4, true)); g.setIndex(ix); const m = new THREE.Mesh(g, mats.concrete); m.layers.enable(1); m.name = 'town'; scene.add(m); }
-  { // dusty light under the hangar lamps: four soft cones in one additive mesh
+  if (!NIGHT) { // dusty light under the hangar lamps: four soft cones in one additive mesh
     const p = [], c = [], n = 24, top = 4.74, bot = 0.6; for (const [x, z] of [[28, -18], [34, -18], [28, -27], [34, -27]]) for (let i = 0; i < n; i++) { const q = [i, i + 1].map(k => [Math.cos(k / n * PI * 2), Math.sin(k / n * PI * 2)]), v = (k, y, r) => { p.push(x + q[k][0] * r, y, z + q[k][1] * r); c.push(q[k][0], y === top ? 1 : 0, q[k][1]); }; v(0, top, 0.24); v(1, top, 0.24); v(1, bot, 2.5); v(0, top, 0.24); v(1, bot, 2.5); v(0, bot, 2.5); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('q', new THREE.Float32BufferAttribute(c, 3));
     const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, vertexShader: 'attribute vec3 q; varying vec3 vQ, vP; void main(){ vQ=q; vec4 w=modelMatrix*vec4(position,1.); vP=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }',
       fragmentShader: 'varying vec3 vQ, vP; void main(){ vec3 d=cameraPosition-vP; float l=length(d), f=abs(dot(normalize(vec3(vQ.x,.0,vQ.z)),d/l)); float a=f*f*pow(vQ.y,1.9)*smoothstep(.4,2.5,l); gl_FragColor=vec4(vec3(1.,.78,.48)*a*.115,1.); }' })); m.name = 'cones'; m.renderOrder = 6; scene.add(m); }
+  const air = NIGHT ? HARBOUR.atmosphere(ctx, { noise: T.noise, light: maps.light, mats, sun, bounce }) : null;
   lap('total'); ctx.worldInfo = { bufs, marks, tris: Math.round(tris), colliders: physics.boxes.length, meshes: root.children.length };
 
   const g = (x, z) => V(x, 0, z), S = [[-26, -41.5], [-40.5, -41], [-13, -42], [12.5, -42.5], [22, -42], [42.5, -42], [42.6, -18], [43, 22], [-43, -15], [-43, 22], [39, 41], [-41, 41]].map(p => g(...p));
   const cover = [[-5, 32], [7, 30.4], [-13, 37.2], [13, 38.2], [-17.6, 31.6], [18.2, 29.5], [-3, 21], [7.4, 17], [-3.2, 9.6], [4.4, 6.5], [1.4, 14], [-9, 15], [-8.6, 6], [13.6, 7.8], [-20.6, 21.6], [-22.5, 14], [-31.0, 14], [-36, 21], [-39, 12.4], [-36, 2.5], [-31, 2], [-29, -11.5], [-36, -7.2], [-31, -21], [-35.8, -20], [-26.6, 27], [-24.6, 2.6], [-27.6, -13], [-17.6, -18.3], [-17.6, -22.8], [-14.4, -11.8], [-4.4, -22], [-3.4, -28.8], [7.6, -29.8], [9.6, -18.4], [13.2, -27], [16.6, -9.5], [22, 4], [27.4, 2.6], [31.8, -4], [24, 17.2], [30.2, 13.8], [37.0, 14.4], [38.6, 4], [28.4, 30.8], [28.6, 37.2], [-24, 37.2], [24, -38], [33, -40.8], [22.6, -16], [28.6, -28.8], [-1.4, -4.6], [5, -10.5], [24.5, -21.5], [36.5, -15.5], [31.5, -29.5], [-5.5, -4.5]].map(p => g(...p)); for (const [x, z] of [[-5, -3.5], [0.9, -3.5], [6.2, -3.6], [-3, -8.2], [1.9, -8.0], [-3.4, -10.2], [0.4, -12.2]]) cover.push(V(x, 3.6, z));
   // moving props share the world's textures, without the streaks and dust that are painted in world space
-  const dyn = {}, model = fn => { const b = new Builder(physics, tiles), G = new THREE.Group(); fn(b); for (const n in b.bufs) if (b.bufs[n].n) { const k = n.split(':')[0]; dyn[k] ||= mats[k].isMeshBasicMaterial || k === 'glass' ? mats[k] : mk(k, { streak: 0, dirt: 0, normal: 1.1, ...(k === 'steel' && { metalness: 0.75 }) }); const m = new THREE.Mesh(b.geometry(n), dyn[k]); m.castShadow = m.receiveShadow = true; G.add(m); } return G; };
+  const dyn = {}, model = fn => { const b = new Builder(physics, tiles), G = new THREE.Group(); fn(b); for (const n in b.bufs) if (b.bufs[n].n) { const k = n.split(':')[0]; dyn[k] ||= mats[k].isMeshBasicMaterial || k === 'glass' ? mats[k] : mk(k, { moves: true, streak: 0, dirt: 0, normal: 1.1, ...(k === 'steel' && { metalness: 0.75 }) }); const m = new THREE.Mesh(b.geometry(n), dyn[k]); m.castShadow = m.receiveShadow = true; G.add(m); } return G; };
   let time = 0, tick = 0;
+  if (NIGHT) return { model, tuneCover: HARBOUR.tuneCover, ...HARBOUR.places(physics), sunDirection: SUN.clone(), sun, ground, reflection: refl, update(dt) { time += dt; tick++; sky.uniforms.time.value = time; refl.invalidate(); if (quality.phone ? tick % 3 === 0 : !low || tick & 1) renderer.shadowMap.needsUpdate = true; air(dt, neon); } };
   return { model,
     playerSpawn: g(0, 38), playerYaw: 0, enemySpawns: S, coverPoints: cover, ammoCrates: [g(4.7, 34), g(-0.95, -3.0), g(23.2, -14.4), V(2.2, 3.6, -3.2)], launcherSpot: V(-6.9, 4.62, -11.6), sunDirection: SUN.clone(), sun, ground, reflection: refl, menuView: [6, 1.5, 22, 0.76, 0.05],
     update(dt) {

@@ -208,7 +208,7 @@ export class Rig {
     [0.12, 0.12, 0.12, 0.12, 0.125 + hv * 0.02, 0.06, 0.055, 0.06, 0.055, 0.08 + hv * 0.01, 0.075, 0.045, 0.08 + hv * 0.01, 0.075, 0.045].forEach((r, i) => { P[i].r = r; P[i].f = i === 11 || i === 14 ? 0.5 : 1; });
     // hands keep their rotation relative to the forearm, fingers follow the wrist
     for (const s of SIDES) this.q['rel' + s].copy(this.q['fa' + s]).invert().multiply(s === 'L' ? this.q.relL : this.q.gun);
-    this.dead = { P, C, G, GC, I, t: 0, acc: 0, still: 0, done: false, physics, tx: tx * F.dir, tz: tz * F.dir, sx: tx, sz: tz, kick: kind === 'blast' ? 0 : gain * F.kick / 0.1, topple: F.topple, kind, hold: 0.12 + Math.random() * 0.25, gq: this.q.gun.clone().invert(), back: this.type === 'rifleman' ? 0.27 : this.type === 'heavy' ? 0.28 : 0.17, front: this.type === 'heavy' ? 0.315 : 0.232, boxes: [] };
+    this.dead = { P, C, G, GC, I, t: 0, acc: 0, still: 0, done: false, physics, tx: tx * F.dir, tz: tz * F.dir, sx: tx, sz: tz, kick: kind === 'blast' ? 0 : gain * F.kick / 0.1, topple: F.topple, kind, hold: 0.12 + Math.random() * 0.25, gq: this.q.gun.clone().invert(), back: this.type === 'rifleman' ? 0.27 : this.type === 'heavy' ? 0.28 : 0.17, front: this.type === 'heavy' ? 0.315 : 0.232, boxes: [], fy: yb / this.S };
     this.dead.gb = this.gunBasis(G, Q()).invert().multiply(this.q.gun);
   }
   gunBasis(G, q) { _a.subVectors(G[3].p, G[1].p); _b.subVectors(G[2].p, G[0].p); _c.crossVectors(_b, _a); return torsoBasis(q, _c, _d.copy(_b).multiplyScalar(-1).addScaledVector(_a, _b.dot(_a) / _a.lengthSq())); }
@@ -223,6 +223,8 @@ export class Rig {
         // the hit keeps pushing the chest for a tenth of a second, then the loose trunk tips over instead of balancing on the hips
         { const h2 = h * h; if (t < 0.1 && D.kick) for (let i = 2; i < 5; i++) { P[i].p.x += D.sx * D.kick * h2; P[i].p.z += D.sz * D.kick * h2; }
           _c.addVectors(P[2].p, P[3].p).sub(P[0].p).sub(P[1].p).normalize(); const u = clamp((_c.y - 0.3) * 2, 0, 1) * clamp((t - 0.1) * 5, 0, 1); if (t < 1.6 && u > 0) { const a = D.topple * u * clamp((1.05 - P[0].p.y) * 2.2, 0.15, 1) * h2; for (let i = 2; i < 5; i++) { P[i].p.x += D.tx * a; P[i].p.z += D.tz * a; } for (let i = 0; i < 2; i++) { P[i].p.x -= D.tx * a * 0.4; P[i].p.z -= D.tz * a * 0.4; } } }
+        // draped over something low: slide off it, away from its middle
+        if (t > 0.8 && t < 4.5 && P[0].p.y > D.fy + 0.42) { let bd = 9, bx = 0, bz = 0; for (const b of D.boxes) { const top = b.y + b.hy; if (top < D.fy + 0.3 || top > P[0].p.y + 0.6 || b.hx > 2 && b.hz > 2) continue; const dx = P[0].p.x - b.x, dz = P[0].p.z - b.z, l = Math.hypot(dx, dz); if (l < bd) { bd = l; const u = b.c * dx - b.s * dz, w = b.s * dx + b.c * dz, side = b.hx - Math.abs(u) < b.hz - Math.abs(w); const lx = side ? Math.sign(u) || 1 : 0, lz = side ? 0 : Math.sign(w) || 1; bx = b.c * lx + b.s * lz; bz = -b.s * lx + b.c * lz; } } if (bd < 9) { const f = 7 * h * h; for (const a of P) { a.p.x += bx * f; a.p.z += bz * f; } } }
         // torso radius depends on which side it lies
         _a.subVectors(P[1].p, P[0].p).add(_b.subVectors(P[3].p, P[2].p)); _b.addVectors(P[2].p, P[3].p).sub(P[0].p).sub(P[1].p); _f.crossVectors(_b, _a).normalize(); // forward
         const fy = _f.y, tr = lerp(0.075, fy < 0 ? D.front : D.back, Math.pow(Math.abs(fy), 0.6)); P[0].r = P[1].r = Math.max(0.105, tr - 0.075); P[2].r = P[3].r = tr;

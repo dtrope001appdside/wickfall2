@@ -20,6 +20,7 @@ export function createAim(ctx) {
     const w = ctx.weapons.state, scoped = w.scope > 0.5, turn = Math.hypot(lx, ly); if (T) { const z = 75 / ctx.camera.fov; lx *= z; ly *= z; } free -= dt; /* a flick is the same move of the thumb whatever the zoom */ seeT -= dt; oldT -= dt;
     const cone = T ? 0.42 : 0.075, let_go = T ? 0.13 : 0.1;
     if (seeT <= 0) { seeT = 0.08; A.near = oldT > 0 ? pick(T ? 0.9 : cone * 2, old, side) : pick(scoped ? cone * 0.5 : cone); if (T && wide && !A.near && !scoped) A.near = pick(0.95); if (A.target && !seen(A.target)) gone += 0.08; else gone = Math.max(0, gone - 0.04); A.hidden = !!A.target && gone > 0.1; }
+    if (firing && !was && T && ctx.loadAt?.()) free = Math.max(free, 0.9); // on a hanging load: the shot goes there, not to the man below
     if (firing && !was) { wide = true; if (oldT <= 0) seeT = 0; } was = firing; if (!firing || A.target?.alive) wide = false;
     if (firing && T && A.target && !A.target.alive) { wide = true; seeT = Math.min(seeT, 0.02); } // still holding: look further out for the next one
     if (!firing || A.target && (!A.target.alive || gone > 0.26)) { if (T && A.target?.pos && !A.target.alive) level = 0.6; A.target = null; }

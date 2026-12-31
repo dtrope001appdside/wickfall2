@@ -1,5 +1,7 @@
 // WebAudio mixer. Sounds are synthesised in fx-synth.js; nothing here needs a context until resume().
 import { synth, bed, impulse, variants, NAMES } from './fx-synth.js';
+import { NIGHT } from './map.js';
+const AIR = NIGHT ? 'rain' : 'crickets';
 const SR = 44100;
 // gain, distance at which it is at full level, reverb send, rolloff, voice cap, pitch spread, bus duck
 const DEF = { g: 0.6, ref: 3, send: 0.12, roll: 1.1, cap: 4, spread: 0.05 }, MIX = {
@@ -27,9 +29,9 @@ export async function createAudio(ctx) {
   // Synthesise in the background after load, a few milliseconds at a time; anything needed earlier is made on demand.
   const queue = []; for (let v = 0; v < 8; v++) for (const n of NAMES) if (v < variants(n)) queue.push([n, v]);
   queue.sort((a, b) => a[1] - b[1]); const beds = {}; const idle = globalThis.requestIdleCallback ? f => requestIdleCallback(f, { timeout: 400 }) : f => setTimeout(f, 30);
-  const work = () => { const t = performance.now(); while (queue.length && performance.now() - t < 7) { const [n, v] = queue.shift(); samples(n, v); if (ac) toBuffer(ac, n + v, [samples(n, v)]); } if (queue.length) idle(work); else for (const k of ['wind', 'crickets', 'generator', 'rotor', 'heli', 'fire']) if (!beds[k]) { beds[k] = bed(k, SR); idle(work); return; } if (ac && !queue.length) startBeds(); };
+  const work = () => { const t = performance.now(); while (queue.length && performance.now() - t < 7) { const [n, v] = queue.shift(); samples(n, v); if (ac) toBuffer(ac, n + v, [samples(n, v)]); } if (queue.length) idle(work); else for (const k of ['wind', AIR, 'generator', 'rotor', 'heli', 'fire']) if (!beds[k]) { beds[k] = bed(k, SR); idle(work); return; } if (ac && !queue.length) startBeds(); };
   idle(work);
-  let bedsOn = false; function startBeds() { if (bedsOn || !ac || !beds.generator) return; bedsOn = true; for (const [k, g] of [['wind', 0.34], ['crickets', 0.05], ['generator', 0.055]]) { const s = ac.createBufferSource(); s.buffer = toBuffer(ac, '_' + k, beds[k]); s.loop = true; const n = bus.G(0, bus.amb); n.gain.setTargetAtTime(g, ac.currentTime, 1.5); s.connect(n); s.start(0, Math.random() * 3); } }
+  let bedsOn = false; function startBeds() { if (bedsOn || !ac || !beds.generator) return; bedsOn = true; for (const [k, g] of [['wind', 0.34], [AIR, NIGHT ? 0.3 : 0.05], ['generator', 0.055]]) { const s = ac.createBufferSource(); s.buffer = toBuffer(ac, '_' + k, beds[k]); s.loop = true; const n = bus.G(0, bus.amb); n.gain.setTargetAtTime(g, ac.currentTime, 1.5); s.connect(n); s.start(0, Math.random() * 3); } }
   function resume() {
     if (dead) return; try { if (!ac) { const C = globalThis.AudioContext || globalThis.webkitAudioContext; if (!C) { dead = true; return; } ac = new C({ latencyHint: 'interactive' }); bus = graph(ac); bus.master.gain.value = vol; startBeds(); } if (ac.state !== 'running') ac.resume()?.catch?.(() => {}); } catch { dead = true; ac = null; }
   }

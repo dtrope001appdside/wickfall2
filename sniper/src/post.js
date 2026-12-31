@@ -1,5 +1,6 @@
 // HDR pipeline: MSAA half-float scene -> AO -> soft particles -> bloom and sun shafts -> tone map, grade, sRGB (once).
 import * as THREE from 'three';
+import { NIGHT } from './map.js';
 const VERT = `out vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }`;
 const HEAD = `precision highp float; precision highp int; precision highp sampler2D; in vec2 vUv; out vec4 o;
 uniform vec4 uProj; uniform vec4 uRay; // near far - - | tan half fov x,y and centre offset
@@ -38,7 +39,7 @@ vec3 aces(vec3 c){ const mat3 A=mat3(vec3(.59719,.07600,.02840),vec3(.35458,.908
 vec3 srgb(vec3 c){ return mix(pow(c,vec3(.41666))*1.055-.055,c*12.92,vec3(lessThanEqual(c,vec3(.0031308)))); }
 float hs(uvec3 q){ q*=uvec3(1597334673u,3812015801u,2798796415u); uint n=(q.x^q.y^q.z)*1597334673u; n^=n>>15; n*=2246822519u; return float(n>>8)/16777216.; }
 float lu(vec3 c){ return dot(c,vec3(.2126,.7152,.0722)); }
-void main(){ vec2 px=1./uRes, q=vUv-.5; float r2=dot(q,q); vec2 ca=q*smoothstep(.10,.50,r2)*(.0042+.006*uLow); vec3 c=texture(tColor,vUv).rgb; if(r2>.10){ c.r=texture(tColor,vUv+ca).r; c.b=texture(tColor,vUv-ca).b; }
+void main(){ vec2 px=1./uRes, q=vUv-.5; float r2=dot(q,q); vec2 ca=q*smoothstep(.10,.50,r2)*(${NIGHT ? '0.' : '.0042'}+.006*uLow); vec3 c=texture(tColor,vUv).rgb; if(r2>.10){ c.r=texture(tColor,vUv+ca).r; c.b=texture(tColor,vUv-ca).b; }
   vec3 n=texture(tColor,vUv+vec2(0.,px.y)).rgb,s=texture(tColor,vUv-vec2(0.,px.y)).rgb,e=texture(tColor,vUv+vec2(px.x,0.)).rgb,w=texture(tColor,vUv-vec2(px.x,0.)).rgb; // sharpening on compressed luminance, limited by local contrast
   float l=lu(c), a=l/(1.+l), b1=lu(n),b2=lu(s),b3=lu(e),b4=lu(w); b1/=1.+b1;b2/=1.+b2;b3/=1.+b3;b4/=1.+b4; float mn=min(a,min(min(b1,b2),min(b3,b4))),mx=max(a,max(max(b1,b2),max(b3,b4))); float amt=uSharp*sqrt(clamp(min(mn,1.-mx)/max(mx,1e-3),0.,1.)); float t=clamp(a+(a-(b1+b2+b3+b4)*.25)*amt,mn*.92,min(mx*1.06,.995)); c*=clamp((t/(1.-t)+1e-5)/(l+1e-5),.5,2.);
   c=mix(c,texture(tBloom,vUv).rgb,uBloom); if(uShaft>0.) c+=texture(tShaft,vUv).rgb*uShaft;

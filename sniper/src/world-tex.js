@@ -149,6 +149,7 @@ export function decalAtlas() {
   const wear = (w, h, n = 260, big = 5) => { g.globalCompositeOperation = 'destination-out'; for (let i = 0; i < n; i++) { g.globalAlpha = 0.25 + R() * 0.7; g.beginPath(); const r = R() * R() * big; g.ellipse(R() * w, R() * h, r * (1 + R() * 2), r, R() * 3, 0, 7); g.fill(); } g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; };
   const text = (s, col, px, w, h, font = 'Impact, "Arial Narrow Bold", sans-serif') => { g.fillStyle = col; g.font = `${px}px ${font}`; g.textAlign = 'center'; g.textBaseline = 'middle'; const m = g.measureText(s).width, k = Math.min(1, w * 0.94 / m); g.save(); g.translate(w / 2, h / 2 + px * 0.04); g.scale(k, 1); g.fillText(s, 0, 0); g.restore();
     g.globalCompositeOperation = 'destination-out'; const n = Math.round(m * k / (px * 0.42)); for (let i = 0; i <= n; i++) g.fillRect(w / 2 - m * k / 2 + i * (m * k / Math.max(1, n)) + px * 0.2, h * 0.1, px * 0.035, h * 0.8); g.globalCompositeOperation = 'source-over'; };
+  tile('customs', 512, 128, (w, h) => { text('CUSTOMS', '#e8e2d2', 116, w, h); wear(w, h, 420); });
   tile('ops', 512, 128, (w, h) => { text('OPERATIONS', '#e8e2d2', 116, w, h); wear(w, h, 420); });
   tile('b1', 256, 256, (w, h) => { text('B1', '#e8e2d2', 230, w, h); wear(w, h, 380, 7); });
   tile('n07', 256, 128, (w, h) => { text('07', '#e9e4d8', 124, w, h); wear(w, h); });

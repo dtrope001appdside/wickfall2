@@ -160,6 +160,6 @@ export class Builder {
     }
   }
   geometry(name) {
-    const b = this.bufs[name], g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(b.p.slice(0, b.n * 3), 3)); g.setAttribute('normal', new THREE.BufferAttribute(b.no.slice(0, b.n * 3), 3)); g.setAttribute('uv', new THREE.BufferAttribute(b.uv.slice(0, b.n * 2), 2)); g.setAttribute('color', new THREE.BufferAttribute(b.c.slice(0, b.n * 4), 4, true)); if (b.ext) g.setAttribute('ext', new THREE.BufferAttribute(new Float32Array(b.ext), 4)); g.setIndex(new THREE.BufferAttribute(b.i.slice(0, b.k), 1)); g.computeBoundingSphere(); return g;
+    const b = this.bufs[name], g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(b.p.slice(0, b.n * 3), 3)); g.setAttribute('normal', new THREE.BufferAttribute(b.no.slice(0, b.n * 3), 3)); g.setAttribute('uv', new THREE.BufferAttribute(b.uv.slice(0, b.n * 2), 2)); g.setAttribute('color', new THREE.BufferAttribute(b.c.slice(0, b.n * 4), 4, true)); if (b.ext) g.setAttribute('ext', new THREE.BufferAttribute(new Float32Array(b.ext), 4)); if (b.lit) g.setAttribute('lit', new THREE.BufferAttribute(b.lit, 4, true)); g.setIndex(new THREE.BufferAttribute(b.i.slice(0, b.k), 1)); g.computeBoundingSphere(); return g;
   }
 }

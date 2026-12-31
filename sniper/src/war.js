@@ -1,10 +1,11 @@
 // The battle around the player: mortar barrages, jets, burning wreckage, and the front line on the horizon.
 import * as THREE from 'three';
+import { MAP } from './map.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), R = (a, b) => a + Math.random() * (b - a), PI = Math.PI, DOWN = V(0, -1, 0), UP = V(0, 1, 0);
 export async function createWar(ctx) {
   const { scene, physics } = ctx, _a = V(), _b = V(), small = !!ctx.touch, play = (n, position, volume = 1, pitch = 1) => ctx.audio.play(n, { position, volume, pitch });
   // ---- fires. Standing ones burn all game, others burn out
-  const fires = [], columns = [[-74, -58, 4], [66, -70, 7], [-20, -96, 5.5], [84, 18, 5]].slice(0, small ? 3 : 4).map(([x, z, k]) => ({ p: V(x, 0, z), k, t: R(0, 1) }));
+  const fires = [], columns = MAP.columns.slice(0, small ? 3 : 4).map(([x, z, k]) => ({ p: V(x, 0, z), k, t: R(0, 1) }));
   const burn = (p, k = 1, life = 1e9) => { fires.push({ p: V(p.x, p.y || 0, p.z), k, life, t: 0, s: null }); if (fires.length > 9) { const i = fires.findIndex(f => f.life < 1e8); if (i >= 0) { fires[i].s?.stop(); fires.splice(i, 1); } } };
   function fire(dt) {
     for (const f of columns) if ((f.t -= dt) <= 0) { f.t = 0.22; ctx.fx.plume?.(f.p, f.k); if (Math.random() < 0.5) ctx.fx.sky?.(_a.set(f.p.x + R(-3, 3), 5 + R(0, 3), f.p.z), R(9, 16), 1.5, 0.55, 0.14, 0.6); }
@@ -31,7 +32,7 @@ export async function createWar(ctx) {
     if (burst > 0) { burst -= dt; if ((bt -= dt) <= 0) { bt = 0.11; ad.x += R(-0.03, 0.03); ad.z += R(-0.03, 0.03); ctx.fx.tracer(af, _b.copy(af).addScaledVector(ad, 210), 0xff7a30); if (burst < 0.05) ctx.fx.sky?.(_b, 9, 2, 1.1, 0.5, 0.12); } }
   }
   const api = { quiet() { for (const f of fires) { f.s?.stop(); f.s = null; } }, burn, barrage, flyover, late, shells,
-    start() { api.clear(); for (const [x, z, k] of [[-30.4, -5.2, 0.9], [19.8, -12.6, 0.8], [-22.4, 24.8, 0.7]]) burn(V(x, 0, z), k); },
+    start() { api.clear(); for (const [x, z, k] of MAP.fires) burn(V(x, 0, z), k); },
     update(dt) { fire(dt); mortars(dt); air(dt); horizon(dt); for (let i = queue.length; i-- > 0;) if ((queue[i][0] -= dt) <= 0) { const [[, f]] = queue.splice(i, 1); f(); } },
     clear() { for (const f of fires) f.s?.stop(); fires.length = queue.length = 0; for (const s of shells) { s.live = s.streak = false; s.o.visible = false; } for (const j of jets) { j.live = false; j.o.visible = false; } } };
   return api;

@@ -1,14 +1,15 @@
 // Wave director, objectives, field upgrades, enemy grenades, score, and state: 'menu' | 'play' | 'pause' | 'over'
 import * as THREE from 'three';
+import { MAP } from './map.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const KINDS = {
   normal: { title: w => 'Wave ' + w, count: 1, say: 'contact' }, assault: { title: w => 'Wave ' + w + ': Assault', text: 'they are rushing you', count: 1.15, mix: [0.03, 0.72], say: 'assault' },
   armour: { title: w => 'Wave ' + w + ': Armoured push', text: 'heavies leading', count: 0.7, mix: [0.42, 0.55], say: 'armour' }, hold: { title: w => 'Wave ' + w + ': Hold the point', text: 'stay in the marked area for a bonus', count: 1, say: 'hold' },
-  air: { title: w => 'Wave ' + w + ': Drone swarm', text: 'shoot them out of the sky', count: 0.55, say: 'drones' }, gunship: { title: w => 'Wave ' + w + ': Gunship', text: 'rocket launcher on the upper floor', count: 0.6, say: 'gunship' }
+  air: { title: w => 'Wave ' + w + ': Drone swarm', text: 'shoot them out of the sky', count: 0.55, say: 'drones' }, gunship: { title: w => 'Wave ' + w + ': Gunship', text: MAP.launcher, count: 0.6, say: 'gunship' }
 };
 // every fifth wave is a gunship; the four between it come in a new order each run
 let plan = []; const kindOf = w => { if (w % 5 === 0) return 'gunship'; if (w < 3) return w === 1 ? 'normal' : 'assault'; const i = Math.floor(w / 5); if (!plan[i]) { const l = i ? ['hold', 'air', 'armour', 'assault'] : ['hold', 'air']; for (let k = l.length; k-- > 1;) { const j = Math.random() * (k + 1) | 0; [l[k], l[j]] = [l[j], l[k]]; } plan[i] = l; } return plan[i][i ? w % 5 - 1 : w - 3]; };
-const POINTS = [[-3, -5.6, 3.6], [0, 12], [0, -5], [-25, 9], [24, 9], [-4, -20]], HOLD = 20, HOLD_R = 5.5;
+const POINTS = MAP.points, HOLD = 20, HOLD_R = 5.5;
 const CAMP = 6, FUSE = 3.6, BLAST = 6.5;
 export function createGame(ctx) {
   const g = { state: 'menu', wave: 0, score: 0, kills: 0, headshots: 0, shots: 0, hits: 0, difficulty: 1, toSpawn: 0, tail: 0, breakT: 0, left: 0, kind: 'normal', hold: null, drop: null, threats: [], camp: 0, shooters: 3, streak: 0, launcher: null };
@@ -29,8 +30,8 @@ export function createGame(ctx) {
     plan = []; Object.assign(g, { state: 'play', holds: 0, wave: 0, score: 0, kills: 0, headshots: 0, shots: 0, hits: 0, toSpawn: 0, breakT: 2.2, fresh: 20, streak: 0, best: 0, shooters: 3, kind: 'normal', hold: null, drop: null, camp: 0 }); crateCd = ctx.world.ammoCrates.map(() => 0);
     g.threats.length = 0; watch.clear(); anchor.copy(ctx.player.position); nadeCd = 4; for (const n of nades) { n.live = false; hide(n.m); } hide(ring); hide(kit);
     g.launcher.on = tube.visible = true; droneQ = ['gun']; droneT = 0.4; mortarT = 45; tossT = 12; jetT = 34; heliDue = 0; streakT = 0; ctx.squad.reinforce(); ctx.war.flyover(3); ctx.audio.say?.('start', 0.6); sites.clear(); told.clear();
-    for (const [x, z] of [[-3.5, 25], [4.5, 23], [-9, 11], [9, 16]]) { const q = ctx.nav.randomFree(x, z, 3); if (q) { const e = ctx.enemies.spawn(x === 9 ? 'rusher' : 'rifleman', q, { hp: z > 20 ? 0.5 : 0.7, accuracy: 0.1 }); if (e) e.lastSeen = ctx.time; } }
-    ctx.war.late(1.3, () => { const q = V(14, 0.4, 17); ctx.boom(q, { radius: 6, hurt: 0, dmg: 60, reach: 60 }); ctx.war.burn(V(14, 0, 17), 1, 40); }); ctx.events.emit('banner', { title: 'Hold the compound', text: 'Your squad is with you. Here they come' });
+    for (const [x, z] of MAP.first) { const q = ctx.nav.randomFree(x, z, 3); if (q) { const e = ctx.enemies.spawn(x === MAP.first[3][0] ? 'rusher' : 'rifleman', q, { hp: z > 20 ? 0.5 : 0.7, accuracy: 0.1 }); if (e) e.lastSeen = ctx.time; } }
+    ctx.war.late(1.3, () => { const q = V(MAP.boom[0], 0.4, MAP.boom[1]); ctx.boom(q, { radius: 6, hurt: 0, dmg: 60, reach: 60 }); ctx.war.burn(V(MAP.boom[0], 0, MAP.boom[1]), 1, 40); }); ctx.events.emit('banner', { title: MAP.start[0], text: MAP.start[1] });
   };
   const award = n => { g.score += n; ctx.events.emit('points', n); };
   const type = () => { const r = Math.random(), m = KINDS[g.kind].mix; if (m) return r < m[0] ? 'heavy' : r < m[1] ? 'rusher' : 'rifleman'; return g.wave >= 3 && r < 0.08 + g.wave * 0.015 ? 'heavy' : g.wave >= 2 && r < 0.38 ? 'rusher' : 'rifleman'; };
@@ -40,7 +41,7 @@ export function createGame(ctx) {
     return ctx.nav.randomFree(s.x, s.z, 2.5) || s;
   }
   // snipers take the tower and the stacked containers, one place each
-  const PERCH = [[-16.8, 6.3, 3.4], [-33.2, 5.3, 17.2], [-20.6, 5.3, 17.1], [-15.2, 5.3, -20.4], [-37.6, 5.3, -9.4]], sites = new Map(), told = new Set();
+  const PERCH = MAP.perch, sites = new Map(), told = new Set();
   const tell = (k, title, text) => { if (told.has(k)) return; told.add(k); ctx.war.late(k === 'sniper' ? 0.1 : 3.4, () => ctx.events.emit('banner', { title, text, small: true })); };
   function sniper() { const p = ctx.player.position; let best = null, bw = 1e9; for (const c of PERCH) { const e = sites.get(c); if (e?.alive) continue; const d = Math.hypot(c[0] - p.x, c[2] - p.z); if (d < 15) continue; const w = d + (ctx.physics.lineOfSight(ctx.player.eye, _a.set(c[0], c[1] + 1.4, c[2])) ? 0 : 40) + Math.random() * 14; if (w < bw) { bw = w; best = c; } } if (!best) return false; const e = ctx.enemies.spawn('rifleman', V(...best), { role: 'sniper' }); sites.set(best, e); return true; }
   let snipers = 0, shields = 0, pack = null, packN = 0;

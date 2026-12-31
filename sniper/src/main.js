@@ -9,6 +9,7 @@ import { createUpgrades } from './upgrades.js';
 import { createTouch } from './touch.js';
 import { createAim } from './aim.js';
 import { createContact } from './shadows.js';
+import { NIGHT, MAP } from './map.js';
 import { updateDetail, lightenWorld, lightenWeapons, lightenEnemies } from './phone.js';
 const $ = i => document.getElementById(i), Q = new URLSearchParams(location.search), TEST = Q.has('test');
 const store = { get(k, d) { try { return localStorage.getItem('duskline.' + k) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('duskline.' + k, v); } catch {} } };
@@ -27,6 +28,9 @@ const ctx = window.G = {
   input: { keys: new Set(), fire: false, firePressed: false, ads: false, reloadPressed: false, switchTo: null, grenadePressed: false, meleePressed: false, lookX: 0, lookY: 0 },
   quality: { ...LEVELS[Q.get('q') || $('quality').value], ...(TOUCH && { phone: true, shadowSize: 2048, ratio: $('quality').value === 'high' ? 1.6 : 1.3 }) }, touch: TOUCH, W: innerWidth, H: innerHeight, time: 0, baseFov: TOUCH ? 60 : 72, sensitivity: +$('sens').value, god: false
 };
+const BEST = NIGHT ? 'best.night' : 'best'; // each place keeps its own best score
+if (MAP.lead) $('lead').textContent = MAP.lead;
+for (const b of document.querySelectorAll('#maps button')) { const on = b.dataset.map === MAP.id; b.setAttribute('aria-pressed', on); b.onclick = () => { if (on) return; store.set('map', b.dataset.map); const u = new URL(location.href); u.searchParams.delete('map'); if (u.href === location.href) location.reload(); else location.replace(u); }; }
 const progress = t => { $('play').textContent = t; };
 async function load() {
   const r = ctx.renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: !ctx.quality.post, powerPreference: 'high-performance' });
@@ -36,8 +40,9 @@ async function load() {
   const only = Q.get('mods')?.split(','), stub = await import('./stubs.js');
   const mod = async n => { progress('Loading ' + n); if (TEST) console.log('T', n, performance.now() | 0); await new Promise(f => setTimeout(f, 20)); const N = 'create' + n[0].toUpperCase() + n.slice(1); return (only && !only.includes(n) ? stub : await import(`./${n}.js`))[N](ctx); };
   ctx.audio = await mod('audio'); ctx.world = await mod('world'); if (TOUCH) lightenWorld(ctx); ctx.nav = createNav(ctx.physics, 46, () => ctx.player?.position);
+  if (NIGHT) ctx.world.tuneCover(ctx);
   ctx.game = createGame(ctx); ctx.player = createPlayer(ctx);
-  ctx.fx = await mod('fx'); ctx.weapons = await mod('weapons'); if (TOUCH) lightenWeapons(ctx); ctx.enemies = await mod('enemies'); if (TOUCH) lightenEnemies(ctx); ctx.drones = await mod('drones'); ctx.war = await mod('war'); ctx.squad = createSquad(ctx); ctx.post = await mod('post');
+  ctx.fx = await mod('fx'); ctx.weapons = await mod('weapons'); if (TOUCH) lightenWeapons(ctx); ctx.enemies = await mod('enemies'); if (TOUCH) lightenEnemies(ctx); ctx.drones = await mod('drones'); ctx.war = await mod('war'); if (NIGHT) ctx.addLoads(ctx.world.model); ctx.squad = createSquad(ctx); ctx.post = await mod('post');
   ctx.upgrades = createUpgrades(ctx, store); ctx.hud = createHud(ctx); ctx.contact = createContact(ctx); if (TOUCH) ctx.touchUi = touch = createTouch(ctx, { pause }); else ctx.aim = createAim(ctx); ctx.player.reset(ctx.world.playerSpawn, ctx.world.playerYaw || 0);
   resize(); addEventListener('resize', resize);
 }
@@ -89,13 +94,13 @@ function frame(t) {
 let dead = 0, everLocked = false, free = false;
 const canvas = $('view');
 function showMenu(mode) {
-  $('menu').hidden = false; $('menu').dataset.mode = mode; $('hud').hidden = true; $('record').hidden = true; $('title').textContent = mode === 'over' ? 'Compound lost' : mode === 'pause' ? 'Paused' : 'Sniper'; ctx.upgrades.draw(); tab('Rank'); $('restart').hidden = mode !== 'pause';
-  $('play').textContent = mode === 'pause' ? 'Resume' : mode === 'over' ? 'Play again' : 'Play';
+  $('menu').hidden = false; $('menu').dataset.mode = mode; $('hud').hidden = true; $('record').hidden = true; $('title').textContent = mode === 'over' ? MAP.lost : mode === 'pause' ? 'Paused' : 'Sniper'; ctx.upgrades.draw(); tab('Rank'); $('restart').hidden = mode !== 'pause';
+  $('maps').hidden = mode === 'pause'; $('play').textContent = mode === 'pause' ? 'Resume' : mode === 'over' ? 'Play again' : 'Play';
   const g = ctx.game; $('stats').hidden = mode !== 'over';
   if (mode === 'over') { $('record').hidden = !record; $('lead').textContent = record && record.old ? 'You beat your previous best of ' + record.old.toLocaleString('en') + '.' : 'You held until wave ' + Math.max(1, g.wave) + '.'; const acc = g.shots ? Math.round(Math.min(1, g.hits / g.shots) * 100) + '%' : '0%';
-    $('stats').replaceChildren(...[['Wave reached', Math.max(1, g.wave)], ['Score', g.score.toLocaleString('en')], ['Best score', (+store.get('best', 0) || 0).toLocaleString('en')], ['Kills', g.kills], ['Headshots', g.headshots], ['Accuracy', acc]].map(([a, b], i) => { const d = document.createElement('div'); if (i < 2) d.className = 'big'; const t = document.createElement('dt'), v = document.createElement('dd'); t.textContent = a; v.textContent = b; d.append(t, v); return d; })); }
+    $('stats').replaceChildren(...[['Wave reached', Math.max(1, g.wave)], ['Score', g.score.toLocaleString('en')], ['Best score', (+store.get(BEST, 0) || 0).toLocaleString('en')], ['Kills', g.kills], ['Headshots', g.headshots], ['Accuracy', acc]].map(([a, b], i) => { const d = document.createElement('div'); if (i < 2) d.className = 'big'; const t = document.createElement('dt'), v = document.createElement('dd'); t.textContent = a; v.textContent = b; d.append(t, v); return d; })); }
   if (mode === 'pause') $('lead').textContent = 'Wave ' + Math.max(1, g.wave) + ', score ' + g.score.toLocaleString('en') + '.';
-  const b = +store.get('best', 0) || 0; $('best').textContent = b && mode !== 'over' ? 'Best score on this device: ' + b.toLocaleString('en') : '';
+  const b = +store.get(BEST, 0) || 0; $('best').textContent = b && mode !== 'over' ? 'Best score on this device: ' + b.toLocaleString('en') : '';
 }
 let record = null, turnT = 0;
 function tab(n) { for (const k of ['Rank', 'Set', 'Keys']) { $('tab' + k).setAttribute('aria-expanded', k === n); $('pane' + k).hidden = k !== n; } }
@@ -103,7 +108,7 @@ for (const k of ['Rank', 'Set', 'Keys']) $('tab' + k).onclick = () => tab($('pan
 const readout = () => { for (const [id, t] of [['sens', v => v.toFixed(2)], ['vol', v => Math.round(v * 100) + '%']]) { const e = $(id); $(id + 'Out').textContent = t(+e.value); e.style.setProperty('--p', (e.value - e.min) / (e.max - e.min) * 100 + '%'); } };
 for (const id of ['sens', 'vol']) $(id).addEventListener('input', readout); readout();
 // everything earned so far is written down, whenever a run ends or is left
-function bank() { const old = +store.get('best', 0) || 0; if (ctx.game && ctx.game.score > old) { record ||= { old }; store.set('best', ctx.game.score); } ctx.upgrades?.bank(); }
+function bank() { const old = +store.get(BEST, 0) || 0; if (ctx.game && ctx.game.score > old) { record ||= { old }; store.set(BEST, ctx.game.score); } ctx.upgrades?.bank(); }
 addEventListener('pagehide', bank);
 function over() { ctx.game.state = 'over'; ctx.drones.quiet(); ctx.war.quiet(); slowT = 0; ctx.audio.play('gameOver'); bank(); const e = ctx.upgrades.end(); clearInput(); if (document.pointerLockElement) document.exitPointerLock(); showMenu('over'); const k = ctx.player.killer; const m = ctx.upgrades.near(); $('lead').textContent = `${k ? k[0].toUpperCase() + k.slice(1) + ' got you in' : 'You held until'} wave ${Math.max(1, ctx.game.wave)}. ` + (e.up ? `Promoted to ${e.up[0]}: ${e.up[2]}.` : `${e.gained} rank points earned.`) + (m ? ' ' + m : ''); tab('Rank'); }
 function clearInput() { const I = ctx.input; touch?.release(); I.keys.clear(); I.fire = I.ads = I.grenadeHeld = false; I.grenadeCancel = true; }

@@ -1,9 +1,16 @@
 // Dusk atmosphere shared by the dome, the fog and the environment map, plus the world materials.
 import * as THREE from 'three';
-export const SUN = new THREE.Vector3(-0.56, 0.205, -0.80).normalize();
+import { NIGHT, MAP, POWER } from './map.js';
+import { LAMPS } from './world-night.js';
+export const SUN = (NIGHT ? new THREE.Vector3(-0.42, 0.46, -0.78) : new THREE.Vector3(-0.56, 0.205, -0.80)).normalize(); // at night: the moon
+export const WTIME = { value: 0 };
+export const STORM = { value: 0 }; // lightning, 0 to 1
 const f = v => v.toFixed(5), sunH = new THREE.Vector2(SUN.x, SUN.z).normalize();
 
-const HORIZON = /* glsl */`
+export const HORIZON = NIGHT ? /* glsl */`
+vec3 duskHorizon(vec2 d){ vec2 n=normalize(d+vec2(1e-5)); float c=.5+.5*dot(n,vec2(.38,-.925)); // the city lies across the water
+  return mix(vec3(.020,.034,.066),vec3(.100,.078,.082),smoothstep(.35,1.,c))+vec3(.060,.034,.014)*pow(c,9.); }
+` : /* glsl */`
 vec3 duskHorizon(vec2 d){ float s=.5+.5*dot(normalize(d+vec2(1e-5)),vec2(${f(sunH.x)},${f(sunH.y)}));
   vec3 c=mix(vec3(.185,.20,.305),vec3(.42,.30,.31),smoothstep(.15,.75,s)); c=mix(c,vec3(.95,.44,.19),smoothstep(.62,1.,s)); return c+vec3(.70,.24,.05)*pow(s,40.); }
 `;
@@ -26,11 +33,26 @@ export function patchFog() { // fog takes the horizon colour in the view directi
   C.fog_fragment = `#if defined(USE_FOG) && !defined(DUSK_FOG_DONE)\n gl_FragColor.rgb=duskFog(gl_FragColor.rgb);\n#endif`;
 }
 
+const NIGHT_SKY = `uniform sampler2D N; uniform float time,env,storm; varying vec3 vD; ${HORIZON}
+    const vec3 S=vec3(${f(SUN.x)},${f(SUN.y)},${f(SUN.z)});
+    float cl(vec2 p){ return texture2D(N,p*vec2(.07,.10)).r*.58+texture2D(N,p*vec2(.19,.27)+.3).b*.30+texture2D(N,p*.8).a*.12; }
+    void main(){ vec3 d=normalize(vD); float h=d.y, s=max(0.,dot(d,S)); vec3 hor=duskHorizon(d.xz), c=mix(hor,vec3(.010,.018,.042),smoothstep(0.,.5,h));
+      c+=vec3(.16,.21,.30)*pow(s,26.)*.9;
+      if(h>.004){ vec2 p=d.xz/(h+.13)+time*vec2(.004,.002); float a=smoothstep(.30,.72,cl(p)), b=smoothstep(.30,.72,cl(p-S.xz*.10)); float k=smoothstep(0.,.14,h); // broken cloud, lit from below by the city and at its edges by the moon
+        vec3 low=mix(vec3(.020,.026,.044),hor*.95,(1.-smoothstep(.05,.55,h))), edge=vec3(.30,.38,.52)*pow(s,5.)*clamp(.5+(a-b)*2.2,0.,1.); low*=.62+.75*a; low+=vec3(.050,.030,.016)*(1.-smoothstep(.1,.8,h))*a; c=mix(c,low+edge*.55*(1.-a*.7),k*.96);
+        if(env<.5){ c+=(vec3(.55,.66,.85)*pow(s,900.)+vec3(.10,.13,.18)*pow(s,90.))*(1.-a*.75); }
+        c+=vec3(.55,.62,.95)*storm*(.25+a)*exp(-abs(fract(time*.013)*2.-1.-d.x)*1.6)*k; }
+      if(h<0.) c=mix(hor*.8,vec3(.010,.013,.020),smoothstep(0.,-.2,h));
+      gl_FragColor=vec4(c,1.);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }`;
+
 export function createSky(noise, low = false) {
-  const uniforms = { N: { value: noise }, time: { value: 0 }, env: { value: 0 } };
+  const uniforms = { N: { value: noise }, time: { value: 0 }, env: { value: 0 }, storm: STORM };
   const m = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms,
     vertexShader: `varying vec3 vD; void main(){ vD=position; vec4 p=projectionMatrix*vec4(mat3(viewMatrix)*position,1.); gl_Position=p.xyww; }`,
-    fragmentShader: `uniform sampler2D N; uniform float time,env; varying vec3 vD; ${HORIZON}
+    fragmentShader: NIGHT ? NIGHT_SKY : `uniform sampler2D N; uniform float time,env; varying vec3 vD; ${HORIZON}
     const vec3 S=vec3(${f(SUN.x)},${f(SUN.y)},${f(SUN.z)});
     float cloud(vec2 p,float cov){ float w=textureLod(N,p*.21+.3,0.).g-.5; float a=textureLod(N,p*vec2(.12,.2)+w*.12,0.).r*.62+textureLod(N,p*vec2(.41,.67)+w*.2,0.).b*.26+textureLod(N,p*vec2(1.3,1.9)+w*.3,0.).a*.14; return smoothstep(cov,cov+.30,a); }
     float ridge(float a,float k,float o){ return textureLod(N,vec2(a*k+o,o*1.7+.13),0.).r*.68+textureLod(N,vec2(a*k*4.+o,o+.5),0.).g*.24+textureLod(N,vec2(a*k*19.,o),0.).a*.05; }
@@ -61,7 +83,7 @@ export function createSky(noise, low = false) {
 }
 
 // Light bounced around the two lit rooms (analytic, no extra lights): soft, reaches every face, scaled by the baked occlusion.
-const ROOM_FN = `
+const ROOM_FN = NIGHT ? 'vec3 roomLight(vec3 p,vec3 n){ return vec3(0.); }' : `
   vec3 bounceFrom(vec3 L,vec3 p,vec3 n){ vec3 d=L-p; float q=dot(d,d); float c=.64+.36*dot(n,d)/sqrt(q+.01); return vec3(c*c/(q+1.6)); }
   vec3 roomLight(vec3 p,vec3 n){ vec3 q=p+n*.14; vec3 c=vec3(0.);
     vec3 a=abs(q-vec3(0.,1.65,-8.)); if(a.x<8.8&&a.y<1.72&&a.z<5.8){
@@ -79,8 +101,8 @@ export function worldMaterial(tex, noise, o = {}) {
   m.normalScale.setScalar(o.normal ?? 1); if (o.wear) m.defines.WEAR = 1; if (o.sheet) m.defines.SHEET = 1; if (o.blend) m.defines.BLEND = 1;
   m.onBeforeCompile = sh => {
     sh.uniforms.wN = { value: noise };
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${VP}\n#ifdef WEAR\n attribute vec4 ext; varying vec4 vEx;\n#endif`).replace('#include <fog_vertex>', `#include <fog_vertex>\n#ifdef WEAR\n vEx=ext;\n#endif\n vWP=(modelMatrix*vec4(transformed,1.)).xyz; vWN=mat3(modelMatrix)*normal;`);
-    sh.fragmentShader = COMMON_FRAG(sh.fragmentShader.replace('#include <common>', `#include <common>\n${VP} uniform sampler2D wN;\n#ifdef WEAR\n varying vec4 vEx;\n#endif\n${ROOM_FN}`)
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${VP}\n${NIGHT ? 'attribute vec4 lit; varying vec3 vLit;' : ''}\n#ifdef WEAR\n attribute vec4 ext; varying vec4 vEx;\n#endif`).replace('#include <fog_vertex>', `#include <fog_vertex>\n#ifdef WEAR\n vEx=ext;\n#endif\n vWP=(modelMatrix*vec4(transformed,1.)).xyz; vWN=mat3(modelMatrix)*normal;${NIGHT ? 'vLit=lit.rgb*lit.rgb*12.;' : ''}`);
+    sh.fragmentShader = COMMON_FRAG(sh.fragmentShader.replace('#include <common>', `#include <common>\n${VP} uniform sampler2D wN;${NIGHT ? 'varying vec3 vLit; uniform float uPow;' : ''}\n#ifdef WEAR\n varying vec4 vEx;\n#endif\n${ROOM_FN}`)
       .replace('#include <map_fragment>', `
         
         #ifdef BLEND
@@ -136,19 +158,25 @@ export function worldMaterial(tex, noise, o = {}) {
         diffuseColor.rgb*=alb; float wAO=vColor.a*mix(.75,1.,smoothstep(.0,.5,nrh.a));`)
       .replace('#include <color_fragment>', '')
       .replace('#include <roughnessmap_fragment>', `float roughnessFactor=clamp(roughness*nrh.b*(.88+.24*na.a)-up*smoothstep(.52,.7,na.g)*.28,.07,1.); roughnessFactor=mix(roughnessFactor,.95,max(dg*.6,wRust*.9));`)
-      .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>\n irradiance+=roomLight(vWP,(vec4(geometryNormal,0.)*viewMatrix).xyz);`)
+      .replace('#include <lights_fragment_maps>', NIGHT ? `#include <lights_fragment_maps>\n irradiance+=${o.moves ? 'vec3(.55,.62,.75)' : 'vLit*uPow'};` : `#include <lights_fragment_maps>\n irradiance+=roomLight(vWP,(vec4(geometryNormal,0.)*viewMatrix).xyz);`)
       .replace('#include <metalnessmap_fragment>', `float metalnessFactor=metalness*tx.a*(1.-dg);`));
   };
-  m.customProgramCacheKey = () => 'world' + (o.streak ?? 0.5) + '/' + (o.dirt ?? 0.55) + (o.wear ? 'w' : '') + (o.sheet ? 's' : '') + (o.blend ? 'b' : ''); return m;
+  m.customProgramCacheKey = () => 'world' + (o.streak ?? 0.5) + '/' + (o.dirt ?? 0.55) + (o.wear ? 'w' : '') + (o.sheet ? 's' : '') + (o.blend ? 'b' : '') + (NIGHT ? o.moves ? 'nm' : 'n' : ''); return m;
 }
 
+// Wet ground at night: long glints of the lamps towards the viewer, and rings where drops land in the puddles
+const WET = [...LAMPS.filter(l => l.mast || l.halo > 1.6).slice(0, 12), ...(NIGHT ? MAP.fires.map(([x, z, k]) => ({ x, y: 1.0 * k, z, c: [1, 0.42, 0.12], k: 130 * k, fire: 1 })) : [])], WET_FN = NIGHT ? `
+  uniform float wT, uPow; const int WN=${WET.length}; uniform vec4 wL[WN]; uniform vec3 wC[WN];
+  vec3 glints(vec3 P,vec3 N,vec3 V,float r){ vec3 s=vec3(0.); float a=r*r, a2=a*a; for(int i=0;i<WN;i++){ vec3 d=wL[i].xyz-P; float q=dot(d,d); if(q>3000.) continue; vec3 L=d*inversesqrt(q), H=normalize(L+V); float nh=max(0.,dot(N,H)), k=nh*nh*(a2-1.)+1.; float f=.03+.97*pow(1.-max(0.,dot(V,H)),5.); s+=wC[i]*min(a2/(k*k),60.)*f*max(0.,dot(N,L))/(q+30.)*(wL[i].w>.5?uPow:1.); } return s; }
+  vec2 rings(vec2 p){ vec2 o=vec2(0.); for(int j=0;j<2;j++){ vec2 g=p*(j==0?2.3:3.7)+float(j)*17.3, c=floor(g); float h=fract(sin(dot(c,vec2(127.1,311.7)))*43758.5), t=fract(wT*(.9+h*.5)+h*9.); vec2 e=g-c-.5-(vec2(h,fract(h*7.3))-.5)*.5; float l=length(e); o+=e/max(l,.01)*sin((l-t*.5)*52.)*exp(-abs(l-t*.5)*20.)*(1.-t); } return o; }` : '';
 export function groundMaterial(T, mask, light, refl, half) {
   const m = new THREE.MeshStandardMaterial({ map: T.asphalt.map, normalMap: T.asphalt.nrh, roughness: 1, metalness: 0 });
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, { tG: { value: T.gravel.map }, nG: { value: T.gravel.nrh }, tC: { value: T.concrete.map }, nC: { value: T.concrete.nrh }, wN: { value: T.noise }, gMask: { value: mask }, gLight: { value: light }, rMap: refl.map, rMat: refl.matrix, rOn: refl.on });
+    if (NIGHT) Object.assign(sh.uniforms, { uPow: POWER, wT: WTIME, wL: { value: WET.map(l => new THREE.Vector4(l.x, l.y, l.z, l.fire ? 0 : 1)) }, wC: { value: WET.map(l => new THREE.Vector3(...l.c).multiplyScalar(Math.min(l.k, 760) * 0.5)) } });
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vWP; varying vec4 vR; uniform mat4 rMat;`).replace('#include <fog_vertex>', `#include <fog_vertex>\n vWP=(modelMatrix*vec4(transformed,1.)).xyz; vR=rMat*vec4(vWP,1.);`);
     sh.fragmentShader = COMMON_FRAG(sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vWP; varying vec4 vR; uniform sampler2D tG,nG,tC,nC,wN,gMask,gLight,rMap; uniform float rOn;
-        ${ROOM_FN}
+        ${ROOM_FN} ${WET_FN}
         vec4 two(sampler2D t,vec2 a,vec2 b,float k){ return mix(texture2D(t,a),texture2D(t,b),k); }`)
       .replace('#include <map_fragment>', `
         vec2 w=vWP.xz; vec4 mk=texture2D(gMask,w/${f(half * 2)}+.5); vec4 na=texture2D(wN,w*.041), nb=texture2D(wN,w*.23);
@@ -176,24 +204,25 @@ export function groundMaterial(T, mask, light, refl, half) {
         float tyre=mk.b; // rubber on hard surfaces, ruts in soil
         alb*=1.-tyre*mix(.42,.34,soil)*(.6+.4*nb.g); alb=mix(alb,vec3(.13,.105,.078),(1.-soil)*smoothstep(.56,.78,na.b*.6+nb.b*.4)*.30);
         // water collects where the broad level is low, then around the surface relief
-        float lvl=na.g*.62+na.b*.18+texture2D(wN,w*.017+.4).r*.42+tyre*soil*.10-slab*.02-mk.r*0.; float roofed=smoothstep(.50,.63,mk.r);
+        float lvl=na.g*.62+na.b*.18+texture2D(wN,w*.017+.4).r*.42+tyre*soil*.10-slab*.02-mk.r*0.${NIGHT ? '+.055' : ''}; float roofed=smoothstep(.50,.63,mk.r);
         float pud=smoothstep(.655,.735,lvl-(nrh.a-.4)*.09)*roofed; float damp_=max(pud,smoothstep(.47,.64,lvl-(nrh.a-.4)*.12)*roofed);
         alb*=mix(1.,.50,damp_*(.6+.4*soil)); alb=mix(alb,vec3(.018,.017,.016),pud*.72);
         diffuseColor.rgb*=alb; float wAO=mk.r*mix(.7,1.,smoothstep(.0,.5,nrh.a));
         vec2 hq=abs(w-vec2(31.,-23.)); float hin=step(hq.x,9.95)*step(hq.y,10.95), wCt=mix(1.,smoothstep(.05,1.,mk.r/.48),hin);`)
       .replace('#include <roughnessmap_fragment>', `float roughnessFactor=nrh.b*mix(1.,.94,nb.a); roughnessFactor=mix(roughnessFactor,.36+.12*nb.g,damp_*.85*(1.-soil*.35)); roughnessFactor=mix(roughnessFactor,.055,pud); roughnessFactor=clamp(roughnessFactor,.05,1.); roughnessFactor=mix(roughnessFactor,.86,tar*(1.-soil)*(1.-pud));
         // relief finer than a pixel turns into roughness: fade it with distance and at grazing view angles
-        float nf=mix(1.,.26,smoothstep(6.,36.,vFogDepth))*mix(.35,1.,smoothstep(.03,.40,gz)); nrh.xy=mix(vec2(.5),nrh.xy,nf*(1.-max(pud*.985,damp_*.25)));`)
+        float nf=mix(1.,.26,smoothstep(6.,36.,vFogDepth))*mix(.35,1.,smoothstep(.03,.40,gz)); nrh.xy=mix(vec2(.5),nrh.xy,nf*(1.-max(pud*.985,damp_*.25)));${NIGHT ? 'if(vFogDepth<22.) nrh.xy+=rings(w)*.10*max(pud,damp_*.35)*(1.-vFogDepth/22.);' : ''}`)
       .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
         irradiance+=roomLight(vWP,vec3(0.,1.,0.))*mix(.6,.24,hin);
-        irradiance+=texture2D(gLight,w/${f(half * 2)}+.5).rgb*6.;
+        vec3 gl=texture2D(gLight,w/${f(half * 2)}+.5).rgb*6.; irradiance+=gl${NIGHT ? '*uPow/(1.+gl*.30)' : ''};
+        ${NIGHT ? 'reflectedLight.directSpecular+=glints(vWP,(vec4(geometryNormal,0.)*viewMatrix).xyz,normalize(cameraPosition-vWP),max(material.roughness,.13))*roofed*max(.35,smoothstep(.02,.7,gl.r+gl.g+gl.b))*mix(.35,1.,damp_);' : ''}
         if(rOn>.5){ vec2 q=vR.xy/vR.w; vec3 wnr=(vec4(geometryNormal,0.)*viewMatrix).xyz; q+=wnr.xz*vec2(-.10,.10)*(1.-pud*.6)/max(1.,vFogDepth*.12);
           float inb=step(0.,vR.w); q=clamp(q,vec2(.003),vec2(.997));
           float lod=sqrt(material.roughness)*7.5-1.4; vec3 rf=textureLod(rMap,q,max(0.,lod)).rgb; radiance=mix(radiance,min(rf,vec3(9.)),inb*(1.-smoothstep(.30,.62,material.roughness))); wAO=mix(wAO,1.,pud*.8*step(.35,mk.r)); }
-        else radiance*=mix(1.,.10+.17*pow(1.-abs(vFogDir.y)/max(vFogDepth,.01),4.),max(pud,damp_*.5)); // no mirror image on phones: the bare sky would read as snow`));
+        else radiance*=mix(1.,.10+.17*pow(1.-abs(vFogDir.y)/max(vFogDepth,.01),4.),max(pud,damp_*.5))${NIGHT ? '*.9' : ''}; // no mirror image on phones: the bare sky would read as snow`));
   };
   { const p = m.onBeforeCompile; m.onBeforeCompile = sh => { p(sh); sh.fragmentShader = sh.fragmentShader.replace('reflectedLight.directDiffuse*=mix(1.,ao,.25);', 'reflectedLight.directDiffuse*=mix(1.,ao,.25)*wCt; reflectedLight.directSpecular*=wCt;'); }; } // props on the hangar floor also block the shadowless lamp
-  m.customProgramCacheKey = () => 'dusk-ground'; return m;
+  m.customProgramCacheKey = () => 'dusk-ground' + (NIGHT ? 'n' : ''); return m;
 }
 
 // Planar reflection of the large scenery (layer 1) for standing water at y = 0.

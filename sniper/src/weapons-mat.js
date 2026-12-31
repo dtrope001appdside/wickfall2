@@ -1,5 +1,6 @@
 // Procedural PBR materials for the viewmodels. Data texture layout: R = wear mask, G = roughness detail, B = grime / tone.
 import * as THREE from 'three';
+import { NIGHT, LAMP, LAMP_GLSL } from './map.js';
 const N = 512;
 let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
 function noise(cells, out, amp) { // tileable value noise, added into out
@@ -41,8 +42,9 @@ const GLOVE = {
 };
 function patch(m, wearColor, wearRough, wearMetal, x) {
   m.onBeforeCompile = s => {
+    if (NIGHT) Object.assign(s.uniforms, LAMP);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 surf; varying vec4 vSurf;' + (x ? x.vert[0] : '')).replace('#include <begin_vertex>', '#include <begin_vertex>\nvSurf = surf;' + (x ? x.vert[1] : ''));
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec4 vSurf;${x ? x.head : ''}`)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec4 vSurf;${NIGHT ? LAMP_GLSL.pars : ''}${x ? x.head : ''}`)
       .replace('#include <roughnessmap_fragment>', `
         vec4 dt = texture2D( roughnessMap, vRoughnessMapUv ); vec4 dl = texture2D( roughnessMap, vRoughnessMapUv * 0.21 + 0.13 );${x ? x.color : ''}
         float worn = smoothstep( 0.72, 1.0, vSurf.y * 0.74 + ( dt.r - 0.5 ) * 0.6 + ( dl.r - 0.5 ) * 1.0 );
@@ -54,6 +56,7 @@ function patch(m, wearColor, wearRough, wearMetal, x) {
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${x ? x.normal : ''}`)
       .replace('#include <metalnessmap_fragment>', `float metalnessFactor = mix( ${x ? '0.0' : 'vSurf.w'} * ( 1.0 - dust * 0.4 ), ${wearMetal}, worn );`)
       .replace('#include <aomap_fragment>', `
+        ${NIGHT ? LAMP_GLSL.add : ''}
         float dotNV = saturate( dot( geometryNormal, geometryViewDir ) );
         reflectedLight.indirectDiffuse *= vSurf.x;
         reflectedLight.indirectSpecular *= saturate( pow( dotNV + vSurf.x, exp2( - 16.0 * material.roughness - 1.0 ) ) - 1.0 + vSurf.x ) * mix( vSurf.x, 1.0, 0.45 );

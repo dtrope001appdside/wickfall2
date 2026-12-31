@@ -1,5 +1,6 @@
 // Tiling material layers for the soldiers, packed in two texture arrays, and the single material that uses them.
 import * as THREE from 'three';
+import { NIGHT, LAMP_GLSL } from './map.js';
 export const LAYER = { cloth: 0, nylon: 1, molle: 2, hard: 3, knit: 4, rubber: 5, glove: 6, skin: 7 };
 // size in metres covered by one repeat of each layer
 export const TILE = [0.62, 0.16, 0.152, 0.22, 0.12, 0.2, 0.16, 0.14];
@@ -99,7 +100,7 @@ export function createMaterial(ctx) {
   const base = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 });
   // Every soldier has its own instance, so the fade and the tint can differ. They share one program.
   return function make() {
-    const m = base.clone(), u = m.userData.u = { uFade: { value: 0 }, uLift: { value: 1 }, uWound: { value: 0 }, uLock: { value: 0 }, uBand: { value: new THREE.Color(1, 0.05, 0.02) }, uTint: { value: new THREE.Color(1, 1, 1) }, uRim, uA, uB };
+    const m = base.clone(), u = m.userData.u = { ...(NIGHT && { uAmb: { value: new THREE.Vector3() }, uKey: { value: new THREE.Vector3() }, uDir: { value: new THREE.Vector3(0, 1, 0) } }), uFade: { value: 0 }, uLift: { value: 1 }, uWound: { value: 0 }, uLock: { value: 0 }, uBand: { value: new THREE.Color(1, 0.05, 0.02) }, uTint: { value: new THREE.Color(1, 1, 1) }, uRim, uA, uB };
     m.onBeforeCompile = s => {
       Object.assign(s.uniforms, u);
       s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
@@ -110,7 +111,7 @@ attribute vec4 aMat; varying vec3 vRest; varying vec3 vMat; varying vec2 vTuv; f
 #include <shadowmap_vertex>`)
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest = position; vMat = aMat.yzw; vLayer = aMat.x; vTuv = uv;');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-varying vec3 vRest; uniform vec3 uBand; varying vec3 vMat; varying vec2 vTuv; flat varying float vLayer; uniform sampler2DArray uA, uB; uniform float uFade, uRim, uLift, uWound, uLock; uniform vec3 uTint;
+varying vec3 vRest; uniform vec3 uBand; varying vec3 vMat; varying vec2 vTuv; flat varying float vLayer; ${NIGHT ? LAMP_GLSL.pars : ''} uniform sampler2DArray uA, uB; uniform float uFade, uRim, uLift, uWound, uLock; uniform vec3 uTint;
 vec4 eB; float eAO, eD, eR; float hurtAt(vec3 c, float r, float n) { return 1.0 - smoothstep(r * 0.45, r, length((vRest - c) * vec3(1.0, 0.75, 1.0)) + n); }`)
         .replace('#include <map_fragment>', `
  if (uFade > 0.0) { float n = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))); if (n < uFade) discard; }
@@ -134,13 +135,14 @@ vec4 eB; float eAO, eD, eR; float hurtAt(vec3 c, float r, float n) { return 1.0 
  vec3 q1p = cross(q1, normal), q0p = cross(normal, q0), T = q1p * s0.x + q0p * s1.x, B2 = q1p * s0.y + q0p * s1.y; float dt = max(dot(T, T), dot(B2, B2));
  if (dt > 0.0) normal = normalize((T * n.x + B2 * n.y) * inversesqrt(dt) + normal * n.z); }`)
         .replace('#include <aomap_fragment>', `
+ ${NIGHT ? LAMP_GLSL.add : ''}
  reflectedLight.directDiffuse *= mix(0.6, 1.0, eAO); reflectedLight.directSpecular *= eAO; reflectedLight.indirectSpecular *= eAO * eAO;
  // fibre scatter at grazing angles, which keeps the outline readable against the evening sky
  float eF = 1.0 - saturate(dot(normal, geometryViewDir)); reflectedLight.indirectDiffuse *= eAO * (vMat.y < 0.5 ? 1.3 + 2.4 * eF * eF * eF : 1.0);
  // evening light catching the outline, wider and stronger with distance
  reflectedLight.indirectDiffuse += diffuseColor.rgb * vec3(0.42, 0.33, 0.25) * eR;
  if (vMat.x > 2.0) reflectedLight.indirectDiffuse += uBand * 0.55;
- reflectedLight.indirectDiffuse += vec3(0.66, 0.40, 0.22) * uRim * eD * mix(0.35, 1.0, eAO) * pow(eF, mix(3.0, 2.0, eD)); reflectedLight.indirectDiffuse += uLock * (vec3(1.7, 0.62, 0.30) * smoothstep(0.35, 0.95, eF) + diffuseColor.rgb * 0.8);`);
+ reflectedLight.indirectDiffuse += ${NIGHT ? 'mix(vec3(.60,.46,.34),vec3(.20,.24,.30),smoothstep(9.,24.,length(vViewPosition)))*clamp(.55+dot(uAmb+uKey,vec3(.5)),.55,1.)' : 'vec3(0.66, 0.40, 0.22)'} * uRim * eD * mix(0.35, 1.0, eAO) * pow(eF, mix(3.0, 2.0, eD)); reflectedLight.indirectDiffuse += uLock * (vec3(1.7, 0.62, 0.30) * smoothstep(0.35, 0.95, eF) + diffuseColor.rgb * 0.8);`);
     };
     m.customProgramCacheKey = () => 'soldier2';
     return m;

@@ -1,3 +1,4 @@
+import { NIGHT } from './map.js';
 const $ = i => document.getElementById(i);
 export function createHud(ctx) {
   const cross = $('cross').children, marker = $('marker'), map = $('map'), m = map.getContext('2d');
@@ -24,15 +25,15 @@ export function createHud(ctx) {
   ctx.events.on('hit', e => { mk = 0.22; marker.classList.toggle('kill', !!e.killed); ctx.lastHit = ctx.time; ctx.audio.play(e.part === 'head' ? 'headshot' : 'hitmarker'); });
   ctx.events.on('banner', b => { $('banner').children[0].textContent = b.title; $('banner').children[1].textContent = b.text; banner = ctx.touch ? 2.2 : 2.8; bannerT = 0; });
   const bearing = v => Math.atan2(v.x - ctx.player.position.x, -(v.z - ctx.player.position.z)) + ctx.player.yaw;
-  ctx.events.on('feed', t => { const d = document.createElement('div'), s = document.createElement('span'); s.textContent = t.text ?? t; if (t.ally) d.className = 'ally'; if (t.bad) d.className = 'bad'; if (t.headshot) { d.className = 'head'; d.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="5.5"/><path d="M10 1v6M10 13v6M1 10h6M13 10h6"/></svg><b>Headshot</b>'; } d.append(s); $('feed').prepend(d); while ($('feed').children.length > 4) $('feed').lastChild.remove(); setTimeout(() => d.style.opacity = 0, 3000); setTimeout(() => d.remove(), 3600); });
+  ctx.events.on('feed', t => { const d = document.createElement('div'), s = document.createElement('span'); s.textContent = t.text ?? t; if (t.ally) d.className = 'ally'; if (t.bad) d.className = 'bad'; if (t.headshot) { d.className = 'head'; d.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="5.5"/><path d="M10 1v6M10 13v6M1 10h6M13 10h6"/></svg><b>Headshot</b>'; } d.append(s); $('feed').prepend(d); while ($('feed').children.length > (ctx.touch ? 2 : 4)) $('feed').lastChild.remove(); setTimeout(() => d.style.opacity = 0, 3000); setTimeout(() => d.remove(), 3600); });
   ctx.events.on('points', n => { const d = document.createElement('div'); d.textContent = '+' + n; $('points').replaceChildren(d); });
   ctx.events.on('playerHurt', e => { dmg = 1; if (!e.from) return; const i = document.createElement('i'), k = Math.min(1, e.amount / 34), h = 0.12 + 0.18 * k, x = 150 * Math.sin(h), y = -150 * Math.cos(h), p = `M${-x} ${y}Q0 ${-166 - 14 * k} ${x} ${y}Q0 ${-151 - 3 * k} ${-x} ${y}Z`; i.style.setProperty('--w', 5 + 6 * k + 'px'); i.innerHTML = `<svg viewBox="-190 -190 380 380"><path class="f" d="${p}"/></svg>`; $('dirs').append(i); dirs.push({ i, from: e.from.clone(), t: 1.5 }); if (dirs.length > 5) dirs.shift().i.remove(); });
   // static map layer, 6 px per metre: filled footprints, then solid cover by height. Small clutter is left out
   const S = 352, Z = 5.4, CY = 226, K = 6, base = document.createElement('canvas'); base.width = base.height = 100 * K; const bg = base.getContext('2d');
   bg.setTransform(K, 0, 0, K, 50 * K, 50 * K); bg.fillStyle = '#565c69'; bg.fillRect(-46, -46, 92, 92);
-  const B = ctx.physics.boxes.filter(b => !(b.ex > 12 && b.ez > 12 && b.hy > 12) && Math.abs(b.x) - b.ex < 47 && Math.abs(b.z) - b.ez < 47), paint = (b, c) => { bg.fillStyle = c; bg.save(); bg.translate(b.x, b.z); bg.rotate(-Math.atan2(b.s, b.c)); bg.fillRect(-b.hx, -b.hz, b.hx * 2, b.hz * 2); bg.restore(); };
+  const B = ctx.physics.boxes.filter(b => !b.ghost && !(b.ex > 12 && b.ez > 12 && b.hy > 12) && Math.abs(b.x) - b.ex < 47 && Math.abs(b.z) - b.ez < 47), paint = (b, c) => { bg.fillStyle = c; bg.save(); bg.translate(b.x, b.z); bg.rotate(-Math.atan2(b.s, b.c)); bg.fillRect(-b.hx, -b.hz, b.hx * 2, b.hz * 2); bg.restore(); };
   for (const b of B) if (b.y - b.hy > 2.2 && Math.min(b.hx, b.hz) > 3) paint(b, '#8d93a0'); // roof slabs
-  if (B.some(b => b.x > 20 && b.x < 42 && b.z < -11 && b.z > -35 && b.hy > 1.5)) { bg.fillStyle = '#8d93a0'; bg.fillRect(21, -34, 20, 22); } // the hangar roof has no collider
+  if (NIGHT) { bg.fillStyle = '#16364a'; bg.fillRect(-50, -50, 100, 9); } else if (B.some(b => b.x > 20 && b.x < 42 && b.z < -11 && b.z > -35 && b.hy > 1.5)) { bg.fillStyle = '#8d93a0'; bg.fillRect(21, -34, 20, 22); } // the hangar roof has no collider
   for (const b of B) { const top = b.y + b.hy, w = Math.max(b.hx, b.hz) * 2, n = Math.min(b.hx, b.hz) * 2; if (top < 0.6 || b.y - b.hy > 1.6 || w < 1.1 || w * n < 0.35) continue; paint(b, top > 1.7 ? '#f0ebe1' : '#b9b6b0'); }
   return {
     start(taught, done) { lesson = taught ? 9 : 0; les = { move: 0, look: 0, t: 0 }; lyaw = ctx.player.yaw; taughtFn = done; banner = warnT = 0; },
