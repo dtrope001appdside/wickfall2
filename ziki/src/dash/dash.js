@@ -133,6 +133,7 @@ const leave=(n,p={})=>{if(leaving)return;leaving=true;ctx.go(n,p);};
    const c=ctx.gfx.camera,up=!ui.portrait?0:mode==='ready'?.13:0;lift=mode==='ready'?up:damp(lift,up,3.4,dt);if(lift>.002)c.setViewOffset(ui.W,ui.H,0,lift*ui.H,ui.W,ui.H);else if(c.view?.enabled)c.clearViewOffset();
    if(goOn)resume();if(count>0&&(count-=dt/1.2)<=0){count=0;paused=false;snd?.pause?.(false);}
    if(mode==='run'&&!paused){play(dt);light();view.update(dt*slowK,{over:R.over,caught:R.over==='caught',intro});}else if(mode==='ready'){if(!ctx.reduced&&!tale&&(showT+=dt)>=6)show();light();if(!view.flipShow)R.mix=damp(R.mix||0,turned?1:0,8,dt);view.update(dt,{still:true,intro:1,wait:true});}},
+  get homeAt(){return mode==='run'&&!R?.over?'low':'';},
   drawUI(u_,dt){const g=ui.g,u=ui.u,s=K.safe(),bar=Math.max(40,40*u);if(mode==='off'||!R)return;
    // the picture to keep is the ride: once when all is in view, and once more if Ziki turns round in it
    if(mode==='run'&&R.ride>0&&!paused){const q=view.beasts.guardian.ride.photo(R);if(q>rode&&3+q>snapK){const old=moment;moment=null;grab();if(moment){rode=q;snapK=3+q;snapIn=0;}else moment=old;}}

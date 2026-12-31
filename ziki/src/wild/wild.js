@@ -185,6 +185,7 @@ export default ctx=>{
    if(mode==='play'){if(paused){return;}play(dt);}
    else if(mode==='card'){res.t+=dt;view.update(dt,1,1);sim.endT+=dt;}
    else if((mode==='asleep'||mode==='pick')&&sleeper){sleeper.Z.pose(mode==='asleep'?'sleep':'idle');sleeper.update(dt,1,1);if(mode==='asleep')sleeper.Z.pose('sleep');}},
+  get homeAt(){return mode==='play'&&!paused?'low':'';},
   drawUI(ui,dt){
    if(mode==='play'){
     if(sim.done||look>0){story&&hud.line(story.line,story.alpha());return;}

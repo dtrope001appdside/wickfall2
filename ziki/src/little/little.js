@@ -270,6 +270,7 @@ export default ctx=>{
    const still=name==='nap'&&v.dim>=1||doze&&dozeT>30&&v.dim>=.82||calm&&tm-lastBreath>6&&v.dim>=g.dim;stillT=still?stillT+dt:0;setRest(still&&stillT>.4);
    if(resting)return;
    st.update(dt);},
+  homeAt:'left',homeGo(){if(name==='free')finish(ctx);},
   drawUI(ui,dt){if(!st)return;const G=ui.g,W=ui.W,H=ui.H,u=ui.u,S=ui.safe,w=wide();
    if(v.glass>0)drawGlass(ui);
    if(v.cards>0)drawCards(ui,dt);

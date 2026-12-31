@@ -64,6 +64,9 @@ syncA11y();syncRead(m);
   // returns the height used
   para(s,x,y,w,{size=17,weight=500,fam=FONT.text,color='#fff',align='start',lh=1.35,draw=true}={}){const L=ui.wrap(s,w,size,weight,fam);
    if(draw)L.forEach((l,i)=>ui.text(l,align==='center'?x+w/2:(align==='start')!==rtl()?x:x+w,y+size*lh*(i+.5),{size,weight,fam,color,align}));return L.length*size*lh;},
+  // is there no control yet where a small round one would stand? Sheets and veils that fill the screen do not count
+  free(x,y,r){return!zones.some(z=>!z.modal&&z.w*z.h<W*H*.3&&x+r+4>z.x&&x-r-4<z.x+z.w&&y+r+4>z.y&&y-r-4<z.y+z.h);},
+  has:id=>zones.some(z=>z.id===id),
   // mirror a left position when the language runs right to left
   mx:(x,w=0)=>rtl()?W-x-w:x,
   button(id,{x,y,w,h=60,label='',size,bg='#ffd23f',fg='#14212b',edge='rgba(0,0,0,.28)',r=22,icon=null,off=false,small=''}){

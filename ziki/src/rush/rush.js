@@ -90,6 +90,7 @@ export default ctx=>{
   exit(){off?.();off=null;write();clean();mode='off';audio.level?.(0);ctx.gfx.setGrey(0,.3);},
   visible(v){if(!v)pause();},resize(){view?.cut();},
   update(dt){T+=dt;if(mode==='play'){if(!paused)play(dt);}else if(view){const b=game.me;game.W.tick();view.cam.yaw+=ctx.reduced?0:dt*.10;b.yaw=.7;view.cam.free=1;view.update(dt,1,{me:b,dist:4.4,cp:9,cheer:mode==='menu'&&T%9<1.6});}},
+  get homeAt(){return mode==='play'&&!paused&&!res?'low':'';},
   drawUI(u_,dt){if(mode==='menu')drawMenu();else if(mode==='rest')drawRest();else if(mode==='play')drawPlay(dt);}};
  if(typeof window!=='undefined'&&window.Z)bench=window.Z.rush={auto:null,get game(){return game;},get view(){return view;},get mode(){return mode;},get res(){return res;},start,menu,get I(){return I;},want,finish,hud};
  return api;

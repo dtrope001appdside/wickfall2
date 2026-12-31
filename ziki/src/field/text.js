@@ -4,7 +4,7 @@ const T={lost:['The picture went away for a moment. Let us open it again.','הת
 'st.name':['Ziki','זיקי'],'st.sub':['There are no real colours inside a phone.','אין צבעים אמיתיים בתוך טלפון.'],'st.subc':['There are no real colours inside a screen.','אין צבעים אמיתיים בתוך מסך.'],'st.who':['Who is playing?','מי משחק?'],
 'st.little':['4 to 7','גיל 4 עד 7'],'st.little2':['with a grown-up','עם מבוגר'],'st.wild':['8 to 12','גיל 8 עד 12'],'st.wild2':['swing and explore','מתנדנדים ומגלים'],
 'st.play':['Play','בואו נשחק'],'st.asleep':['Ziki is asleep. All done for today.','זיקי בשינה. זהו להיום.'],'st.peek':['Peek at Ziki','להציץ בזיקי'],'st.back':['I have a find','יש לי תגלית'],
-'st.lang':['Language','שפה'],'st.sound.on':['Sound on','צליל פועל'],'st.sound.off':['Sound off','צליל כבוי'],'st.grown':['For grown-ups','למבוגרים'],'st.journal':['Field notebook','יומן שטח'],'st.missions':['Missions','משימות'],'st.dusk':['Wind down','רגיעה'],
+'st.lang':['Language','שפה'],'st.home':['Home: choose the age','לדף הבית, לבחירת הגיל'],'st.howto':['How to play','איך משחקים'],'st.sound.on':['Sound on','צליל פועל'],'st.sound.off':['Sound off','צליל כבוי'],'st.grown':['For grown-ups','למבוגרים'],'st.journal':['Field notebook','יומן שטח'],'st.missions':['Missions','משימות'],'st.dusk':['Wind down','רגיעה'],
 // field
 'f.kick':['Field mission','משימת שטח'],'f.choose':['Which one do you dare?','על מה הולכים היום?'],'f.swap':['Three others','שלוש אחרות'],'f.no':['Not today','לא היום'],'f.back':['Back','חזרה'],
 'k.look':['Look','מסתכלים'],'k.build':['Build','בונים'],'k.move':['Move','זזים'],'k.make':['Make','יוצרים'],'k.help':['Help','עוזרים'],'k.together':['Together','ביחד'],

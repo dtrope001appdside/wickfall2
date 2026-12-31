@@ -41,7 +41,7 @@ export default ctx=>{
  const SORTS=[...KINDS.filter(k=>sort('wild',k).length),'out'];
  function choose(dt){const s=K.safe(),u=ui.u,port=ui.portrait,low=ui.H<420,kick=only?t(only==='out'?'f.out':'k.'+only):t(ctx.breaking?'r.kick':'f.kick');K.scrim(0,ui.H,.5,.72);
   const bar=Math.max(40,40*u),hy=s.t+bar/2;if(K.round('no',ui.mx(s.l+bar/2),hy,bar/2,'back',{label:t('f.no'),esc:true}))from==='menu'?leave('start'):rests()>0&&F().active?(take(F().active),dark()):ctx.breaking?leave('start'):bye();
-  const q=Math.max(38,38*u),fg=Math.min(9*u,(s.w-q*7)/6),fw=q*7+fg*6,titleW=s.w-bar*2-24*u-(low?fw+20*u:0);const ts=Math.min(25*u,25*u*titleW/K.measure(t('f.choose'),25*u,700));if(low)ui.text(t('f.choose'),ui.mx(s.l+bar+14*u),hy,{size:ts,weight:700});
+  const q=Math.max(38,38*u),fg=Math.min(9*u,(s.w-q*7)/6),fw=q*7+fg*6,titleW=s.w-bar*2-24*u-(low?fw+20*u+bar+10*u:0);const ts=Math.min(25*u,25*u*titleW/K.measure(t('f.choose'),25*u,700));if(low)ui.text(t('f.choose'),ui.mx(s.l+bar*2+24*u),hy,{size:ts,weight:700});
   else if(port){ui.text(kick,ui.W/2,hy-1,{size:Math.max(12.5,14.5*u),weight:600,align:'center',color:AMBER});ui.text(t('f.choose'),ui.W/2,s.t+bar+14*u,{size:Math.min(26*u,26*u*s.w/K.measure(t('f.choose'),26*u,700)),weight:700,align:'center'});}
   else{ui.text(kick,ui.W/2,hy-15*u,{size:14.5*u,weight:600,align:'center',color:AMBER});ui.text(t('f.choose'),ui.W/2,hy+11*u,{size:ts,weight:700,align:'center'});}
   if((!only||sort('wild',only).length>3)&&K.round('swap',ui.mx(s.r-bar/2),hy,bar/2,'swap',{label:t('f.swap')})){round++;hid=true;deal();T=.0;ui.refocus();ctx.audio.play?.('leaf');}
@@ -186,7 +186,7 @@ export default ctx=>{
   else{const w=Math.min(r.w,440*u),x=r.x+(r.w-w)/2,w2=(w-gap)/2;q=[[x,y,w,b1],[R?x+w2+gap:x,y+b1+gap,w2,b2],[R?x:x+w2+gap,y+b1+gap,w2,b2]];}
   if(wait>0){if(K.pill('still',...q[0],t('f.away'),{icon:'phone',size:(low?17:21)*u,sub:low?'':t('r.min',{n:mins(wait)})}))dark();}else{if(K.pill('record',...q[0],t('f.record'),{icon:'pencil',size:(low?17:21)*u}))record();if(K.pill('still',...q[1],t('f.still'),{tone:'glass',size:16*u})){if(F().active){F().active.at=Date.now();save();phone.rest(ctx);}dark();}}
   if(K.pill('drop',...(wait>0?[q[1][0]<q[2][0]?q[1][0]:q[2][0],q[1][1],q[1][2]*2+gap,q[1][3]]:q[2]),t(wait>0?'r.other':'f.drop'),{tone:'glass',size:16*u})){if(!(wait>0)){F().active=null;save();}deal();to('choose');}g.restore();
-  const bar=Math.max(40,40*u);if(!(wait>0)&&K.round('home',ui.mx(s.l+bar/2),s.t+bar/2,bar/2,'home',{label:t('f.home'),esc:true}))leave('start');if(port){const z=17*u,mw=s.w-bar*2-34*u,ow=Math.min(mw,K.measure(t('st.open'),z))+26*u;K.glass(ui.W/2-ow/2,s.t+bar/2-17*u,ow,34*u,{r:17*u,a:.94,shadow:false});ui.text(t('st.open'),ui.W/2,s.t+bar/2+1,{size:z,align:'center',color:CREAM,max:mw});}}
+  const bar=Math.max(40,40*u);if(!(wait>0)&&K.round('home',ui.mx(s.l+bar/2),s.t+bar/2,bar/2,'back',{label:t('f.home'),esc:true}))leave('start');if(port){const z=17*u,mw=s.w-bar*2-34*u,ow=Math.min(mw,K.measure(t('st.open'),z))+26*u;K.glass(ui.W/2-ow/2,s.t+bar/2-17*u,ow,34*u,{r:17*u,a:.94,shadow:false});ui.text(t('st.open'),ui.W/2,s.t+bar/2+1,{size:z,align:'center',color:CREAM,max:mw});}}
 
  // ---- three quick controls ----
  const any=l=>l[Math.floor(Math.random()*l.length)],counts=()=>edit?edit.count!=null:!m.levels||!!m.best,flow=()=>[...(lv?['check']:[]),...(counts()?['count']:[]),'plant'];
@@ -291,6 +291,8 @@ export default ctx=>{
    if(p.view==='journal')openBook(false);else if(a&&p.view!=='choose'&&mission(a.id)&&!ctx.preview){take(a);if(a.at&&(left(d())>0||p.from==='call'))dark();else to('back');}else{deal();to('choose');}},
   exit(){hushFan();hushOrder();rest(false);awake(false);after=null;if(on)rested();acting=false;if(on)S.exit();on=false;grown=null;},
   update(dt){T+=dt;A+=dt;if(ui.W!==W||ui.H!==H||S.for!==st){W=ui.W;H=ui.H;S.for=st;shots();}if(st==='grow')growUp(dt);if(st==='beat')jamming(dt);if(st==='count')counting();S.update(dt);},
+  homeGo(){if(st==='bye')finish(ctx);},
+  get homeAt(){return st==='dark'||st==='bye'&&late?false:st==='journal'&&ui.H<420?'under':'';},
   drawUI(u_,dt){({choose,brief,count:countUI,beat:beatUI,dark:away,back,record:recordUI,grow:growUI,journal,bye:byeUI})[st](dt);ui.g.globalAlpha=1;if(K.ribbon(st==='dark'||st==='bye'?.6:1))leave('start');ui.say(spoken());},
   visible(v){if(v&&st==='dark')wake=1;}
  };
