@@ -1,0 +1,1 @@
+Spoken lines made with Kokoro-82M (Apache License 2.0), voice bm_george. The text of each line is in js/guide.js.

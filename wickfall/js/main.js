@@ -5,6 +5,7 @@ import { Sim, FLAMES, SHAPES, TOPS, RULES, LEVELS, WEAPONS, POWERS } from './sim
 import { View } from './view.js';
 import { THEMES, paintFloor } from './world.js';
 import { audio } from './audio.js';
+import { guide } from './guide.js';
 import { $, esc, icon, face, traits, save, store, levelOf, CLOAKS, TRAILS, TASKS } from './ui.js';
 
 const screen = $('#screen'), hud = $('#hud'), tags = $('#tags'), stick = $('#stick'), toastBox = $('#toast');
@@ -23,7 +24,7 @@ const thumbs = [];
 function thumb(i) { if (thumbs[i]) return thumbs[i]; const m = MAPS[i], src = paintFloor(m, new Grid(m)), c = document.createElement('canvas'); c.width = 460; c.height = 190; const x = c.getContext('2d'), k = [[8, 9], [6, 6], [11, 8]][i]; x.drawImage(src, k[0] * 40, k[1] * 40, 26 * 40, 26 * 40 * 190 / 460, 0, 0, 460, 190); x.globalCompositeOperation = 'multiply'; x.fillStyle = '#9a96d0'; x.fillRect(0, 0, 460, 190); x.globalCompositeOperation = 'lighter'; const s = 460 / 26; for (const [lx, lz] of m.lamps) { const a = (lx - k[0]) * s, b = (lz - k[1]) * s, g = x.createRadialGradient(a, b, 0, a, b, 85); g.addColorStop(0, 'rgba(255,200,120,1)'); g.addColorStop(.08, 'rgba(255,170,90,.75)'); g.addColorStop(1, 'rgba(255,120,40,0)'); x.fillStyle = g; x.fillRect(a - 85, b - 85, 170, 170); } src.width = 1; return thumbs[i] = c; }
 function setScene() { sim = new Sim({ map: MAPS[save.map], look: look(), role: 'wick', emit: () => { } }); const me = sim.me, l = MAPS[save.map].lamps[[12, 16, 1][save.map]]; me.x = l[0] - .95; me.z = l[1] + .8; me.face = .25; sim.all.slice(1).forEach(c => { if (dist(c, me) < 5) { c.x = 3.5; c.z = 5; } }); sim.embers = []; view.mode = 'menu'; view.load(sim); }
 function menu(keep) {
-  state = 'menu'; skipping = false; timers = []; release(); paused = false; hud.hidden = true; stick.hidden = true; tags.textContent = ''; audio.mood('menu'); audio.danger(0); view.post.fx.grey.value = 0; view.post.fx.danger.value = 0; view.shot = null; if (!keep) setScene(); view.mode = 'menu';
+  guide.stop(); state = 'menu'; skipping = false; timers = []; release(); paused = false; hud.hidden = true; stick.hidden = true; tags.textContent = ''; audio.mood('menu'); audio.danger(0); view.post.fx.grey.value = 0; view.post.fx.danger.value = 0; view.shot = null; if (!keep) setScene(); view.mode = 'menu';
   show(`<div class="menu"><div class="top"><div><h1>Wickfall</h1>${purse()}</div><div class="icons"><button class="ib" data-a="tasks" aria-label="Tasks">${icon.task}</button><button class="ib" data-a="wardrobe" aria-label="Wardrobe">${icon.hanger}</button><button class="ib" data-a="settings" aria-label="Settings">${icon.gear}</button></div></div>
   <div class="dock"><div class="maps">${MAPS.map((m, i) => `<button class="map" data-a="map" data-v="${i}" aria-pressed="${i === save.map}"><span>${m.name}<small>${m.blurb}</small></span></button>`).join('')}</div>
   <div class="seg" role="group" aria-label="Mode">${[['mystery', 'Mystery'], ['wildfire', 'Wildfire']].map(([v, n]) => `<button data-a="mode" data-v="${v}" aria-pressed="${save.mode === v}">${n}</button>`).join('')}</div>
@@ -53,9 +54,16 @@ function help() { const f = { shape: 0, top: 0, flame: 0, cloak: 0x7a3048 }; she
 // ---------- a night
 function start() {
   audio.start(); timers = []; skipping = false; release(); paused = false; state = 'reveal'; tip = {}; pays = null; speed = 1; danger = 0; sim = new Sim({ map: MAPS[save.map], look: look(), role: save.role, mode: save.mode, level: save.level, emit: onEvent }); view.mode = 'reveal'; view.load(sim); view.D = 12; view.P = .7; sim.me.face = view.clearYaw(sim.me) + .15; if (sim.me.role === 'snuffer') sim.me.drawn = 3; const r = ROLE[sim.me.role]; toastBox.textContent = ''; audio.play('bell');
-  show(`<div class="reveal" style="--c:${r.c}"><p>${sim.brawl ? 'No secrets tonight' : 'Tonight you are the'}</p><h2>${r.n}</h2><p>${r.d}</p><button class="go" data-a="begin">Begin</button></div>`);
+  show(`<div class="reveal" style="--c:${r.c}"><p>${sim.brawl ? 'No secrets tonight' : 'Tonight you are the'}</p><h2>${r.n}</h2><p class="say" aria-live="polite">${r.d}</p><button class="go alt sm" data-a="hear"></button><button class="go" data-a="begin">Begin</button></div>`); hearLabel('Hear how to play');
 }
-function begin() { if (state !== 'reveal') return; show(''); sim.me.drawn = 0; state = 'play'; view.mode = 'play'; audio.mood(sim.brawl ? 'blitz' : 'hunt'); buildHud(); toast({ snuffer: 'Blend in. You can strike in a few seconds.', keeper: 'Keep the match safe and watch everyone.', wick: 'Gather embers, fireworks and powers.', fighter: 'Get ready' }[sim.me.role]); }
+const hearLabel = t => { const b = $('[data-a=hear]'); if (b) b.innerHTML = `${guide.on ? icon.hush : icon.voice}<span>${t}</span>`; };
+// spoken instructions, only when the player asks: the game, this role's goal, and the controls
+function hear() {
+  const box = $('.reveal'), p = $('.reveal .say'), d = ROLE[sim.me.role].d, rest = t => { box.classList.remove('talk'); p.textContent = d; hearLabel(t); };
+  if (guide.on) { guide.stop(); rest('Hear how to play'); return; }
+  box.classList.add('talk'); guide.play(sim.me.role, t => p.textContent = t, () => rest('Hear it again')); hearLabel('Stop');
+}
+function begin() { if (state !== 'reveal') return; guide.stop(); show(''); sim.me.drawn = 0; state = 'play'; view.mode = 'play'; audio.mood(sim.brawl ? 'blitz' : 'hunt'); buildHud(); toast({ snuffer: 'Blend in. You can strike in a few seconds.', keeper: 'Keep the match safe and watch everyone.', wick: 'Gather embers, fireworks and powers.', fighter: 'Get ready' }[sim.me.role]); }
 function onEvent(t, d) {
   if (state === 'menu' || skipping && t !== 'end') return; view.on(t, d); const me = sim.me, mine = d === me, p = d?.x !== undefined ? d : d?.c?.x !== undefined ? d.c : d?.t || me, v = p ? view.hearing(p) : 1; castDirty = true;
   switch (t) {
@@ -176,14 +184,14 @@ addEventListener('pointermove', e => {
 const up = e => { const p = pt[e.pointerId]; if (!p) return; delete pt[e.pointerId]; input.fire = false; if (p.mouse) input.aim = null; else if (p.stick) { stick.hidden = true; input.x = input.z = 0; } else { p.b.classList.remove('on'); if (aims(p.k) && e.type === 'pointerup' && !sim.brawl) act(p.k); input.aim = null; } };
 addEventListener('pointerup', up); addEventListener('pointerup', () => audio.start()); addEventListener('pointercancel', up); addEventListener('contextmenu', e => e.preventDefault());
 const release = () => { for (const k in pt) { pt[k].b?.classList.remove('on'); delete pt[k]; } stick.hidden = true; input.x = input.z = 0; input.aim = null; input.fire = false; input.keys = {}; };
-addEventListener('keydown', e => { if (e.repeat || e.metaKey || e.ctrlKey) return; const k = e.key.toLowerCase(); input.keys[k] = 1; if (state === 'play') { if (k === 'escape') { screen.firstChild ? back() : pause(); return; } if (k === 'c' && sim.me.role !== 'snuffer' && !sim.brawl) return $('.cb') ? back() : openCase(); if (paused) return; if (k === ' ') { e.preventDefault(); sim.me.role === 'snuffer' ? act('main') : act('dash'); } if (k === 'e' && !sim.brawl) act('main'); if (k === 'f') act('gun'); if (k === 'q') act(sim.me.role === 'snuffer' ? 'shade' : 'dim'); if (k === 'r') act('black'); if (k.startsWith('arrow')) e.preventDefault(); } else if (state === 'reveal' && (k === 'enter' || k === ' ')) { e.preventDefault(); begin(); } else if (k === 'escape' && state === 'menu') menu(true); });
+addEventListener('keydown', e => { if (e.repeat || e.metaKey || e.ctrlKey) return; const k = e.key.toLowerCase(); input.keys[k] = 1; if (state === 'play') { if (k === 'escape') { screen.firstChild ? back() : pause(); return; } if (k === 'c' && sim.me.role !== 'snuffer' && !sim.brawl) return $('.cb') ? back() : openCase(); if (paused) return; if (k === ' ') { e.preventDefault(); sim.me.role === 'snuffer' ? act('main') : act('dash'); } if (k === 'e' && !sim.brawl) act('main'); if (k === 'f') act('gun'); if (k === 'q') act(sim.me.role === 'snuffer' ? 'shade' : 'dim'); if (k === 'r') act('black'); if (k.startsWith('arrow')) e.preventDefault(); } else if (state === 'reveal' && (k === 'enter' || k === ' ') && !e.target.closest?.('button')) { e.preventDefault(); begin(); } else if (k === 'escape' && state === 'menu') menu(true); });
 addEventListener('keyup', e => { input.keys[e.key.toLowerCase()] = 0; }); addEventListener('blur', release);
 document.addEventListener('visibilitychange', () => { audio.sleep(document.hidden); if (document.hidden && state === 'play' && !paused) pause(); });
 function pause() { release(); toastBox.textContent = ''; paused = true; audio.danger(0); settings(); } function openCase() { release(); toastBox.textContent = ''; casebook(); }
 function back() { if (state === 'menu') { save.seen = Math.max(save.seen, 1); store(); menu(true); } else { show(''); paused = false; } }
 addEventListener('click', e => {
   const b = e.target.closest('[data-a]'); if (!b) return; audio.start(); const a = b.dataset.a, v = b.dataset.v; if (a !== 'mark') audio.play('tap');
-  if (a === 'play') start(); if (a === 'begin') begin(); if (a === 'back') back(); if (a === 'wardrobe') wardrobe(); if (a === 'tab') { wtab = +v; wardrobe(); } if (a === 'tasks') tasks(); if (a === 'settings') settings(); if (a === 'help') help(); if (a === 'share') share(b); if (a === 'home') { menu(); } if (a === 'pause') pause(); if (a === 'case') openCase(); if (a === 'quit') menu(); if (a === 'next') spect(1); if (a === 'skip') skip();
+  if (a === 'play') start(); if (a === 'begin') begin(); if (a === 'hear') hear(); if (a === 'back') back(); if (a === 'wardrobe') wardrobe(); if (a === 'tab') { wtab = +v; wardrobe(); } if (a === 'tasks') tasks(); if (a === 'settings') settings(); if (a === 'help') help(); if (a === 'share') share(b); if (a === 'home') { menu(); } if (a === 'pause') pause(); if (a === 'case') openCase(); if (a === 'quit') menu(); if (a === 'next') spect(1); if (a === 'skip') skip();
   if (a === 'map') { save.map = +v; store(); menu(); } if (a === 'role' || a === 'level') { save[a] = a === 'level' ? +v : v; store(); b.parentElement.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); }
   if (a === 'mode') { save.mode = v; store(); b.parentElement.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); $('.seg.role').hidden = v === 'wildfire'; }
   if (a === 'set') { const k = b.dataset.k; save.set[k] = k === 'q' ? +v : v === '1'; store(); audio.apply(save.set); if (k === 'q') view.quality(+v); settings(); }

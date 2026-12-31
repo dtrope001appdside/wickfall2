@@ -1,5 +1,5 @@
-// All sound is synthesised live with Web Audio, so there are no audio files to load.
-let ctx, master, music, sfx, rev, noiseBuf, on = { sound: true, music: true, haptics: true }, danger = 0, nextBeat = 0, nextNote = 0, chord = 0, mood = 'menu', timer, beat = 0, nextTick = 0;
+// Music and effects are synthesised live with Web Audio. Only the spoken introduction uses recordings (voice/).
+let ctx, master, music, sfx, rev, noiseBuf, on = { sound: true, music: true, haptics: true }, danger = 0, nextBeat = 0, nextNote = 0, chord = 0, mood = 'menu', speech = null, timer, beat = 0, nextTick = 0;
 const CH = { menu: [[50, 57, 60, 65], [46, 53, 58, 62], [43, 50, 58, 62], [45, 52, 57, 61]], hunt: [[38, 50, 53, 57], [37, 49, 53, 56], [34, 46, 53, 58], [33, 45, 52, 58]] };
 const f = m => 440 * 2 ** ((m - 69) / 12);
 export const audio = {
@@ -13,7 +13,11 @@ export const audio = {
     music = ctx.createGain(); music.connect(master); music.connect(rev); sfx = ctx.createGain(); sfx.connect(master); sfx.connect(rev);
     this.apply(on); nextNote = ctx.currentTime + .1; clearInterval(timer); timer = setInterval(tick, 90);
   },
-  apply(s) { on = { ...on, ...s }; if (!ctx) return; sfx.gain.value = on.sound ? .8 : 0; music.gain.value = on.music ? .34 : 0; },
+  apply(s) { on = { ...on, ...s }; if (!ctx) return; sfx.gain.value = on.sound ? .8 : 0; music.gain.value = on.music ? speech ? .1 : .34 : 0; },
+  // spoken lines: heard even with effects off, because the player asked for them. The music drops while one plays.
+  async clip(url) { try { const r = await fetch(url); return r.ok && ctx ? await ctx.decodeAudioData(await r.arrayBuffer()) : null; } catch { return null; } },
+  say(buf) { return new Promise(done => { const s = ctx.createBufferSource(); s.buffer = buf; s.connect(master); speech = s; this.apply({}); s.onended = () => { if (speech === s) { speech = null; this.apply({}); } done(); }; s.start(); }); },
+  hush() { const s = speech; speech = null; this.apply({}); try { s?.stop(); } catch { } },
   mood(m) { mood = m; }, danger(v) { danger = v; },
   sleep(z) { if (ctx) z ? ctx.suspend() : ctx.resume(); },
   buzz(p) { if (on.haptics) try { navigator.vibrate?.(p); } catch { } },
