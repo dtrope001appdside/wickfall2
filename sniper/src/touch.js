@@ -43,6 +43,7 @@ export function createTouch(ctx, { pause }) {
   for (const n of ['touchstart', 'touchmove', 'touchend']) root.addEventListener(n, e => { if (e.cancelable) e.preventDefault(); }, { passive: false }); // no emulated mouse clicks, scrolling or zoom
   root.addEventListener('click', e => { if (!e.detail && e.target.closest('[data-b=pause]')) pause(); }); // keyboard and screen readers
   T.look = (x, y) => { lx += x; ly += y; }; // a drag that began on an upgrade card
+  ctx.events.on('targetDown', e => { if (e.kind === 'heli' && ctx.weapons.state.index === 4) I.switchTo = 0; });
   const v = P.eye.clone(), d = P.eye.clone();
   T.update = dt => {
     const w = ctx.weapons.state, K = I.keys, rifle = w.scoped, rocket = w.index === 4, shotgun = w.index === 2;
@@ -56,6 +57,7 @@ export function createTouch(ctx, { pause }) {
     const far = aim.target && aim.range > (I.ads ? 8 : 9.5) && !shotgun; if (hold && !w.aimNade && (rifle || far)) sight = rifle ? 0.45 : 0.55; else sight -= dt; I.ads = sight > 0 && !(P.sprinting && !hold);
     if (rifle && hold && fire && aim.target && aim.range < 9 && !(shotDue > 0)) { I.fire = I.ads = false; sight = 0; pulse -= dt; if (pulse <= 0 && aim.err < 0.05) { I.firePressed = true; pulse = 0.2; } } // close up it shoots from the hip
     else if (rifle) { I.fire = false; if (shotDue > 0) { shotDue -= dt; if (w.ads > 0.93 && (!aim.target || aim.err < 0.02 || shotDue < 0.3)) { I.firePressed = true; shotDue = 0; sight = 0.7; } } else if (fire && w.ads > 0.95 && aim.target && aim.err < 0.012) { if ((still += dt) > 0.5) { I.firePressed = true; still = 0; autoShot = ctx.time; } } else if (onTarget && !fire && w.ads > 0.95 && aim.err < 0.012 && (pulse -= dt) <= 0) { I.firePressed = true; pulse = 0.3; } } // hold: it shoots once the sight has settled. Letting go shoots at once
+    else if (rocket && aim.target && !aim.target.pos && aim.range < 10) { I.fire = false; const n = [0, 2, 3, 1].find(i => w.owned[i] && ctx.weapons.debug.ammo[i].mag + ctx.weapons.debug.ammo[i].reserve > 0); if (n !== undefined) I.switchTo = n; } // never a rocket at arm's length
     else { const go = hold && !(aim.hidden && !moved) && aim.none < 0.34; I.fire = go; pulse -= dt; if (go && !w.auto && pulse <= 0) { pulse = 0.16; I.firePressed = true; } } // holding is enough for every weapon
     // an empty magazine, or a quiet moment with a used one, reloads by itself; no rounds left means the next weapon
     idle = hold || aim.near ? 0 : idle + dt; if (!w.reloading && w.reserve && (w.mag === 0 || idle > 1.6 && w.mag < w.magSize * 0.6)) { I.reloadPressed = true; idle = 0; } if (!w.mag && !w.reserve && hold && !w.reloading) { const am = ctx.weapons.debug.ammo, n = [0, 2, 3, 1].find(i => w.owned[i] && am[i].mag + am[i].reserve > 0); if (n !== undefined && n !== w.index) { I.switchTo = n; if (ctx.time - said > 2) { said = ctx.time; ctx.events.emit('feed', { text: w.slots[w.index] + ' empty', ally: true }); } } }

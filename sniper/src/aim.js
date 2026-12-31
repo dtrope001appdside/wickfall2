@@ -2,7 +2,7 @@
 export function createAim(ctx) {
   const p = ctx.player, eye = p.eye, v = eye.clone(), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), T = !!ctx.touch, clamp = (x, m) => Math.max(-m, Math.min(m, x));
   const A = { target: null, near: null, held: 0, range: 99, on: false, far: 0, none: 0, high: false }; let led = null, ly0 = 0, lp0 = 0, seeT = 0, free = 0, flick = false, calm = 0, calmUp = 0, slow = 0, rise = 0, trav = 0, lit = null, gone = 0, steady = 0, nearT = 0, wide = false, was = false, sx = 0, sy = 0, old = null, oldT = 0, side = 0, level = 0;
-  const part = (t, head) => t.pos ? v.copy(t.pos) : v.copy(t.rig ? head ? t.rig.j.headC : t.rig.j.chest : t.position);
+  const part = (t, head) => t.pos ? v.copy(t.mark || t.pos) : v.copy(t.rig ? head ? t.rig.j.headC : t.rig.j.chest : t.position);
   // a mouse that is already between chest and head is left alone up and down: the player chose the height
   const pit = (t, r) => { const a = Math.asin((v.y - eye.y) / r); if (T || !t.rig || t.peek) return a - p.pitch; const b = a + 0.32 / r; return p.pitch > a - 0.1 / r && p.pitch < b + 0.1 / r ? 0 : (p.pitch > b ? b : a) - p.pitch; };
   const off = t => { part(t, t.peek || t === A.target && A.high); const r = Math.max(0.3, v.distanceTo(eye)); return { r, y: wrap(Math.atan2(-(v.x - eye.x), -(v.z - eye.z)) - p.yaw), p: pit(t, r) }; };

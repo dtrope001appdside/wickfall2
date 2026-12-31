@@ -138,10 +138,10 @@ export async function createWeapons(ctx) {
         const w = ctx.physics.raycast(o, d, 260); let far = w ? w.distance : 260, from = 0, stop = null;
         for (let k = s.pierce || 1; k-- > 0;) { // a heavy round goes on through whoever it drops
           sv.copy(o).addScaledVector(d, from); const en = ctx.enemies.raycast(sv, d, far - from), th = ctx.hitTarget(sv, d, en ? en.distance : far - from);
-          if (th) { stop = th.point; ctx.fx.impact(th.point, th.normal || sv.copy(d).negate(), 'metal'); const T = tally.get(th.key) || { th, dmg: 0 }; T.dmg += s.dmg * boost * state.mods.dmg * state.mods.air; tally.set(th.key, T); break; }
+          if (th) { stop = th.point; ctx.fx.impact(th.point, th.normal || sv.copy(d).negate(), 'metal', true); const T = tally.get(th.key) || { th, dmg: 0 }; T.dmg += s.dmg * boost * state.mods.dmg * state.mods.air; tally.set(th.key, T); break; }
           if (!en) break;
           const D = en.distance + from, f = s.fall, c = D <= f[0] ? 1 : lerp(1, f[2], clamp((D - f[0]) / (f[1] - f[0]))), dmg = s.dmg * boost * state.mods.dmg * c * (en.part === 'head' ? s.head * state.mods.head : en.part === 'limb' ? s.limb : 1);
-          const T = tally.get(en.enemy) || { en, dmg: 0, dir: d.clone() }; T.dmg += dmg; if (en.part === 'head') T.en = en; tally.set(en.enemy, T); if (en.part === 'shield') { if (i < 4) ctx.fx.impact(en.point, en.normal, 'metal'); } else if (i < 4) ctx.fx.hitPuff(en.point, d); stop = en.point.clone(); from = D + 0.35; if (T.dmg < en.enemy.hp) break;
+          const T = tally.get(en.enemy) || { en, dmg: 0, dir: d.clone() }; T.dmg += dmg; if (en.part === 'head') T.en = en; tally.set(en.enemy, T); if (en.part === 'shield') { if (i < 4) ctx.fx.impact(en.point, en.normal, 'metal', true); } else if (i < 4) ctx.fx.hitPuff(en.point, d); stop = en.point.clone(); from = D + 0.35; if (T.dmg < en.enemy.hp) break;
         }
         if (!stop && w) { pt.copy(w.point); if (n === 1 || i % 2 === 0) ctx.fx.impact(w.point, w.normal, w.material); } else if (stop) pt.copy(stop); else pt.copy(o).addScaledVector(d, 260); if (state.mods.bounce && !jumped && !stop && w) { jumped = true; rounds.landed(sv.copy(w.point).addScaledVector(w.normal, 0.15).clone(), null, s.dmg * boost * state.mods.dmg); }
         if (n === 1 || i % 3 === 0) ctx.fx.tracer(mz, pt, s.tracer);
@@ -209,7 +209,7 @@ export async function createWeapons(ctx) {
   function boom(n) { n.live = false; n.o.visible = false; const p = n.o.position.clone(); p.y += 0.12; blast(p, 7.5 * state.mods.nade, 260 * state.mods.nade); rounds.split(p, blast); }
   function blast(p, radius, dmg, k = 1) {
     const pl = ctx.player, dist = p.distanceTo(pl.eye); ctx.fx.explosion(p); play('explosion', { position: p }); ctx.blast(p, radius, dmg);
-    if (dist < 7.5 && (ctx.physics.lineOfSight(p, pl.eye) || ctx.physics.lineOfSight(p, sv.set(pl.position.x, pl.position.y + 0.8, pl.position.z)))) pl.damage(70 * Math.pow(1 - dist / 7.5, 1.1), p, 'blast');
+    if (dist < 7.5 && (ctx.physics.lineOfSight(p, pl.eye) || ctx.physics.lineOfSight(p, sv.set(pl.position.x, pl.position.y + 0.8, pl.position.z)))) pl.damage(Math.min(dmg > 300 ? 20 : 70, 70 * Math.pow(1 - dist / 7.5, 1.1)), p, 'blast', dmg > 300 ? 'your own rocket' : 'your own grenade');
     pl.addShake(clamp((1.15 - dist / 26) * k));
   }
   // the path of a throw, drawn while the grenade button is held

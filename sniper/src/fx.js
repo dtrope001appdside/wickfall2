@@ -96,11 +96,11 @@ export async function createFx(ctx) {
   // The physics ground is one plane called 'dirt'. What was hit there is read from the painted ground: soil, asphalt, slab or water.
   const SOUND = { metal: 'impactMetal', wood: 'impactWood', dirt: 'impactDirt', sand: 'impactDirt', water: 'impactWater', glass: 'impactGlass' }, gs = { kind: 'dirt', damp: 0 };
   function surface(p, n, material) { gs.kind = material; gs.damp = 0; if (n.y > 0.9 && Math.abs(p.y) < 0.03 && material !== 'metal' && material !== 'wood' && material !== 'glass') groundAt(p.x, p.z, gs); if (gs.kind === 'puddle') gs.kind = 'water'; return gs; }
-  function impact(point, normal, material = 'concrete') {
+  function impact(point, normal, material = 'concrete', moving = false) { // no lasting mark on something that moves away from it
     const g = surface(point, normal, material); material = g.kind; ctx.audio?.play(SOUND[material] || 'impactConcrete', { position: point });
     const n = nn.copy(normal), p = ip.copy(point).addScaledVector(n, 0.012); basis(n); const q = near(p), sun = sunAt(p), fl = n.y > 0.7 ? p.y - 0.012 : floorAt(p), c = x => Math.max(1, Math.round(count(x) * q));
     if (material === 'metal') {
-      decal(point, n, 'metal', 0.17, 60); glow(p, 0.075, 7, 3.6, 1.3, 0.035, T.star); glow(p, 0.16, 0.7, 0.28, 0.08, 0.04);
+      if (!moving) decal(point, n, 'metal', 0.17, 60); glow(p, 0.075, 7, 3.6, 1.3, 0.035, T.star); glow(p, 0.16, 0.7, 0.28, 0.08, 0.04);
       for (let i = c(15); i--;) { cone(v1, n, 0.97).multiplyScalar(rr(2, 11) * (R() < 0.25 ? 1.5 : 1)); v1.y += rr(0, 1.4); spark(p, v1, rr(0.12, 0.62), rr(0.0018, 0.0036), rr(0.6, 1.7), fl + 0.006, R()); }
       cone(v1, n, 0.3).multiplyScalar(0.7); puff(p, v1, O(0.4, 0.4, 0.42, 0.26, 0.03, 0.22, 0.7, 3, -0.2, sun)); if (q > 0.4) flash(v1.copy(p).addScaledVector(n, 0.25), 0xffb870, 0.7, 0.05, 4, -1);
     } else if (material === 'wood') {
@@ -135,7 +135,7 @@ export async function createFx(ctx) {
   function hitPuff(point, dir) { // cloth dust and lint only
     const n = nn.copy(dir).normalize().negate(), sun = sunAt(point); basis(n); const q = near(point);
     for (let i = Math.max(2, Math.round(count(5) * q)); i--;) { cone(v1, n, 0.75).multiplyScalar(rr(0.4, 1.8)); puff(point, v1, O(0.40, 0.375, 0.32, rr(0.2, 0.36), 0.05, rr(0.17, 0.32), rr(0.35, 0.8), 3.4, 0.15, sun)); }
-    for (let i = Math.max(2, Math.round(count(4) * q)); i--;) { cone(v1, n, 0.6).multiplyScalar(rr(0.5, 2)); puff(point, v1, O(0.17, 0.018, 0.014, rr(0.4, 0.6), 0.04, rr(0.13, 0.24), rr(0.25, 0.5), 3.6, 0.9, sun)); }
+    for (let i = Math.max(2, Math.round(count(4) * q)); i--;) { cone(v1, n, 0.6).multiplyScalar(rr(0.5, 2)); puff(point, v1, O(0.15, 0.04, 0.03, rr(0.3, 0.48), 0.04, rr(0.08, 0.15), rr(0.25, 0.5), 3.6, 0.9, sun)); }
     grit(point, n, 1.3, 0.04, 0.22, 0.24, 0.23, 0.19, 0.8, 0.4, sun); jet(point, n, 0.3, 0.11, 0.40, 0.375, 0.32, 0.55, 0.28, sun);
   }
   // vapour line of a heavy round

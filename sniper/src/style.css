@@ -191,3 +191,8 @@ body.touch{overscroll-behavior:none;-webkit-user-select:none;-webkit-touch-callo
 #maps button:hover img,#maps [aria-pressed=true] img{opacity:1}#maps [aria-pressed=true]{border-color:var(--hot)}
 #maps span{position:absolute;inset:auto 0 0;padding:16px 10px 6px;background:linear-gradient(#0e101600,#0e1016e6);font-weight:700;font-size:20px;line-height:1.1;display:flex;justify-content:space-between;align-items:baseline;gap:8px}#maps small{font-weight:500;font-size:15px;color:#d8d4cc}
 @container stage (max-height:480px){#maps{margin-bottom:10px}#maps button{aspect-ratio:auto;height:74px}#maps span{font-size:17px;padding:12px 8px 4px}#maps small{font-size:15px}.touch #menu[data-mode=over] #maps{display:none}}
+
+/* while the gunship is up, warnings stand under the crosshair, off the thing they warn about */
+.air #warn{top:62%}.touch.air #warn,.touch .air #warn{top:60%;font-size:19px}
+#tags .engine svg{stroke:#ffb020;stroke-width:2.4}#tags .engine svg{animation:ring .7s ease-in-out infinite alternate}@keyframes ring{to{opacity:.45}}
+#wound{background:radial-gradient(ellipse at center,#0000 52%,#7a1008c0 112%)}
