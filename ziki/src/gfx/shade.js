@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 const u=v=>({value:v}),c=()=>u(new THREE.Color());
 export const U={uWay:u(new THREE.Vector4(1,0,0,0)),uWayY:u(0),/* where the moving way lies (temple run): cos, sin, offset; at rest everywhere else */uT:u(0),uBend:u(new THREE.Vector2()),uX:u(0),uCam:u(new THREE.Vector3()),uWind:u(1),uKey:u(new THREE.Vector3(-.45,.75,.5).normalize()),uSunD:u(new THREE.Vector3(-.12,.2,-1).normalize()),uRim:u(new THREE.Vector3(-.3,.55,-.8).normalize()),
- uKeyC:c(),uRimC:c(),uSkyL:c(),uGnd:c(),uFogC:c(),uFogS:c(),uFogL:c(),uFog:u(new THREE.Vector4(16,.02,-3,.2)),uPaint:u(null),uWater:u(-3),uGlow:u(1),uWet:u(0),uClear:u(new THREE.Vector4(0,0,0,0)),uNear:u(new THREE.Vector3(.35,1.9,0))}; // uNear: what lies between Ziki and the eye melts away (temple run): from, to (scene z), on
+ uKeyC:c(),uRimC:c(),uSkyL:c(),uGnd:c(),uFogC:c(),uFogS:c(),uFogL:c(),uFog:u(new THREE.Vector4(16,.02,-3,.2)),uPaint:u(null),uWater:u(-3),uGlow:u(1),uFoot:u(new THREE.Vector4(0,-99,0,0)),/* where Ziki stands, and how wide the dark is on the ground, for cards that throw no shadows */uWet:u(0),uClear:u(new THREE.Vector4(0,0,0,0)),uNear:u(new THREE.Vector3(.35,1.9,0))}; // uNear: what lies between Ziki and the eye melts away (temple run): from, to (scene z), on
 // ---- THE SHIFT (temple run): two times in one place. Light, fog and paint exist twice (A now, B then); up to three fronts roll away from Ziki, and every point
 // of the picture knows by its distance on which side of them it lies. uWv: radius of the newest, second and third front, and the time the newest one brings (0 now, 1 then).
 export const SHIFT={on:false,paint:false,fine:false,stuff:0,back:false}; // back: what is made now is scenery (worlds.js) and steps behind the way.
@@ -81,7 +81,7 @@ vec3 lit(vec3 n,vec3 V,vec3 c,float sh){float w=clamp(dot(n,uKey)*.62+.38,0.,1.)
  return l;}`;
 const VERT=`#include <common>
 #include <shadowmap_pars_vertex>
-attribute float aS;uniform float uT,uX,uP,uWind,uWater,uCY;uniform vec3 uCam;uniform vec4 uClear;varying vec3 vC;varying vec4 vF;varying vec2 vU;varying vec3 vW;varying vec3 vN;varying float vE;
+attribute float aS;uniform float uT,uX,uP,uWind,uWater,uCY;uniform vec3 uCam;uniform vec4 uClear;centroid varying vec3 vC;centroid varying vec4 vF;varying vec2 vU;varying vec3 vW;varying vec3 vN;varying float vE;
 ${FOG}
 ${LIGHT}
 #ifdef OPEN
@@ -219,7 +219,7 @@ float getShadowMask(){
 #endif
 }
 #endif
-uniform sampler2D uPaint;uniform float uT,uWater,uGlow,uWet,uA;uniform vec3 uCam,uTint;uniform vec4 uWay;uniform float uWayY;varying vec3 vC;varying vec4 vF;varying vec2 vU;varying vec3 vW;varying vec3 vN;varying float vE;
+uniform vec4 uFoot;uniform sampler2D uPaint;uniform float uT,uWater,uGlow,uWet,uA;uniform vec3 uCam,uTint;uniform vec4 uWay;uniform float uWayY;centroid varying vec3 vC;centroid varying vec4 vF;varying vec2 vU;varying vec3 vW;varying vec3 vN;varying float vE;
 #ifdef WET
 varying float vWt;
 #endif
@@ -274,9 +274,16 @@ float cov=1.,hz=0.;
  vec3 c=vC,bump=vec3(0.);
  if(vE>.5){c*=uGlow;}else{
 #ifdef BARK
- vec3 b=texture2D(uPaint,vU).rgb;float b1=texture2D(uPaint,vU+vec2(.014,0.)).g;bump=normalize(vec3(-vN.z,0.,vN.x)+1e-4)*(b.g-b1)*2.6;float gr=smoothstep(.36,.62,b.g);c*=.42+.78*gr+.35*b.r*gr;
+ vec3 b=texture2D(uPaint,vU).rgb;float b1=texture2D(uPaint,vU+vec2(.014,0.)).g;bump=normalize(vec3(-vN.z,0.,vN.x)+1e-4)*(b.g-b1)*2.6;float gr=mix(smoothstep(.36,.62,b.g),.55,smoothstep(.005,.028,length(fwidth(vU))));c*=.42+.78*gr+.35*b.r*gr;
 #elif defined(HEWN)
- vec3 wq=vec3(vW.x*uWay.x-vW.z*uWay.y+uWay.z,vW.y-uWayY,vW.x*uWay.y+vW.z*uWay.x+uWay.w),nq=abs(vec3(vN.x*uWay.x-vN.z*uWay.y,vN.y,vN.x*uWay.y+vN.z*uWay.x));nq*=nq;nq*=nq;nq/=nq.x+nq.y+nq.z+1e-5;
+ vec3 wq=vec3(vW.x*uWay.x-vW.z*uWay.y+uWay.z,vW.y-uWayY,vW.x*uWay.y+vW.z*uWay.x+uWay.w),
+#if defined(LITE)||defined(DUO)
+ fN=normalize(cross(dFdx(vW),dFdy(vW))),
+#else
+ fN=vN,
+#endif
+ nq=abs(vec3(fN.x*uWay.x-fN.z*uWay.y,fN.y,fN.x*uWay.y+fN.z*uWay.x)); // the side a flat wall really shows, not the softened one: else its paint is drawn out into streaks
+ nq*=nq;nq*=nq;nq/=nq.x+nq.y+nq.z+1e-5;
  
 #ifdef LITE
  vec3 b=texture2D(uPaint,(nq.y>.5?wq.xz:nq.x>.5?wq.zy:wq.xy)*.34).rgb;
@@ -286,10 +293,10 @@ float cov=1.,hz=0.;
  vec3 px=texture2D(uPaint,wq.zy*.34).rgb,py=texture2D(uPaint,wq.xz*.34).rgb,pz=texture2D(uPaint,wq.xy*.34).rgb;vec3 b=px*nq.x+py*nq.y+pz*nq.z;
 #endif
  float big=texture2D(uPaint,vec2(wq.x+wq.z*.7,wq.y+wq.z*.4)*.06).r;
- float pit=smoothstep(.42,.26,b.r),fl=smoothstep(.62,.72,b.b*.5+b.r*.5);c*=(.80+.36*b.r)*(.76+.5*big);c*=1.-.24*pit;c+=c*fl*.16;bump=vec3((b.g-.5)*.5,(b.r-.5)*1.1,(b.b-.5)*.22);
+ float pit=smoothstep(.42,.26,b.r),fl=smoothstep(.62,.72,b.b*.5+b.r*.5);c*=(.80+.36*b.r)*(.76+.5*big);c*=1.-.24*pit;c+=c*fl*.16;bump=vec3((b.g-.5)*.28,(b.r-.5)*.5,(b.b-.5)*.14);
 #ifndef LITE
  // layers in the rock, and old signs cut into it here and there: a dark groove with a lit lower lip
- c*=.86+.22*smoothstep(.44,.56,texture2D(uPaint,vec2(wq.x*.012+wq.z*.01,wq.y*.13)).r);
+ c*=.86+.22*smoothstep(.44,.56,textureLod(uPaint,vec2(wq.x*.012+wq.z*.01,wq.y*.13),3.).r);
  float cut=smoothstep(26.,13.,length(uCam-vW))*(1.-smoothstep(.12,.3,nq.y));
  if(cut>.01){vec2 gp=(nq.x>nq.z?wq.zy:wq.xy)*.78,gi=floor(gp),f=fract(gp)-.5;float gh=fract(sin(dot(gi,vec2(12.9898,78.233)))*43758.5453);if(gh>.62){vec2 f2=f+vec2(0.,.03);float g,g2;
   if(gh>.86){g=min(abs(length(f)-.31),min(abs(length(f)-.19),abs(length(f)-.05)));g2=min(abs(length(f2)-.31),min(abs(length(f2)-.19),abs(length(f2)-.05)));}
@@ -298,7 +305,7 @@ float cov=1.,hz=0.;
   float wear=smoothstep(.25,.5,big+b.r*.3),k=smoothstep(.036,.016,g)*cut*wear,k2=smoothstep(.036,.016,g2)*cut*wear;c*=1.-.5*k;c+=c*.45*k2*(1.-k);}}
 #endif
 #elif defined(ROCK)
- vec3 wq=vec3(vW.x*uWay.x-vW.z*uWay.y+uWay.z,vW.y-uWayY,vW.x*uWay.y+vW.z*uWay.x+uWay.w);vec2 q=vec2(wq.x+wq.z*.6,wq.y*1.7)*.15;vec3 b=texture2D(uPaint,q).rgb;vec3 b1=texture2D(uPaint,q+vec2(.004,.03)).rgb;float st=smoothstep(.44,.56,texture2D(uPaint,vec2(wq.x*.012+wq.z*.01,wq.y*.13)).r);c*=(.62+.62*b.r)*(.72+.42*st);bump=vec3(0.,(b1.r-b.r)*3.2+(st-.5)*.25,0.);
+ vec3 wq=vec3(vW.x*uWay.x-vW.z*uWay.y+uWay.z,vW.y-uWayY,vW.x*uWay.y+vW.z*uWay.x+uWay.w);vec3 fN=abs(cross(dFdx(wq),dFdy(wq)));vec2 q=(fN.y>max(fN.x,fN.z)?wq.xz:fN.x>fN.z*1.03?wq.zy:wq.xy)*.17;vec3 b=texture2D(uPaint,q).rgb;vec3 b1=texture2D(uPaint,q+vec2(.004,.03)).rgb;float st=smoothstep(.44,.56,textureLod(uPaint,vec2(wq.x*.012+wq.z*.01,wq.y*.13),3.).r);c*=(.62+.62*b.r)*(.72+.42*st);bump=vec3(0.,(b1.r-b.r)*1.5+(st-.5)*.25,0.);
 #else
  vec3 b=texture2D(uPaint,vU*.5+vW.xy*.05).rgb;c*=.78+.44*b.r;
 #endif
@@ -308,7 +315,7 @@ float cov=1.,hz=0.;
   if(vU.x<-20.){if(nf>.01){float best=.0,id=.5,rib=0.;for(int i=0;i<4;i++){float fi=float(i),r0=.5+fi*.8,rc=cos(r0),rs=sin(r0);vec2 g=mat2(rc,rs,-rs,rc)*q*(2.3+fi*.35)+vec2(fi*.37,fi*.71),ci=floor(g);float h=fract(sin(dot(ci+fi*7.,vec2(12.9898,78.233)))*43758.5453),a=h*6.283,ca=cos(a),sa=sin(a);vec2 f=mat2(ca,sa,-sa,ca)*(g-ci-.5-.34*vec2(fract(h*7.3)-.5,fract(h*13.7)-.5));float s=1.-dot(f*vec2(1.75,3.1),f*vec2(1.75,3.1));if(s>0.){best=.45+.55*smoothstep(0.,.55,s);id=h;rib=smoothstep(.055,.015,abs(f.y));bump=(vec3(ca,sa,.3)-.4)*.42*nf;}}
     float e=abs(dot(normalize(vN),normalize(uCam-vW)));if(best<.1&&e<.62*nf)discard;if(e<.26*nf+.34*(id-.5))discard;c*=mix(1.,(.40+.72*best)*(.74+.52*id)*(1.+.22*rib),nf)*(.86+.24*smoothstep(-.6,.8,vN.y));}}
   else if(vU.x<-12.){vec3 t1=texture2D(uPaint,q*.11).rgb,t2=texture2D(uPaint,q*.43+.3).rgb;float gr=smoothstep(.0,.10,vC.g-max(vC.r,vC.b));
-   vec3 rk=c*(.55+.55*t1.r+.35*t2.r)*(.70+.45*smoothstep(.42,.58,texture2D(uPaint,vec2(wr.x*.010+wr.z*.012,wr.y*.10)).r));rk*=1.-.35*smoothstep(.42,.30,t2.r);rk=mix(rk,vec3(.17,.26,.09)*(.6+t2.r),smoothstep(.54,.66,t1.b*.4+t1.r*.6)*smoothstep(-.2,.5,vN.y)*.75);
+   vec3 rk=c*(.55+.55*t1.r+.35*t2.r)*(.70+.45*smoothstep(.42,.58,textureLod(uPaint,vec2(wr.x*.010+wr.z*.012,wr.y*.10),3.).r));rk*=1.-.35*smoothstep(.42,.30,t2.r);rk=mix(rk,vec3(.17,.26,.09)*(.6+t2.r),smoothstep(.54,.66,t1.b*.4+t1.r*.6)*smoothstep(-.2,.5,vN.y)*.75);
    float bl=texture2D(uPaint,vec2(q.x*1.3,q.y*.9)).g,pt=smoothstep(.40,.60,t1.r*.65+t2.r*.35);vec3 gs=mix(vec3(.10,.23,.075),vec3(.36,.46,.12),pt)*(.50+.95*bl*mix(.6,1.,nf));gs=mix(gs,vec3(.34,.25,.15)*(.6+.6*t2.r),smoothstep(.36,.27,t1.r)*.8);
    c=mix(rk,gs,gr);bump=vec3((t2.g-.5)*.55,(t2.r-.5)*.8,(t2.b-.5)*.3);}
   #ifdef LEAF
@@ -349,13 +356,13 @@ float cov=1.,hz=0.;
   #endif
   // painted wood shows its grain, and the bare board where the paint has gone; metal is beaten, and green or rusty in the hollows
   if(fl>.5&&cW>.02){float pk=wr.z/.62,pf=abs(fract(pk)-.5)*.62,ph=fract(sin(floor(pk)*12.9)*437.5);m*=1.-cW*nf*(.42*smoothstep(.27,.30,pf)-.22*(ph-.4));} // boards
-  m*=mix(1.,.72+.56*gr,cW*nf);float chip=smoothstep(.40,.30,T.r)*cW*nf;m*=mix(1.,mix(.70,.92,gK)+.12*T.b+.2*T.r,cM);
-  c*=m;c=mix(c,vec3(.13,.085,.06)*(.5+gr),chip*.55*(1.-.6*gK));
-  c=mix(c,(STUFF==1?vec3(.24,.075,.03):vec3(.09,.26,.21))*(.4+T.r),cM*smoothstep(.52,.36,T.r)*(STUFF==0?.4:STUFF==1||STUFF==4?.34:.0)*(1.-gK*.95));
+  m*=mix(1.,.95+.10*gr,cW*nf);float chip=smoothstep(.40,.24,T.r)*cW*nf;m*=mix(1.,mix(.70,.92,gK)+.12*T.b+.2*T.r,cM);
+  c*=m;c=mix(c,vec3(.13,.085,.06)*(.5+gr),chip*.26*(1.-.6*gK));
+  c=mix(c,(STUFF==1?vec3(.24,.075,.03):vec3(.09,.26,.21))*(.4+T.r),cM*smoothstep(.52,.36,T.r)*(STUFF==0?.24:STUFF==1||STUFF==4?.18:.0)*(1.-gK*.95));
   // worn edges are pale, feet are dark
   float cv=length(fwidth(vN))/max(length(fwidth(vW)),.004);c*=1.+smoothstep(1.2,5.,cv)*smoothstep(.35,.6,T.g)*.5*nf*(1.-.5*cW);
   c*=1.-.38*smoothstep(2.4,-.6,vW.y+uBend.y*0.)*(1.-fl)*(.55+.9*T.r)*step(-.9,vN.y);
-  bump+=vec3((T.g-.5)*.35,(T.r-.5)*.6,(T.b-.5)*.2)*nf*(cM*.30+dl*.5);}
+  bump+=vec3((T.g-.5)*.35,(T.r-.5)*.6,(T.b-.5)*.2)*nf*(cM*.12+dl*.22);}
 #endif
 #ifdef SHIFT
  vec3 gGlow=vec3(0.);float gSt=0.;
@@ -391,8 +398,8 @@ float cov=1.,hz=0.;
 #endif
 #ifdef CLOSE
  // close to the eye the paint would blur: a finer grain with small chips in it, fading out before it could shimmer
- {float nc=smoothstep(17.,6.,distance(vW,uCam));if(nc>.01){vec3 wc=vec3(vW.x*uWay.x-vW.z*uWay.y+uWay.z,vW.y-uWayY,vW.x*uWay.y+vW.z*uWay.x+uWay.w),na=abs(vec3(vN.x*uWay.x-vN.z*uWay.y,vN.y,vN.x*uWay.y+vN.z*uWay.x));vec3 g=texture2D(uPaint,(na.y>max(na.x,na.z)?wc.xz:na.x>na.z?wc.zy:wc.xy)*1.15).rgb;
-  c*=1.+nc*((g.r-.45)*.30-.09*smoothstep(.34,.25,g.b));bump+=(g.gbr-.5)*vec3(.16,.20,.16)*nc;}}
+ {float nc=smoothstep(17.,6.,distance(vW,uCam));if(nc>.01){vec3 wc=vec3(vW.x*uWay.x-vW.z*uWay.y+uWay.z,vW.y-uWayY,vW.x*uWay.y+vW.z*uWay.x+uWay.w),fN2=normalize(cross(dFdx(vW),dFdy(vW))),na=abs(vec3(fN2.x*uWay.x-fN2.z*uWay.y,fN2.y,fN2.x*uWay.y+fN2.z*uWay.x));vec3 g=texture2D(uPaint,(na.y>max(na.x,na.z)?wc.xz:na.x>na.z?wc.zy:wc.xy)*1.15).rgb;
+  c*=1.+nc*((g.r-.45)*.30-.09*smoothstep(.34,.25,g.b));bump+=(g.gbr-.5)*vec3(.09,.11,.09)*nc;}}
 #endif
 #ifdef PIX
  float sh=1.;
@@ -437,6 +444,7 @@ float cov=1.,hz=0.;
  // THEN the first metres beside the way step back: less colour, less light, so that the way and its dangers lead
  if(gK>.002){float bz=max(uCam.z-vW.z-6.,0.),sx=abs(vW.x-uBend.x*bz*bz),k=gK*smoothstep(4.2,5.,sx)*smoothstep(17.,12.,sx);c=mix(vec3(dot(c,vec3(.3,.56,.14))),c,1.-.26*k)*(1.-(vE>.5?.34:.10)*k);}
  #endif
+ if(uFoot.w>.01){vec3 fd=vW-uFoot.xyz,fu=cross(dFdx(vW),dFdy(vW));float hg=clamp(-fd.y,0.,2.6);if(fd.y<.18&&fd.y>-2.6)c*=1.-.8*smoothstep(uFoot.w*(1.+hg*.25),uFoot.w*.15,length(fd.xz*vec2(1.,1.2)))*(1.-hg*.36)*smoothstep(.2,.6,abs(fu.y)/max(length(fu),1e-9));}
  c*=uTint;
 #ifdef NEAR
  c=mix(c,uFogC,hz); // it turns to haze first, so that what is left to fade is hardly seen

@@ -27,7 +27,7 @@ export function createPost(){
   vec3 b=textureLod(tS,uv+o*vec2(1.,.4),3.).rgb+textureLod(tS,uv+o*vec2(-.4,1.),3.).rgb+textureLod(tS,uv+o*vec2(-1.,-.4),3.).rgb+textureLod(tS,uv+o*vec2(.4,-1.),3.).rgb;
   vec3 b2=textureLod(tS,uv+o*4.*vec2(.7,.7),5.).rgb+textureLod(tS,uv+o*4.*vec2(-.7,.7),5.).rgb+textureLod(tS,uv+o*4.*vec2(-.7,-.7),5.).rgb+textureLod(tS,uv+o*4.*vec2(.7,-.7),5.).rgb;
   b=b*.25*.6+b2*.25*.55;vec3 bb=max(b-.62,0.);float own=clamp(s.a,0.,1.);c+=mix(bb,vec3(dot(bb,vec3(.3,.56,.14)))*.6,own*.7)*uBloom;c=mix(c,b,uBloom*.05*(1.-own));
-  if(uSun.z>.02){vec2 d=(uSun.xy-uv)/float(RAYS)*.82;vec2 p=uv+d*j;float e=0.;for(int i=0;i<RAYS;i++){vec3 q=textureLod(tS,p,3.5).rgb;e+=max(dot(q,vec3(.3,.5,.2))-.85,0.);p+=d;}e/=float(RAYS);vec2 r=(uv-uSun.xy)*vec2(uAsp,1.);c+=uSunC*min(e,1.2)*uSun.z*.38*exp(-dot(r,r)*1.6);}
+  if(uSun.z>.02){vec2 d=(uSun.xy-uv)/float(RAYS)*.82;vec2 p=uv+d*(.3+.4*j);float e=0.;for(int i=0;i<RAYS;i++){vec3 q=textureLod(tS,p,4.7).rgb;e+=max(dot(q,vec3(.3,.5,.2))-.85,0.);p+=d;}e/=float(RAYS);vec2 r=(uv-uSun.xy)*vec2(uAsp,1.);c+=uSunC*min(e,1.2)*uSun.z*.38*exp(-dot(r,r)*1.6);}
  #endif
   float g=uGrey*(1.-clamp(s.a,0.,1.))*(1.-inside);
   c=film(c,clamp(s.a,0.,1.));

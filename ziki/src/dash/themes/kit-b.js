@@ -9,9 +9,10 @@ export {THREE,Geo,C,M,mix,mul,noise,sat,sm,V,U,FOG,raw};
 export const TAU=Math.PI*2;
 // where Ziki is on the world's own ground, how far the world has turned, how deep the world's floor lies, a flash of light
 export const KU={uZ:{value:new THREE.Vector3()},uYaw:{value:new THREE.Vector2(1,0)},uGY:{value:-14},uFl:{value:0}};
-const DECL='uniform vec3 uZ;uniform vec2 uYaw;uniform float uGY,uFl;varying vec3 vR,vI,vJ;varying float vH;\n';
+// SIDE: how far along a wall. By the side the wall shows; the sum of both draws the paint out into streaks on every wall that stands aslant
+const DECL='\n#define SIDE (abs(vJ.x)>abs(vJ.z)*1.03?vR.z:vR.x)\nuniform vec3 uZ;uniform vec2 uYaw;uniform float uGY,uFl;varying vec3 vR,vI,vJ;varying float vH;\n';
 export const BEND='{float bz=max(uCam.z-w.z-6.,0.);w.xy+=uBend*bz*bz;}';
-const PAINT='vec3 an=abs(vN);vec2 rq=an.y>.6?vR.xz:vec2(vR.x+vR.z,vR.y);vec3 b=texture2D(uPaint,rq*.11).rgb;c*=.8+.4*b.r;';
+const PAINT='vec3 an=abs(vN);vec2 rq=an.y>.6?vR.xz:vec2(SIDE,vR.y);vec3 b=texture2D(uPaint,rq*.11).rgb;c*=.8+.4*b.r;';
 // the house surface (gfx/shade.js) with places to plug in: vd/fd declarations, vp changes p and n, vw changes w and N, paint colours the bare surface, fx the lit one.
 // air:[low,high,y0,y1] is for the backdrop: no bend, and a mist that is thick at the foot and thin at the top
 export function skin(o={},{vd='',vp='',vw='',fd='',paint=PAINT,fx='',un={},air=null}={}){const m=mat({carve:1,...o});if(air)for(const d of['NEAR','SCENE','COVER'])delete m.defines[d];Object.assign(m.uniforms,KU,un);const f=x=>Number(x).toFixed(3);

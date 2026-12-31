@@ -220,5 +220,5 @@ export function createZiki(ctx,{style='little'}={}){
    for(let j=0;j<=TK;j++){const an=j/TK*TAU,cb=cos(an),cc2=sin(an);tp[v]=a.x+(bR.x*cb+cR.x*cc2)*r;tp[v+1]=a.y+(bR.y*cb+cR.y*cc2)*r;tp[v+2]=a.z+(bR.z*cb+cR.z*cc2)*r;const q=Math.sqrt(max(0,1-nx*nx));tn[v]=(bR.x*cb+cR.x*cc2)*q+c2.x*nx;tn[v+1]=(bR.y*cb+cR.y*cc2)*q+c2.y*nx;tn[v+2]=(bR.z*cb+cR.z*cc2)*q+c2.z*nx;v+=3;}}
   tg.attributes.position.needsUpdate=true;tg.attributes.normal.needsUpdate=true;}
 
- const api={root,mouth,update,pose,setSkin,setBands,pour,swallow,tongue,look,glance,rim,blink,state:'idle',style,tris:B.tris,material:mat,cast(on){mesh.castShadow=tong.castShadow=!!on;},dispose(){root.removeFromParent();mat.dispose();rimM?.dispose();tm.dispose();tg.dispose();mesh.skeleton.dispose();}};
- root.userData.ziki=api;palette(cur,now[0]);show();update(1/60,null);return api;}
+ const api={root,mouth,update,pose,setSkin,setBands,pour,swallow,tongue,look,glance,rim,blink,state:'idle',style,tris:B.tris,material:mat,cast(on){mesh.castShadow=tong.castShadow=!!on;},dispose(){ctx.gfx?.feet?.delete(root);root.removeFromParent();mat.dispose();rimM?.dispose();tm.dispose();tg.dispose();mesh.skeleton.dispose();}};
+ root.userData.ziki=api;ctx.gfx?.feet?.add(root);palette(cur,now[0]);show();update(1/60,null);return api;}

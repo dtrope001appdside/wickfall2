@@ -6,7 +6,7 @@ import {createPost} from './post.js';
 import {createParticles} from './particles.js';
 // The page itself always has the screen's own points (`out`, up to 3 per css point). The 3D picture is made at `scale` of that and brought up by a sharpening
 // filter in post.js. When a card is too slow the smoothing and the extras go first; the size never falls to where a phone looks blurred.
-const Q={low:{out:2.6e6,most:1.5e6,samples:2,hdr:false,bloom:false,shadow:0,rays:0},mid:{out:3.4e6,most:2.3e6,samples:4,hdr:true,bloom:true,shadow:1536,rays:5},high:{out:5.2e6,most:4.2e6,samples:4,hdr:true,bloom:true,shadow:2048,rays:9}};
+const Q={low:{out:2.6e6,most:1.5e6,samples:4,hdr:false,bloom:false,shadow:0,rays:0},mid:{out:3.4e6,most:2.3e6,samples:4,hdr:true,bloom:true,shadow:2048,rays:9},high:{out:5.2e6,most:4.2e6,samples:4,hdr:true,bloom:true,shadow:2048,rays:12}};
 // the sizes a quality may step through, best first: share of the page's points along a side, and whether edges get less smoothing
 const STEPS={high:[[1],[.9],[.8],[.8,1],[.7,1]],mid:[[1],[.9],[.8],[.8,1],[.7,1],[.62,1]],low:[[.8],[.7],[.62],[.62,1],[.54,1],[.46,1]]};
 const DOWN={high:'mid',mid:'low'};
@@ -19,7 +19,7 @@ export function createGfx(ctx,canvas){
  const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(42,1,.1,240);camera.position.set(0,3,15);camera.lookAt(0,2.4,0);scene.fog=new THREE.Fog('#a3cd9e',24,120);
  U.uPaint.value=paintTexture();
  const key=new THREE.DirectionalLight('#fff',2),rim=new THREE.DirectionalLight('#fff',1),hemi=new THREE.HemisphereLight('#fff','#888',1);for(const l of[key,rim,hemi])l.layers.enable(1);
- scene.add(key,key.target,rim,rim.target,hemi);const sc=key.shadow.camera;sc.left=-9;sc.right=9;sc.top=9;sc.bottom=-9;sc.near=1;sc.far=50;key.shadow.bias=-.0006;key.shadow.normalBias=.03;key.shadow.radius=2.5;
+ scene.add(key,key.target,rim,rim.target,hemi);const sc=key.shadow.camera;sc.left=-9;sc.right=9;sc.top=9;sc.bottom=-9;sc.near=1;sc.far=50;key.shadow.bias=-.0006;key.shadow.normalBias=.03;key.shadow.radius=3.2;
  // who may colour what: shadows see both layers, though the world is drawn first and layer 1 after it
  const shadowRender=renderer.shadowMap.render;renderer.shadowMap.render=(a,b,cam)=>{const m=cam.layers.mask,s=rt.samples;cam.layers.mask=3;rt.samples=keepN;shadowRender.call(renderer.shadowMap,a,b,cam);rt.samples=s;cam.layers.mask=m;};let keepN=0;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.type=THREE.PCFShadowMap;
  // sky
@@ -98,7 +98,7 @@ export function createGfx(ctx,canvas){
   return()=>{dock.children=[];o.visible=k.v;o.layers.mask=k.l;o.frustumCulled=k.f;o.castShadow=k.h;if(o.isInstancedMesh)o.count=k.n;d.start=k.s;d.count=k.c;if(g.isInstancedBufferGeometry)g.instanceCount=k.i;o.onBeforeRender=k.a;o.onAfterRender=k.b;};}
  const whole=new THREE.Vector4();
  const Z_lost=()=>gl.isContextLost?.();
- const api={tear:post.un.uTear.value,drain:1,/* how readily the place gives up its colour: 1 as asked, 2 much sooner (the bright nest) */scene,camera,renderer,sky,get quality(){return q;},get pace(){return{q,at,scale,lite,done:slow.done,out:renderer.getPixelRatio(),px:renderer.getPixelRatio()*fine(),w:rt?.width,h:rt?.height};},get mood(){return moodName;},get grey(){return grey;},U,onQuality:new Set(),
+ const api={tear:post.un.uTear.value,drain:1,/* how readily the place gives up its colour: 1 as asked, 2 much sooner (the bright nest) */scene,camera,renderer,sky,get quality(){return q;},get pace(){return{q,at,scale,lite,done:slow.done,out:renderer.getPixelRatio(),px:renderer.getPixelRatio()*fine(),w:rt?.width,h:rt?.height};},get mood(){return moodName;},get grey(){return grey;},U,feet:new Set(),onQuality:new Set(),
   setQuality(n,auto,i=0){if(!Q[n])return;q=n;if(!auto){locked=true;slow.done=false;slow.before=slow.roof=0;}step(i);const s=Q[q].shadow,flip=renderer.shadowMap.enabled!==!!s;key.castShadow=!!s;renderer.shadowMap.enabled=!!s;if(s){key.shadow.mapSize.set(s,s);key.shadow.map?.dispose();key.shadow.map=null;}if(flip)scene.traverse(o=>{if(o.material)for(const m of[].concat(o.material))m.needsUpdate=true;});layout();for(const f of api.onQuality)f(q);},
   resize(w,h){W=w;H=h;camera.aspect=w/h;camera.updateProjectionMatrix();post.un.uAsp.value=w/h;layout();},
   setMood(n,s=0){if(!flat[n])return;moodName=n;to=flat[n];from.set(cur);md=Math.max(.001,s);toB=other(n);fromB.set(curB);mt=s>0?0:1;if(mt===1){cur.set(to);curB.set(toB);apply();}},
@@ -122,6 +122,7 @@ export function createGfx(ctx,canvas){
   render(dt=0){if(!resting)watch();T+=dt;U.uT.value=T;U.uWind.value=windK*(ctx.reduced?.25:1);parts.tick(T);
    if(mt<1){mt=Math.min(1,mt+dt/md);const e=mt*mt*(3-2*mt);for(let i=0;i<cur.length;i++){cur[i]=from[i]+(to[i]-from[i])*e;curB[i]=fromB[i]+(toB[i]-fromB[i])*e;}apply();}
    if(gt<1){gt=Math.min(1,gt+dt/gd);const e=gt*gt*(3-2*gt);grey=greyFrom+(greyTo-greyFrom)*e;}
+   {let f=0;if(!renderer.shadowMap.enabled)for(const o of api.feet){if(seen(o)===2)continue;let on=true;for(let p=o;p&&on;p=p.parent)on=p.visible;if(on){o.getWorldPosition(v);U.uFoot.value.set(v.x,v.y,v.z,.72*o.scale.x);f=1;break;}}if(!f)U.uFoot.value.w=0;}
    const P=post.un;P.uT.value=T;
    if(fl.on){fl.t+=dt/fl.d;const k=Math.min(1,fl.t),r=1.5*(1-Math.exp(-k*22))+1.5*k+68*k*k*k+10*k*k;P.uFl.value.set(fl.p.x,fl.p.y,fl.p.z,r);P.uFlE.value=Math.min(1,k*8)*(1-Math.max(0,(k-.72)/.28));if(k>=1){fl.on=false;grey=greyTo=0;gt=1;}}
    if(resting&&!stale)return;stale=false;const timed=probe.on&&!Z_lost()&&++probe.n>=20&&probe.n%3===0;let at=0;if(timed){sync();at=performance.now();}P.uGrey.value=api.drain!==1&&moodName!=='dusk'?1-Math.pow(1-grey,api.drain):grey;P.uBloom.value=bloomK;
