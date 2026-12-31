@@ -73,7 +73,7 @@ export function createSim(L,opt={}){
  function fall(why){if(S.mode==='tumble')return;S.why=why;S.falls++;S.here++;if(why==='seen')S.wallFalls++;S.flow*=.45;S.chain=0;fear(.7);S.mode='tumble';S.tT=0;S.fx=S.x;S.fy=S.y;S.bl=-1;S.draft=false;S.slip=false;
   // After several tries at one place a warm wind simply carries Ziki on: nobody is ever stuck.
   const bub=why==='fell'&&S.bubble>0;if(F&&S.x>=F.x0&&S.x<F.x1+9)FT.hits++;if(!bub){FT.slips++;FT.row=0;FT.far=Math.max(FT.far,S.x-FT.from);FT.from=S.x;}if(bub){S.bubble=0;S.falls--;S.here--;fire('pop',why);}
-  const carry=(bub||S.here>=(S.help?3:K.helpAt))&&S.perch<L.perches.length-1;let to=S.perch+(carry?1:0);if(!carry&&!easy)while(to>0&&L.perches[to].rest===false)to--;const p=L.perches[to];S.slideT=0;S.dive=false;S.leap=0;S.snapK=-1;told=-1;S.cometT=0;S.bugK=-1;S.tx=p.x;S.ty=p.y;S.carry=carry;if(carry&&!bub)S.help=true;S.to=to;fire(carry?'carry':'fall',why);}
+  if(bub)S.bubs=(S.bubs||0)+1;const carry=(bub&&!S.race||S.here>=(S.help?3:K.helpAt))&&S.perch<L.perches.length-1;let to=S.perch+(carry?1:0);if(!carry&&!easy)while(to>0&&L.perches[to].rest===false)to--;const p=L.perches[to];S.slideT=0;S.dive=false;S.leap=0;S.snapK=-1;told=-1;S.cometT=0;S.bugK=-1;S.tx=p.x;S.ty=p.y;S.carry=carry;if(carry&&!bub)S.help=true;S.to=to;fire(carry?'carry':'fall',why);}
  S.press=()=>{S.held=true;const shut=S.quiet<K.quiet,still=S.quiet;S.quiet=0;if(S.mode==='tumble'||S.done){return;}
   // the turn is the child's own: a press left over from the chase, or a finger that drums, does not count
   if(S.waitLook){if(!S.looked&&S.askT>K.ask&&(still>K.fresh||S.askT>6)){S.looked=true;S.walk=true;fire('look');}return;}

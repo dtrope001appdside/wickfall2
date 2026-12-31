@@ -11,7 +11,9 @@ const LANES=[-L0,0,L0],RING=[0,5,3,1,4,2],two=v=>Math.round(v/2)*2;
 export const worldsOf=n=>[0,1,2].map(i=>RING[(n*3+i+(n>>1))%6]);
 export const speedOf=l=>10+14.5*(1-Math.exp(-l/150));
 // how fast the wave is in a stretch, number by number
-export const waveOf=(land,world)=>[9,12.6,15.6,18,19.9,21.2][clamp(land,0,5)]*[.80,.88,.94,.99,1.03,1.06,1.09,1.11,1.13][Math.min(world,8)];
+// it never outruns a good runner: GOOD is the number that a careful player with every gate right has there
+const GOOD=[31,68,98,130,163,203];
+export const waveOf=(land,world)=>Math.min([9,12.6,15.6,18,19.9,21.2][clamp(land,0,5)]*[.80,.88,.94,.99,1.03,1.06,1.09,1.11,1.13][Math.min(world,8)],[.96,.965,.97,.975,.98][clamp(Math.min(world,8)-4,0,4)]*speedOf(GOOD[clamp(land,0,5)]+Math.max(0,Math.min(world,8)-4)*4.5));
 // every world begins with a little more speed. It is the same for everybody, so a friend's run is fair
 export const headStart=world=>Math.min(40,world*5);
 export const FILL=18,BLAZE=6.5; // sparks for the light to be full, seconds that it lasts
@@ -23,8 +25,8 @@ export function buildTrack(world=0,seed=null){const r=rng(seed==null?900+world*1
  for(let L=0;L<LANDS;L++){const v=waveOf(L,world)*1.12,end=-(L+1)*LAND;
   // the plate where a stretch begins, with its gate (none before the first)
   posts.push(z);floor(L?20:16,{land:L});
-  if(L){const g={z:z+7,w:at(),...sums(r,L,world<1?2:world<3?1:0),done:false};gates.push(g);for(const x of[-HALF,HALF])put({hw:.18,hh:2.2,hd:.3,x,y:2.2,z:g.z,kind:'post'});}
-  let last=-1,n=0;const wish=r.int(1,3);while(z>end+(L<LANDS-1?38:24)){const free=Math.max(7,v*.75);let k;do k=r.int(0,7);while(k===last||(L===0&&(k===5||k===6)));last=k;n++;
+  if(L){const g={z:z+7,w:at(),...sums(r,L,world<1?2:world<3?1:world<6?0:world<8?-1:-2),done:false};gates.push(g);for(const x of[-HALF,HALF])put({hw:.18,hh:2.2,hd:.3,x,y:2.2,z:g.z,kind:'post'});}
+  let last=-1,n=0;const wish=r.int(1,3);while(z>end+(L<LANDS-1?38:24)){const free=Math.max(7,v*.75);let k;do k=r.int(0,world>1?10:7);while(k===last||(L===0&&(k===5||k===6)));last=k;n++;
    if(n===wish&&(L||world)){const s=floor(14);gifts.push({x:r.pick(LANES),y:1.25,z:s.z,kind:GIFTS[r.int(0,3)],got:0});}
    if(k===0){ // a hole across, sparks in an arc over it
     floor(free);const x=r.pick(LANES),z0=z,w=hole(clamp(v*.34,3,world?6.4:4.6));for(let i=0;i<5;i++)spark(x,.8+Math.sin((i+.5)/5*Math.PI)*1.5,z0-w*(i+.5)/5);floor(4);}
@@ -37,6 +39,12 @@ export function buildTrack(world=0,seed=null){const r=rng(seed==null?900+world*1
    else if(k===5){ // stones over the void
     const n=3,g=two(clamp(v*.22,2,3.6));floor(5);let z0=z,x;for(let i=0;i<n;i++){z-=g;x=r.pick(LANES)*.8;put({hw:1.6,hh:.4,hd:1.9,x,y:-.4,z:z-2,kind:'stone',w:at()});spark(x,.8,z-2);spark(x,1.8,z-4-g/2);z-=4;}z-=g;holes.push({d:-(z0+z)/2,len:z0-z});floor(5);}
    else if(k===6){const s=floor(free+8),b={x:0,y:6.55,z:s.z-1,len:5.1,r:.98,a:.62,v:.32+L*.02,p:r(),w:at()};W.balls.push(b);line(0,s.z+2,4);}
+   else if(k===8){ // under a rail and at once over a hole
+    const s=floor(free+9),z0=s.z-(free+9)/2;on({hw:HALF,hh:1.1,hd:.3,x:0,y:1.16+1.1,z:z0+Math.min(8,v*.42),kind:'rail'});const x=r.pick(LANES);line(x,z0+Math.min(8,v*.42)+3,2,1.6);const w=hole(clamp(v*.26,3,5));for(let i=0;i<4;i++)spark(x,.8+Math.sin((i+.5)/4*Math.PI)*1.5,z0-w*(i+.5)/4);floor(6);}
+   else if(k===9){ // stairs of walls: the open lane moves from one side to the other
+    const g=Math.max(9,v*.62),s=floor(free+g*2+5),q=r()<.5?-1:1;for(let i=0;i<3;i++){const e=(i-1)*q,z1=s.z+g-i*g;for(const x of LANES)if(Math.abs(x-e*L0)>.1)on({hw:1.12,hh:1.7,hd:.45,x,y:1.7,z:z1,kind:'wall',v:i%2});line(e*L0,z1+1.7,3);}}
+   else if(k===10){ // two balls that swing against each other
+    const g=Math.max(9,v*.6),s=floor(free+g+6),p=r();for(const i of[0,1])W.balls.push({x:0,y:6.55,z:s.z+g/2-i*g,len:5.1,r:.98,a:.62,v:.32+L*.02,p:p+i*.5,w:at()});line(0,s.z+g/2+2,3);}
    else{const s=floor(free+3),x=r.pick(LANES);put({hw:1.1,hh:.12,hd:1.1,x,y:.12,z:s.z,kind:'pad',pad:13,push:0,soft:true,w:at()});for(let i=0;i<4;i++)spark(x,2.8+Math.sin((i+.5)/4*Math.PI)*1.2,s.z-2-i*v*.17);}
   }floor(z-end>0?z-end:4);}
  posts.push(z);floor(76,{end:true});W.index();
@@ -54,14 +62,14 @@ export const gateGives=g=>g.n;
 // ---- one run
 export function createRun(world,seed=null,ease=world){const T=buildTrack(world,seed),R={...T,level:headStart(world),wave:18,hold:0,land:0,t:0,over:null,near:0,got:0,gateK:0,light:0,blaze:0,blazes:0,magnet:0,shield:0,wind:0,smashed:0,chain:0,topChain:0,chainT:0,ev:[]};
  R.W.speed=speedOf(R.level);R.W.floor=-9;R.W.auto=true;const near0=world?4.6:6.4;
- R.step=(B,dt)=>{if(R.over)return;R.t+=dt;const d=-B.z,land=clamp(Math.floor(d/LAND),0,LANDS-1);if(land>R.land){R.land=land;R.ev.push({k:'land',n:land});}
+ R.step=(B,dt)=>{if(R.over)return;R.t+=dt;if(R.bumpT>0)R.bumpT-=dt;const d=-B.z,land=clamp(Math.floor(d/LAND),0,LANDS-1);if(land>R.land){R.land=land;R.ev.push({k:'land',n:land});}
   // the wave waits a moment at the start, and it never falls so far back that it is forgotten. The light holds it back
   const v=waveOf(clamp(Math.floor(-R.wave/LAND),0,5),ease)*(R.blaze>0?.62:1);
   // once in every stretch the wave rears up and really comes close, whoever runs. Then it lets go, until the last metres
-  R.surge=Math.max(0,(R.surge||0)-dt);const home=d>T.length-95&&d<T.length;if((home?!R.home:d>(land+.5)*LAND&&R.surged!==land)&&R.blaze<=0&&R.t>7){if(home)R.home=1;R.surged=land;R.surge=home?9:3.4;R.ev.push({k:home?'last':'surge'});}
-  if(R.hold>0)R.hold-=dt;else if(R.t>2.4)R.wave-=v*dt;let gap=R.wave-B.z;if(gap>18){R.wave=B.z+18;gap=18;}if(R.surge>0&&R.hold<=0&&R.blaze<=0&&gap>near0)R.wave=B.z+near0+(gap-near0)*Math.exp(-4*dt);if(R.t<(ease?11:18)&&ease<3&&R.wave-B.z<4)R.wave=B.z+4; /* nobody new is caught in the first seconds */R.gap=R.wave-B.z;R.near=clamp(1-R.gap/15);
+  R.surge=Math.max(0,(R.surge||0)-dt);const home=d>T.length-95&&d<T.length;if((home?!R.home:d>(land+.5)*LAND&&R.surged!==land)&&R.blaze<=0&&R.t>9&&!(R.bumpT>0)){if(home)R.home=1;R.surged=land;R.surge=home?9:3.4;R.aim=Math.max(near0,(R.wave-B.z)*(home?.45:.6));R.ev.push({k:home?'last':'surge'});}
+  if(R.hold>0)R.hold-=dt;else if(R.t>2.4)R.wave-=v*dt;let gap=R.wave-B.z;if(gap>18){R.wave=B.z+18;gap=18;}if(R.surge>0&&R.hold<=0&&R.blaze<=0&&gap>R.aim)R.wave=B.z+R.aim+(gap-R.aim)*Math.exp(-3*dt);if(R.t<(ease?11:18)&&R.wave-B.z<4)R.wave=B.z+4; /* nobody new is caught in the first seconds */R.gap=R.wave-B.z;R.near=clamp(1-R.gap/15);
   if(R.near>.4)R.close=(R.close||0)+dt;else if(R.close>.4&&R.near<.42){R.close=0;R.ev.push({k:'escape'});}
-  for(const g of R.gates)if(!g.done&&B.z<g.z){g.done=true;const s=B.x<0?g.L:g.R,o=B.x<0?g.R:g.L,a=gateGives(s),b=gateGives(o);const good=a>=b;R.level+=good?a:a>>1;if(good){R.wave+=6;if(R.blaze<=0)R.light=Math.min(.97,R.light+.3);}R.ev.push({k:'gate',a:good?a:a>>1,good,s});}
+  for(const g of R.gates)if(!g.done&&B.z<g.z){g.done=true;const s=B.x<0?g.L:g.R,o=B.x<0?g.R:g.L,a=gateGives(s),b=gateGives(o);const good=a>=b;if(good)R.level+=a;else R.wave-=Math.min(4,Math.max(0,R.wave-B.z-3.5));if(good){R.wave+=6;if(R.blaze<=0)R.light=Math.min(.97,R.light+.3);}R.ev.push({k:'gate',a:good?a:0,good,s,z:g.z});}
   for(const g of R.gifts)if(!g.got&&Math.abs(g.z-B.z)<1.1&&Math.abs(g.x-B.x)<1.25&&Math.abs(g.y-B.y-.7)<1.5){g.got=R.W.t;if(g.kind==='magnet')R.magnet=8;else if(g.kind==='shield')R.shield=1;else if(g.kind==='wind')R.wind=4;else if(g.kind==='back'){R.wave=B.z+18;R.surge=0;}R.ev.push({k:'gift',g});}
   if(!R.glow.got&&Math.abs(R.glow.z-B.z)<1.6&&Math.abs(R.glow.x-B.x)<1.5&&R.glow.y-B.y<2.1){R.glow.got=R.W.t;R.ev.push({k:'glow',g:R.glow});}
   // whoever missed it meets it again, one and a half stretches on, for as long as there is road
@@ -71,7 +79,9 @@ export function createRun(world,seed=null,ease=world){const T=buildTrack(world,s
   R.magnet=Math.max(0,R.magnet-dt);R.W.magnet=R.blaze>0||R.magnet>0?3.1:1.15;R.W.smash=R.blaze>0||R.shield>0;R.wind=Math.max(0,R.wind-dt);
   R.W.speed=speedOf(R.level)*(R.blaze>0?1.12:1)*(R.wind>0?1.22:1);
   if(d>=T.length+4)R.over='end';else if(R.gap<=.6)R.over='wave';};
+ // once in a run: on from the last gate, with the number of that moment
+ R.from=o=>{R.level=o.level;R.land=o.land;R.surged=o.land;R.got=o.got;R.t=3;R.wave=o.z+15;R.hold=1.2;for(const g of R.gates)if(g.z>=o.z)g.done=true;};
  R.spark=()=>{R.level++;R.got++;R.chain++;R.chainT=1.5;R.topChain=Math.max(R.topChain,R.chain);if(R.blaze<=0&&(R.light+=1/FILL)>=.999){R.light=1;R.blaze=BLAZE;R.blazes++;R.ev.push({k:'blaze'});}};
  // a knock costs some of the light, never the speed
- R.knock=()=>{if(R.blaze<=0)R.light=Math.max(0,R.light-.25);R.chain=0;};
+ R.knock=()=>{R.bumpT=3;if(R.blaze<=0)R.light=Math.max(0,R.light-.25);R.chain=0;};
  return R;}

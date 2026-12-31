@@ -39,14 +39,14 @@ export function moveBody(W,B,I){const dt=STEP;B.px=B.x;B.py=B.y;B.pz=B.z;B.landT
  if(il>.6&&along>.35&&sp>K.run*.7)B.flow=min(1,B.flow+dt/2.6);else B.flow=max(0,B.flow-dt/(il>.3?.8:.35));
  const base=(W.speed??(K.run+(K.top-K.run)*B.flow))*W.mul*(B.mul||1),hopUp=1+.035*min(B.hops,4);let cap=base*hopUp;B.cap=cap;
  // slide
- if(I.slide&&B.slideT<=0&&B.slideW<=0&&B.stun<=0){B.slideT=K.slide*W.slideMul;const a=il>.2?Math.atan2(iz,ix):B.yaw,v=max(sp,cap)*K.slideUp;B.vx=cos(a)*v;B.vz=sin(a)*v;if(!B.on)B.vy=min(B.vy,-7);say(W,B,'slide');sp=v;}
+ if(I.slide&&B.slideT<=0&&B.slideW<=0&&B.stun<=0){B.slideT=K.slide*W.slideMul;const a=il>.2?Math.atan2(iz,ix):B.yaw,v=min(max(sp,cap),cap*1.08)*K.slideUp;/* a slide never builds on the slide before it */B.vx=cos(a)*v;B.vz=sin(a)*v;if(!B.on)B.vy=min(B.vy,-7);say(W,B,'slide');sp=v;}
  if(B.slideT>0){B.slideT-=dt;if(B.slideT<=0){let low=false;for(const s of W.near(B.z))if(!s.ghost&&W.there(s)&&W.over(s,B.x,B.z,K.r*.6)&&s.y-s.hh>B.y+.1&&s.y-s.hh<B.y+W.tall)low=true;if(low)B.slideT=.05;else B.slideW=K.wait;}
   const a=Math.atan2(B.vz,B.vx);if(il>.2){const w=Math.atan2(iz,ix);let d=Math.atan2(sin(w-a),cos(w-a));d=clamp(d,-2.6*dt,2.6*dt);const v=max(cap*.9,sp-cap*.35*dt);B.vx=cos(a+d)*v;B.vz=sin(a+d)*v;}}
  else{const A=(B.on?(il>.05?K.acc:K.stop):K.air)*(W.speed?max(1,W.speed/9):1)*dt,tx=ix*cap,tz=iz*cap,dx=tx-B.vx,dz=tz-B.vz,d=hypot(dx,dz),k=(!B.on&&il<.05)?.25:(!B.on&&along>.6&&sp>cap)?.12:1;if(d>1e-6){const q=min(1,A*k/d);B.vx+=dx*q;B.vz+=dz*q;}}
  if(il>.15&&B.stun<=0){const w=Math.atan2(iz,ix);B.yaw+=Math.atan2(sin(w-B.yaw),cos(w-B.yaw))*(1-Math.exp(-16*dt));}
  // jump
  if(B.buf>0&&(B.on||B.air<K.coyote)&&B.stun<=0&&!W.noJump){let roof=false;if(isLow(B))for(const s of W.near(B.z))if(!s.ghost&&W.there(s)&&W.over(s,B.x,B.z,K.r*.6)&&s.y-s.hh>B.y+.1&&s.y-s.hh<B.y+W.tall)roof=true;
-  if(!roof){B.hops=B.landT<K.hop?B.hops+1:0;B.buf=0;B.vy=K.jump*W.jumpMul+max(0,(B.on?.dy||0)/STEP*.6);B.on=null;B.air=9;B.cut=false;if(B.slideT>0){B.slideT=0;say(W,B,'long');}say(W,B,'jump',{n:B.hops});}}
+  if(!roof){B.hops=B.landT<K.hop?B.hops+1:0;B.buf=0;B.vy=K.jump*W.jumpMul+max(0,(B.on?.dy||0)/STEP*.6);B.on=null;B.air=9;B.cut=false;if(B.slideT>0){B.slideT=0;B.slideW=K.wait*1.6;say(W,B,'long');}say(W,B,'jump',{n:B.hops});}}
  if(!I.hold&&!B.cut&&B.vy>2&&!B.on){B.vy*=K.cut;B.cut=true;}
  if(B.on&&B.landT>K.hop*2)B.hops=0;
  {B.vy-=(B.vy>0?K.gUp:K.gDown)*dt;B.vy=max(B.vy,-26);}

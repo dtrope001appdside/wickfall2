@@ -39,4 +39,6 @@ export const PAINT=[
  {t:['#c0caf0','#4a58a8','#2448b0','#6a3ab0','#8affe0','#d0f8ff','#93a6e0'],lum:1.35,s:[1,.9,1.2,1],a:['#3affa0','#8a4aff',.42]},
  {t:['#b8c4c4','#3a7488','#0c8a9a','#e8603a','#ffe6a0','#ffb8a0','#8fb0bc'],lum:1.1,s:[1,.9,1.1,1],a:['#40ffb0','#4060ff',0]},
  {t:['#e4c8a0','#3a5a9c','#e8283a','#1c6ae0','#ffd850','#ff9ab8','#3f74d2'],lum:1.3,s:[1,1,.8,1],a:['#40ffb0','#4060ff',0]}];
-
+// the shadow chase (rush): the same six places after dark, so that the light Ziki carries counts: [sky low, air, light from above, moon]
+const NIGHT=[['#123a58','#0c2c40','#4f86d8','#cfe4ff'],['#4a1c50','#241640','#7a78e0','#ffd0c0'],['#1c2a78','#141848','#6a78f0','#c8dcff'],['#20408c','#122858','#5a80e8','#e0ecff'],['#14405a','#0c2838','#4a90c0','#d0f0ff'],['#5a1c70','#241048','#8a60e8','#ffc8f0']];
+{const MOODS=DASH_MOODS;['jungle','forge','crystal','sky','storm','city'].forEach((w,i)=>{const n=NIGHT[i],m=MOODS['d.'+w];MOODS['d.'+w+'.hunt']={...m,top:'#050a2c',mid:n[1],hor:n[0],sun:'#dfe8ff',sunK:.5,sunD:[.16,.3,-1],disc:.07,star:1.4,cloud:.4,key:n[3],keyK:.95,rim:n[3],rimK:1.1,skyL:n[2],skyK:.62,gnd:n[0],gndK:.32,fog:n[1],fogS:n[0],fogL:n[0],fp:[44,.0085,-14,.03],exp:1.16,sat:1.0,con:1.04,lift:'#101a50',gain:'#ffffff',vig:.36,bloom:.7,shaft:.4};MOODS['d.'+w+'.hunt.then']=MOODS['d.'+w+'.then'];});}

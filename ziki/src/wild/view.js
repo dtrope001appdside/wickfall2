@@ -148,7 +148,7 @@ export function createView(ctx,L,chap,sim){
    // --- camera (cam.js): leaves room ahead, opens with speed, always holds the next blossom
    const upright=camera.aspect<.8,fov=fovFor(camera.aspect);if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix();}
    cam.update(dt,x,y,{a:camera.aspect,t:Math.tan(fov*Math.PI/360),turn:!!turn||asks,walk:S.walk&&!turn&&!S.done,still:view.still,breathe:(view.breathe||0)+(S.cometT>0?3:0)+(S.leap?3.5:0)});
-   zs=damp(zs,(upright?1.92:1.5)*(view.still?(upright?.75:.84):1),first?1e3:4,dt);Z.root.scale.setScalar(zs);const hw=cam.w/2;
+   zs=damp(zs,(upright?2.45:1.86)*(view.still?(upright?.75:.84):1),first?1e3:4,dt);Z.root.scale.setScalar(zs);const hw=cam.w/2;
    first=false;near=damp(near,Math.max(st.shiver>.4?1:0,st.blink>0?1.6:0),st.blink>0?14:6,dt);st.blink-=dt;roll=damp(roll,ctx.reduced?0:H.near*.028*Math.sin(tm*1.7)+(sw&&!S.chasing?-S.w*.0022:0),4,dt);
    camera.position.set(cam.x-(upright?0:.3),cam.y+.9-cam.kick*.4,cam.d*(1-near*(ctx.reduced?0:.035)));camera.lookAt(cam.x,cam.y,0);if(Math.abs(roll)>1e-4)camera.rotateZ(roll);
    V.set(x,y+.5,0);gfx.setFocus(V);
@@ -192,7 +192,7 @@ export function createView(ctx,L,chap,sim){
    arc.count=an;if(an)arc.instanceMatrix.needsUpdate=true;
    // Ziki stays in sight: a pale line round the figure and a quiet patch behind it, except among the leaves that should hide it
    {let hide=0;for(let k=0;k<L.walls.length;k++){const w=L.walls[k];if(x<w.x0-3)break;if(x<w.x1+2)hide=1;}clearK=damp(clearK,hide||S.done||turn||S.walk?0:1,6,dt);wallK=damp(wallK,hide?1:0,7,dt);
-    skinC.set(skinNow());const l=skinC.r*.3+skinC.g*.56+skinC.b*.14,pale=l<.24&&!chap.dark;shC.lerp(pale?shPale:shDark,Math.min(1,dt*5));shA=damp(shA,(pale?.6:chap.dark?.78:l>.45?.52:.64)*clearK,5,dt);addShade(x+.25*zs,y+.42*zs,(upright?6.8:5.6)*(chap.dark?1.15:1),shC,shA);
+    skinC.set(skinNow());const l=skinC.r*.3+skinC.g*.56+skinC.b*.14,pale=l<.24&&!chap.dark;shC.lerp(pale?shPale:shDark,Math.min(1,dt*5));shA=damp(shA,(pale?.6:chap.dark?.78:l>.45?.56:.66)*clearK,5,dt);addShade(x+.25*zs,y+.42*zs,(upright?8.4:6.8)*(chap.dark?1.15:1),shC,shA);
     if(chap.dark)rimC.copy(rimN);else rimC.copy(skinC).multiplyScalar(.2).lerp(rimD,.35).lerp(rimP,wallK);Z.rim(cam.w/ctx.ui.W*lerp(upright?1.4:1.1,1.6,wallK),rimC);if(wallK>.05)addHalo(x+.1,y+.5,-.25,3.4,cW,.38*wallK);}
    if(st.drain>0){st.drain-=dt;st.dT=(st.dT||0)-dt;if(st.dT<0){st.dT=.11;V.set(x-.3,y+.6,.2);gfx.burst('petal',V,view.drainC);gfx.burst('spark',V,view.drainC);}addHalo(x-1.2*(1.6-st.drain),y+.6,-.2,4.5,C2.set(view.drainC),.5*Math.min(1,st.drain*2));}
    addHalo(x+.1,y+.55,-.6,4.2,cW,chap.dark?.3:.12);

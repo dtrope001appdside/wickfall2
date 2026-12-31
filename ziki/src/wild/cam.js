@@ -14,7 +14,7 @@ export function createCam(L,S){
   c.v=damp(c.v,v,v>c.v?4.5:1.5,dt);
   let nx=null,n2=null;for(let i=0;i<L.blossoms.length;i++){const b=L.blossoms[i];if(b.x>x+1.2&&!(sw&&i===S.bl)){if(b.x-x<17){nx=b;n2=L.blossoms[i+1];}break;}}
   const base=up?15:mid?17:19;
-  let back=up?2.75:Math.max(3.6,base*.23);if(S.chasing)back+=up?2.9:3;if(sw)back+=up?.9:1.2;
+  let back=up?3.35:Math.max(3.6,base*.23);if(S.chasing)back+=up?2.9:3;if(sw)back+=up?.9:1.2;
   const slip=S.mode==='run'&&br&&br.slip,ahead=slip?c.v*1.5:c.v*AHEAD+.6;if(slip)back+=up?.9:1;
   let w=Math.max(base+breathe,back+ahead);if(!up)w=Math.max(w,base+clamp(Math.hypot(S.vx,S.vy)-6,0,8)*.3);
   let left=x-back,right=left+w;
@@ -32,13 +32,13 @@ export function createCam(L,S){
   // a shell that hangs high is in the picture before it is reached
   if(L.echoes)for(let i=0;i<L.echoes.length;i++){const e=L.echoes[i];if(!S.echo[i]&&e.x>x-.5&&e.x-x<11)hi=Math.max(hi,Math.min(e.y+1.4,y+10.5));}
   h=Math.max(h,minH);if(!up)h=Math.max(h,(hi-lo)/.9);w=h*a;
-  const cx=up?(left+right)/2:left+w/2,cy=still?y+h*still.up:turn||walk||S.done?y+(up?4.1:1.9):(hi+lo)/2+(up?h*.095:0);
+  const cx=up?(left+right)/2:left+w/2,cy=still?y+h*still.up:S.card&&up?y-h*.27:turn||walk||S.done?y+(up?4.1:1.9):(hi+lo)/2+(up?h*.095:0);
   const k=c.first?1e3:1;
   // the camera travels at Ziki's pace, so it never trails behind; the rest is only easing
   c.vw=damp(c.vw,tum||S.waitLook||S.done?0:Math.max(0,S.vx),sw?2.6:5,dt);c.x+=c.vw*dt*(c.first?0:1);
   c.x=damp(c.x,cx,5*k,dt);c.y=damp(c.y,cy,(S.mode==='tumble'?5:2.9)*k,dt);c.w=damp(c.w,w,(w>c.w?5:1.1)*k,dt);
   // the ground rules, whatever the easing does
-  if(!still&&!turn&&!walk&&!S.done){const hw=c.w/2,mg=tum?3.6:up?1.4:2.2;if(x<c.x-hw+mg)c.x=x+hw-mg;const need=x+(tum?0:Math.max(pace,S.mode==='swing'?0:S.vx)*1.52);if(need>c.x+hw)c.x=need-hw;if(x<c.x-hw+mg-.1){c.x=x+c.w/2-mg+.1;c.w=damp(c.w,(need-x)+mg-.1,14,dt);}}
+  if(!still&&!turn&&!walk&&!S.done){const hw=c.w/2,mg=tum?3.6:up?2.05:2.5;if(x<c.x-hw+mg)c.x=x+hw-mg;const need=x+(tum?0:Math.max(pace,S.mode==='swing'?0:S.vx)*1.52);if(need>c.x+hw)c.x=need-hw;if(x<c.x-hw+mg-.1){c.x=x+c.w/2-mg+.1;c.w=damp(c.w,(need-x)+mg-.1,14,dt);}}
   c.h=c.w/a;if(y<c.y-c.h/2+2)c.y=y+c.h/2-2;
   c.first=false;c.d=c.h/(2*t);c.left=c.x-c.w/2;c.right=c.x+c.w/2;c.top=c.y+c.h/2;c.kick=damp(c.kick,0,8,dt);return c;};
  return c;
