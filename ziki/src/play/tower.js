@@ -10,10 +10,10 @@ export default P=>{const {S,ctx,ui}=P;let stack,fall,hang,lives=3,misses,row=0,G
  const topY=()=>stack.length?stack[stack.length-1].y+stack[stack.length-1].h:base();
  const bend=y=>Math.sin(T*1.7)*A*Math.pow(Math.max(0,y-base())/6,1.25);
  const topX=()=>(stack.length?stack[stack.length-1].x:0)+bend(topY());
- function next(){const r=list[li++%list.length],p=P.pal(r),s=(giant?1.25:.8)*(1+(R()-.5)*.12);p.root.scale.setScalar(s);S.add(p.root);hang={p,s,h:p.h*s*.9,w:p.w*s,t:0,ph:(R()<.5?-1:1)*Math.PI/2,big:giant};giant=false;}
+ function next(){const r=list[li++%list.length],p=P.pal(r),s=(giant?1.25:.8)*(1+(R()-.5)*.12);p.root.scale.setScalar(s);S.add(p.root);hang={p,s,h:p.h*s*.9,w:p.w*s,t:0,ph:(R()<.5?-1:1)*Math.PI/2,big:giant,gate:.4,w0:P.ease(1.75,2.6)};giant=false;}
  const rope=()=>geo('rope',G=>{G.tube([V(0,0,0),V(.03,2,0),V(-.03,4,0),V(0,6,0)],()=>.035,{rad:6,seg:10,c:()=>C('#5a8a3a'),uv:[0,0]});for(let i=0;i<13;i++)G.in(M(0,.3+i*.45,0,0,i*2.1,0).multiply(M(0,0,0,.9)),q=>q.leaf({len:.24,wid:.15,seg:3,bend:.3,c0:C('#3f9a3a'),c1:C('#a2e65c')}));});
  const lay=()=>{port=ui.portrait;};
- const view=(y,x)=>port?{x,y:y+.15,z:0,w:4.2,h:6.4,rx:.5,ry:.6,rw:1,rh:.86,yaw:0,pitch:2}:{x,y:y+.35,z:0,w:7,h:5,rx:.5,ry:.58,rw:1,rh:.9,yaw:0,pitch:2};
+ const view=(y,x)=>port?{x,y:y+.15,z:0,w:4.4,h:6.9,rx:.5,ry:.575,rw:1,rh:.86,yaw:0,pitch:2}:{x,y:y+.35,z:0,w:7,h:5.7,rx:.46,ry:.56,rw:1,rh:.9,yaw:0,pitch:2};
  let vine=null;
  return{icon:'tower',voice:'p.tower',music:'hero',
   start(){lives=P.level<2?5:4;GOAL=12+P.level;TOP=GOAL*.72+1.6;far=FAR[P.round%4];healed=early=false;S.enter({biome:'nest',mood:'morning',seed:'tower'});S.size=1.35;S.rig.position.set(0,0,0);S.yaw=S.yawTo=-.12;stack=[];lost=[];hearts=0;misses=row=0;combo=0;score=0;T=0;A=.02;camY=1.9;camX=0;over=false;ot=0;giant=false;wob=0;first=true;topped=false;li=0;lay();list=P.roster().slice(0,24);for(let i=list.length-1;i>(ctx.save.data.play.made.length?1:0);i--){const lo=ctx.save.data.play.made.length?1:0,j=lo+(R()*(i+1-lo)|0);[list[i],list[j]]=[list[j],list[i]];}
@@ -24,13 +24,13 @@ export default P=>{const {S,ctx,ui}=P;let stack,fall,hang,lives=3,misses,row=0,G
    moon=S.add(new THREE.Group());moon.add(mesh(geo('far.'+far,G=>{if(far!=='moon')return faraway(G,far);G.lump({r:[1.9,1.9,1.5],d:7,amp:0,c:(t,ny,e)=>{const n=noise(e[0]*2.3+4,e[1]*2.3,e[2]*2);return mix([1.1,1.0,.66],[.86,.74,.42],sat((n-.62)*5));}});for(const s of[-1,1]){G.in(M(s*.5,.2,1.42,0,s*.25),z=>z.lump({r:[.13,.2,.06],d:2,amp:0,c:()=>C('#3a2a3a')}));G.in(M(s*.46,.28,1.49),z=>z.lump({r:[.045,.06,.03],d:1,amp:0,c:()=>[1.2,1.2,1.2]}));G.in(M(s*.86,-.1,1.24,0,s*.4),z=>z.lump({r:[.2,.12,.05],d:2,amp:0,c:()=>C('#ff9aa8')}));}G.tube([V(-.32,-.2,1.5),V(-.16,-.34,1.52),V(0,-.38,1.53),V(.16,-.34,1.52),V(.32,-.2,1.5)],()=>.035,{rad:6,seg:12,c:()=>C('#3a2a3a'),uv:[0,0]});})));moon.position.set(port?1.0:2.2,base()+TOP+1.5,-3.4);
    S.shot(view(camY,0),0);next();},
   resize(){lay();},
-  tap(){if(over)return;if(!hang||fall)return;if(hang.t<.4){P.sfx('p.creak');return;}first=false;fall=hang;hang=null;fall.vy=0;fall.vx=0;fall.p.mood('joy');P.sfx('p.boing',{pitch:1.25});},
+  tap(){if(over)return;if(!hang||fall)return;if(hang.t<hang.gate){hang.gate=Math.min(3/hang.w0,hang.t+.5);P.sfx('p.creak');return;}first=false;fall=hang;hang=null;fall.vy=0;fall.vx=0;fall.p.mood('joy');P.sfx('p.boing',{pitch:1.25});},
   key(c){if(c==='Space'||c==='ArrowDown')this.tap();},
   update(dt){T+=dt;if(!over&&T%2.6<dt)P.sfx(A>.24?'p.warn':'p.creak');moon.rotation.z=.05*Math.sin(T*.8);moon.rotation.y=.16*Math.sin(T*.6);A=damp(A,Math.min(A,.34),.4,dt);const ty=topY(),lv=P.level;
    const goY=over?null:Math.max(1.9,ty+.75);if(!over){camY=damp(camY,goY,3.2,dt);camX=damp(camX,topX()*.7,3,dt);S.follow(view(camY,camX),9,dt);}
    const hi=clamp((S.cur.y-1.9)/(TOP-1));let i=0;while(i<SKY.length-2&&hi>SKY[i+1][1])i++;ctx.gfx.mixMood(SKY[i][0],SKY[i+1][0],smooth((hi-SKY[i][1])/(SKY[i+1][1]-SKY[i][1])));ctx.gfx.setFocus(V(0,S.cur.y-.4,0));
    // the one on the vine
-   const pivot=ty+6.1;if(hang){const h=hang;h.t+=dt;const w=P.ease(1.75,2.6)*(1+score*.012)*(row>1?.65:1),amp=P.ease(.295,.385)*(port?1:1.15),a=Math.sin(h.t*w+h.ph)*amp,L=3.65-h.h*.5;h.x=topX()*.6+Math.sin(a)*L*1.25;h.y=pivot-Math.cos(a)*L-h.h*.5;h.p.root.position.set(h.x,h.y+(1-ease.back(clamp(h.t*3)))*2,0);h.p.lean=a*1.1;h.p.update(dt);
+   const pivot=ty+6.1;if(hang){const h=hang;h.t+=dt;const w=P.ease(1.75,2.6)*(1+score*.012)*(row>1?.65:1),amp=P.ease(.295,.36)*(port?1:1.15),a=Math.sin(h.t*w+h.ph)*amp,L=3.65-h.h*.5;h.x=topX()*.6+Math.sin(a)*L*1.25;h.y=pivot-Math.cos(a)*L-h.h*.5;h.p.root.position.set(h.x,h.y+(1-ease.back(clamp(h.t*3)))*2,0);h.p.lean=a*1.1;h.p.update(dt);
      vine.visible=true;vine.position.copy(h.p.root.position);vine.position.y+=h.h*.98;vine.rotation.z=-a*.9;}
    else if(vine){vine.position.y+=dt*7;if(fall)vine.rotation.z*=.97;}
    if(fall){const f=fall;f.vy-=17*dt;f.y+=f.vy*dt;f.p.root.position.set(f.x,f.y,0);f.p.lean=damp(f.p.lean,0,8,dt);f.p.update(dt);const tx=topX(),prev=stack[stack.length-1],dx=f.x-tx,reach=((prev?prev.w:.75)+f.w*.55)*P.ease(1,.88)*(row>1?1.3:1);
@@ -44,7 +44,7 @@ export default P=>{const {S,ctx,ui}=P;let stack,fall,hang,lives=3,misses,row=0,G
   drawUI(g){const s=P.K.safe(),u=ui.u,z=13*u;{const q=z*.78,w=lives*q*2+q*1.1;P.K.glass(ui.mx(s.r-w,w),s.t+7*u,w,q*3.4,{r:q*1.7,a:.6,shadow:false});for(let i=0;i<lives;i++)leaf(g,ui.mx(s.r-q*1.5-i*q*2),s.t+7*u+q*1.7,q,i<lives-misses);}
    // how far to the moon
    if(!over){const x=ui.mx(s.r-12*u),y0=ui.H*.78,y1=ui.H*.24,k=clamp(score/GOAL);g.lineCap='round';g.lineWidth=9*u;g.strokeStyle='rgba(6,34,42,.5)';g.beginPath();g.moveTo(x,y0);g.lineTo(x,y1);g.stroke();g.strokeStyle='#ffd23f';g.lineWidth=5*u;g.beginPath();g.moveTo(x,y0);g.lineTo(x,lerp(y0,y1,k));g.stroke();g.beginPath();g.arc(x,y1-13*u,11*u,0,7);g.fillStyle='#ffeaa0';g.fill();star(g,x,lerp(y0,y1,k),8*u,'#ff7fb6');}
-   if(first&&T>2.2)P.hand(ui.W/2,ui.H*.62);},
+   if(first&&T>2.2){const h=hang?S.screen(V(hang.x,hang.y-.1,0)):null;h?P.hand(h.x,h.y):0;}},
   stop(){for(const s of [...stack||[],...lost||[],hang,fall])s?.p.dispose();stack=[];lost=[];hang=fall=null;},
   get score(){return score;},get auto(){return{hang,fall,topX,over,get w(){return stack.length;},A,misses};}};
  // where the tower goes: the moon, a planet with rings, a whale with a star on its nose, a castle on a cloud
@@ -69,5 +69,5 @@ export default P=>{const {S,ctx,ui}=P;let stack,fall,hang,lives=3,misses,row=0,G
   for(let n=0;n<2;n++)for(let i=0;i<stack.length;i++)for(let j=i+1;j<stack.length;j++){const a=stack[i],c=stack[j],p=a.b,q=c.b,dx=q.x-p.x,dy=(q.y-p.y)*.9,dz=q.z-p.z,need=(a.w+c.w)*.92,l=Math.hypot(dx,dy,dz)||.01;if(l<need){const f=(need-l)*.3/l,u=Math.abs(dy)>need*.45?1:.15;p.x-=dx*f;q.x+=dx*f;p.z-=dz*f;q.z+=dz*f;if(u===1){const up=dy>0?q:p;up.y+=Math.abs(dy)*f*1.2;if(up.vy<0)up.vy*=.6;}}}
   for(const s of stack){const q=s.b,lim=port?1.5:3.3;q.vy-=15*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.z=clamp(q.z+q.vz*dt,-.6,1.15);if(q.z<=-.6||q.z>=1.15)q.vz*=-.5;if(q.y<=0)q.vz*=1-3*dt;if(Math.abs(q.x)>lim){q.vx*=-.7;q.x=clamp(q.x,-lim,lim);}if(q.y<0){q.y=0;if(q.vy<-2){q.vy*=-.46;s.p.squash(-4);if(q.n++<2&&R()<.5)P.sfx('p.land',{pitch:.8+R()*.8});}else q.vy=0;q.vx*=.7;q.vr*=.4;q.r=damp(q.r,Math.round(q.r/6.283)*6.283,8,dt);}else q.r+=q.vr*dt;s.p.root.position.set(q.x,q.y,q.z+.2);s.p.lean=q.r;s.p.update(dt);}
   if(was<b+.7&&ot>=b+.7){S.rig.position.z=1.5;P.sfx('p.giggle');S.ziki.pose('cheer');}
-  if(was<b+2.2&&ot>=b+2.2){const l=P.level;P.done({score,stars:score>=Math.ceil(GOAL*.8)&&misses<=lives-2?3:score>=Math.ceil(GOAL*.45)?2:1,icon:'tower'});}}
+  if(was<b+2.2&&ot>=b+2.2){const l=P.level;P.done({score,ace:!misses,stars:score>=Math.ceil(GOAL*.8)&&misses<=lives-2?3:score>=Math.ceil(GOAL*.45)?2:1,icon:'tower'});}}
 };

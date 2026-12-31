@@ -101,7 +101,7 @@ export default P=>{const {S,ctx,ui}=P;let T,z,x,y,vx,vy,tx,sp,len,items,slices,p
    const c=cam();if(phase==='go')S.follow({...c,x:x*.28,z:z-1.2,y:.3+y*.25},7,dt);else if(phase==='fall'||pt<1.1)S.follow({x:x*.4,y:-DROP*.52,z:-len-1,w:6.4,h:DROP+3.5,rx:.5,ry:.52,rw:1,rh:1,yaw:168,pitch:9},pt<dt*1.5&&phase==='fall'?1e4:3,dt);else S.follow({x:port?.45:-.1,y:-DROP+.6,z:mum.position.z+.6,w:port?4.8:8,h:port?4.2:3.9,rx:P.rx(),ry:port?.72:.62,rw:1,rh:.8,yaw:168,pitch:17},2,dt);
    ctx.gfx.setFocus(V(x,y,z-2));S.ziki.look(null);
    if(phase==='calm'&&!S.said&&pt>2){S.said=1;P.say('p.ducks');S.ziki.pose('cheer');}
-   if(phase==='calm'&&pt>Math.max(4.2,3.4+row.length*.16)&&!fallen){fallen=true;P.done({score,stars:score>=all*.8?3:score>=all*.5?2:1,icon:'duck'});}},
+   if(phase==='calm'&&pt>Math.max(4.2,3.4+row.length*.16)&&!fallen){fallen=true;P.done({score,ace:score>=all*.95,stars:score>=all*P.ease(.72,.88)?3:score>=all*P.ease(.45,.65)?2:1,icon:'duck'});}},
   drawUI(g){// twelve bubbles make a rainbow run
    if(phase==='go'){const u=ui.u,s=P.K.safe(),r=15*u,X=ui.mx(s.r-r-6*u),Y=s.t+26*u,k=boost>0?boost/3.2:(note%12)/12;g.lineWidth=7*u;g.beginPath();g.arc(X,Y,r,0,7);g.fillStyle='rgba(6,34,42,.55)';g.fill();g.strokeStyle='rgba(6,34,42,.5)';g.stroke();if(k>0){const q=g.createConicGradient(-PI/2,X,Y);CL.forEach((c,i)=>q.addColorStop(i/8,c));q.addColorStop(1,CL[0]);g.strokeStyle=q;g.lineWidth=5*u;g.beginPath();g.arc(X,Y,r,-PI/2,-PI/2+k*TAU);g.stroke();}g.beginPath();g.arc(X,Y,7*u*(boost>0?1.2+.2*sin(T*16):1),0,7);g.fillStyle='#bdf0ff';g.fill();}
    if(!moved&&T>1.2){const p=S.screen(V(x,0,z));P.hand(p.x+sin(T*2.4)*70*ui.u,Math.min(p.y+40*ui.u,ui.H-80*ui.u));}},

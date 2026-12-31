@@ -11,6 +11,7 @@ export default P=>{const {S,ctx,ui}=P;let F,licks,tongue,phase,pt,score,combo,la
  const put=(k,o={})=>{const f={g:S.add(makeFruit(k)),k,t:0,ph:R()*7,s:o.s||rr(1,1.18)*(port?1:1.12)*P.ease(1.18,.86),seed:R(),...o};
   if(!o.way){const w=R();f.way=w<.55?'cross':'hover';}const d=R()<.5?1:-1,sp=P.ease(.62,1.5)*rr(.8,1.2);
   if(f.way==='cross'){f.x=d>0?box.l-.6:box.r+.6;f.y=rr(box.b+.25,box.t-.2);f.vx=d*sp;f.vy=0;f.a=rr(.12,.35);}else if(f.way==='hover'){f.x=rr(box.l+.5,box.r-.5);f.y=box.b-1.6;f.to=rr(box.b+.35,box.t-.25);f.stay=P.ease(3.6,1.7);f.vx=0;}else{f.x=rr(box.l+.35,box.r-.35);f.y=box.t+1+(o.up||0);f.vy=-P.ease(1.35,2.3)*rr(.85,1.15);f.vx=0;}
+  if(f.way==='hover'&&!o.gem)for(let i=0;i<8&&F.some(a=>!a.held&&Math.hypot(a.x-f.x,(a.to??a.y)-f.to)<1);i++){f.x=rr(box.l+.5,box.r-.5);f.to=rr(box.b+.35,box.t-.25);}
   f.g.position.set(f.x,f.y,Z0);f.g.scale.setScalar(.01);F.push(f);return f;};
  const gone=f=>{const i=F.indexOf(f);if(i>=0)F.splice(i,1);S.drop(f.g);};
  const tint=(hex,s=.25)=>S.ziki.setSkin(hex,s);
@@ -38,7 +39,7 @@ export default P=>{const {S,ctx,ui}=P;let F,licks,tongue,phase,pt,score,combo,la
  return{icon:'fruit',voice:'p.snack',music:'groove',
   start(){S.enter({biome:'nest',mood:['morning','golden','morning','bedtime'][(P.round>>1)%4],seed:'snack'});F=[];licks=[];left=[];tongue=null;score=combo=0;last=-9;ev=P.round%4;idle=0;mel=null;want=bubble=big=null;over=false;T=block=0;wait=0;yuck=0;spell=0;cursor=null;first=true;seen={};S.rig.position.set(0,0,.1);S.yaw=S.yawTo=-1.02;S.size=1.62;lay();go('feast');for(let i=0;i<3;i++){const f=put(['apple','banana','strawberry'][i],{way:'hover'});f.x=lerp(box.l+.7,box.r-.7,i/2);f.y=box.b+.2;f.to=lerp(box.b,box.t,.45+.2*(i%2));f.stay=7;}},
   resize(){const o=box;lay();const n=box,X=v=>clamp(lerp(n.l,n.r,(v-o.l)/(o.r-o.l)),n.l+.45,n.r-.45),Y=v=>lerp(n.b,n.t,(v-o.b)/(o.t-o.b));for(const f of F){if(f.way!=='cross')f.x=X(f.x);if(f.x1!=null)f.x1=X(f.x1);f.y=Y(f.y);if(f.to!=null)f.to=clamp(Y(f.to),n.b,n.t);}},
-  tap(x,y){idle=0;if(over||spell>0||T<block)return;const f=target(x,y);if(!f){combo=0;block=T+.35;}first&&=!f;if(f)snap(f);else snap(null,S.at(x,y,Z0));},
+  tap(x,y){idle=0;if(over||spell>0||T<block)return;const f=target(x,y,phase==='big'&&pt>12?1.5:1);if(!f){combo=0;block=T+.35;}first&&=!f;if(f)snap(f);else snap(null,S.at(x,y,Z0));},
   key(c){if(c==='Space'){const f=cursor&&(cursor===big||F.includes(cursor))&&!cursor.held?cursor:near();if(f)this.tap(...xy(f));else snap(null,V(0,2.2,Z0));return;}const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[c];if(!d)return;wasKey=true;const a=cursor&&F.includes(cursor)?xy(cursor):xy(near()||{g:{position:V(0,2,Z0)}});let b=null,bd=1e9;for(const f of F){if(f===cursor||f.held)continue;const q=xy(f),m=(q[0]-a[0])*d[0]+(q[1]-a[1])*d[1];if(m<6)continue;const e=m+Math.abs((q[0]-a[0])*d[1]+(q[1]-a[1])*d[0])*1.6;if(e<bd){bd=e;b=f;}}cursor=b||cursor||near();},
   update(dt){T+=dt;pt+=dt;idle+=dt;const lv=P.level;
    // the parts follow each other
@@ -50,12 +51,12 @@ export default P=>{const {S,ctx,ui}=P;let F,licks,tongue,phase,pt,score,combo,la
       else if(ev===1)for(let i=0;i<6+(lv>>1);i++){const f=put(pick(GOOD),{way:'hover',s:.9,gem:1});f.stay=99;f.x=lerp(box.l+.45,box.r-.45,(i*.618+.2)%1);f.y=box.b-1.6-i*.3;f.to=lerp(box.b,box.t,(i+.5)/(6+(lv>>1)));f.film=film();f.g.add(f.film);}
       else for(let i=0;i<10+lv;i++){const f=put(GOOD[(i>>1)%8],{way:'train',s:.86,gem:1});f.i=i;}}
      // it ends when all of it is eaten; and nobody waits for ever
-     if(ev&&!wait&&pt>1&&!big&&!F.some(f=>f.gem))over1();if(pt>26&&!wait){if(big){S.drop(big.g);big=null;}for(const f of F)f.leave=true;over1();}}
+     if(ev&&!wait&&pt>1&&!big&&!F.some(f=>f.gem))over1();if(pt>21&&!wait){if(big){S.drop(big.g);big=null;}for(const f of F)f.leave=true;over1();}}
     else if(phase==='rain'){if((spawnT-=dt)<0&&pt<9.5){spawnT=P.ease(.42,.22);put(pick(GOOD),{way:'fall'});if(R()<P.ease(.1,.45))put(R()<.2&&lv>1?'sock':pick(GOOD),{way:'fall',up:.8});}if(pt>9.5&&!F.length&&!licks.length||pt>14){over=true;pt=0;S.ziki.pose('idle');}}}
    else{// too much of it: the belly rumbles, and out it comes
     if(pt<1.3){S.belly=1.35+.08*Math.sin(T*34);S.nod(Math.sin(T*30)*1.4);if(!seen.r){seen.r=1;S.shot(port?{y:1.5,h:3.6,w:2.9}:{y:1.2,h:2.9,w:4},1.1);P.sfx('p.bump',{pitch:.7});}}
     else if(!seen.b){seen.b=1;P.sfx('p.burp');S.belly=0;S.squash(-7);P.shake(.7);const p=S.mouth.clone();['#ff5b5b','#ff9d2e','#ffd23f','#5ecb4e','#4a9dff','#b06aff'].forEach((c,i)=>P.later(i*.09,()=>{P.burst('petal',V((i%2?1:-1)*(1.6+.1*i),p.y+.2,-1.6),c);P.juice(p,c,8,1.8);}));P.later(.9,()=>ctx.gfx.flood(p,'#ffd23f',1.1));P.later(.9,()=>P.say('p.burp'));P.later(1,()=>S.ziki.pose('cheer'));}
-    else if(pt>3.6&&!seen.d){seen.d=1;const l=P.level;P.done({score,stars:score>=45+l*16?3:score>=22+l*9?2:1,icon:'fruit'});}}
+    else if(pt>3.6&&!seen.d){seen.d=1;const l=P.level;P.done({score,ace:score>=90+l*32,stars:score>=45+l*16?3:score>=22+l*9?2:1,icon:'fruit'});}}
    if(spell>0){spell-=dt;S.nod(Math.sin(T*50)*.5);if(spell<.65&&!seen['s'+(pt|0)]&&F.some(f=>!f.held)){P.shake(.4);for(const f of [...F])if(!f.held){f.held=true;f.suck=.001+R()*.18;}seen['s'+(pt|0)]=1;P.sfx('p.boing');}if(spell<=0){spell=0;S.dress();}}
    if(yuck>0){yuck-=dt;S.yawTo=-1.02+Math.sin(T*26)*.28*(yuck>.1);if(yuck<=0){S.yawTo=-1.02;S.dress();}}
    // fruit
