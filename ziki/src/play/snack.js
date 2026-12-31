@@ -6,7 +6,7 @@ import {clamp,lerp,damp,smooth} from '../core/util.js';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),R=Math.random,rr=(a,b)=>a+R()*(b-a),pick=l=>l[R()*l.length|0];
 export default P=>{const {S,ctx,ui}=P;let F,licks,tongue,phase,pt,score,combo,last,want,bubble,big,over,T,spawnT,box,port,cursor,wasKey,spell,wait,yuck,left,first,seen,ev,idle,mel,goLen,block=0;
  const Z0=.55;
- const lay=()=>{port=ui.H>=ui.W;S.shot(port?{x:0,y:2.35,z:0,w:3.7,h:5.6,rx:.5,ry:.55,rw:.98,rh:.84,yaw:0,pitch:3}:{x:0,y:1.75,z:0,w:5.5,h:3.9,rx:P.rx(),ry:.55,rw:.9,rh:.92,yaw:0,pitch:3},0);S.camera(0);edge();};
+ const lay=()=>{port=ui.H>=ui.W;S.shot(port?{x:0,y:2.35,z:0,w:3.7,h:5.6,rx:.5,ry:.55,rw:.98,rh:.84,yaw:0,pitch:3}:{x:0,y:1.65,z:0,w:6.1,h:4.4,rx:P.rx(),ry:.55,rw:.9,rh:.92,yaw:0,pitch:3},0);S.camera(0);edge();};
  const edge=()=>{const a=S.at(0,ui.H*.2,Z0),b=S.at(ui.W,ui.H*.62,Z0);box={l:a.x,r:b.x,t:a.y,b:Math.max(port?2.15:1.75,b.y)};};
  const put=(k,o={})=>{const f={g:S.add(makeFruit(k)),k,t:0,ph:R()*7,s:o.s||rr(1,1.18)*(port?1:1.12)*P.ease(1.18,.86),seed:R(),...o};
   if(!o.way){const w=R();f.way=w<.55?'cross':'hover';}const d=R()<.5?1:-1,sp=P.ease(.62,1.5)*rr(.8,1.2);
@@ -29,7 +29,7 @@ export default P=>{const {S,ctx,ui}=P;let F,licks,tongue,phase,pt,score,combo,la
   if(f===big){big.hp--;big.jig=1;S.squash(2.2);P.sfx('p.munch',{pitch:1+.06*(big.max-big.hp)});P.juice(big.g.position,'#ff5a6e',12);P.juice(big.g.position,'#8fdc5e',5);S.belly=Math.min(1.25,S.belly+.05);score++;if(big.hp<=0){if(ev===3)for(let i=0;i<7;i++){const f=put('strawberry',{way:'hover',s:.8,gem:1}),a=i/7*6.283;f.x=big.g.position.x;f.y=big.g.position.y;f.x1=clamp(f.x+Math.cos(a)*(port?1.25:1.9),box.l+.3,box.r-.3);f.to=clamp(f.y+Math.sin(a)*1.0,box.b,box.t);f.stay=9;}P.sfx('p.perfect');P.shake(.35);S.squash(5);for(const c of['#ff5a6e','#8fdc5e','#ffe58a'])P.burst('petal',big.g.position,c);S.drop(big.g);big=null;S.belly=Math.min(1.25,S.belly+.2);if(ev!==3)wait=1;}return;}
   if(f.film){f.g.remove(f.film);f.film=null;P.sfx('p.pop',{pitch:1.5});P.splash(f.g.position,14,1);f.t=.13;idle=0;if(P.level>2)return;}
   gone(f);const ok=!want||f.k===want[0];
-  if(f.k==='sock'||(want&&!ok&&f.k!=='chili')){P.sfx('p.yuck');S.squash(-2);S.nod(5);yuck=.9;combo=0;const g=S.add(makeFruit(f.k));left.push({g,x:p.x,y:p.y,vx:rr(1,2)*(R()<.5?-1:1),vy:4.4,t:0});if(f.k==='sock'){tint('#a8c24a',.15);P.burst('leaf',p,'#a8c24a');}return;}
+  if(f.k==='sock'||(want&&!ok&&f.k!=='chili')){P.sfx('p.yuck');S.squash(-2);S.nod(5);yuck=.9;combo=0;const g=S.add(makeFruit(f.k));left.push({g,x:p.x,y:p.y,vx:rr(1,2)*(R()<.5?-1:1),vy:4.4,t:0});if(f.k==='sock'){tint('#a8c24a',.15);P.juice(p,'#a8c24a',12);}return;}
   if(f.k==='chili'){spell=1.5;tint('#ff3a1f',.5);P.sfx('p.sneeze');P.burst('spark',p,'#ff7a2a');S.nod(-3);return;}
   const quick=T-last<P.ease(2.4,1.5);last=T;combo=f.free?combo:quick?combo+1:1;const gain=combo>=5?3:combo>=3?2:1;score+=gain;S.belly=Math.min(1.1,S.belly+.034);S.squash(2.6);P.sfx('p.munch');P.sfx('p.pop',{pitch:2**([0,2,4,7,9,12,14,16][Math.min(7,combo-1)]/12)});P.juice(p,FRUIT[f.k].c);P.plus(p,gain,'+'+gain);S.ziki.swallow(FRUIT[f.k].c);
   if(!f.free&&combo%5===0){// a rainbow tongue: three more at once
@@ -46,7 +46,7 @@ export default P=>{const {S,ctx,ui}=P;let F,licks,tongue,phase,pt,score,combo,la
    // the parts follow each other
    if(!over){if(wait>0){wait-=dt;if(wait<=0){wait=0;S.ziki.pose('idle');if(phase==='only')go('big');else if(phase==='big'){if(P.round>=4&&!seen.ev2){seen.ev2=1;seen.big=0;ev=second(P.round);go('big');}else go('rain');}}}
     else if(phase==='feast'){if(F.length<2)spawnT=Math.min(spawnT,.15);if((spawnT-=dt)<0&&pt<14){spawnT=P.ease(1.05,.5);if(F.length<P.ease(5,9)){const c=!seen.chili&&pt>6;if(c)seen.chili=1;put(c?'chili':lv>0&&R()<P.ease(.08,.22)?'sock':pick(GOOD),c?{way:'hover'}:{});}}if(pt>15&&!spell){for(const f of F)f.leave=true;go('only');wishes();P.say('p.only');}}
-    else if(phase==='only'){if(pt>28){S.drop(bubble);bubble=null;want=null;wait=.5;}else if((spawnT-=dt)<0){spawnT=P.ease(.95,.52);const has=F.some(f=>f.k===want[0]&&!f.leave);if(F.length<P.ease(5,9))put(!has||R()<.3?want[0]:R()<.12&&lv>1?'sock':pick(GOOD));}}
+    else if(phase==='only'){if(pt>28){S.drop(bubble);bubble=null;want=null;wait=.5;}else if((spawnT-=dt)<0){spawnT=P.ease(.95,.52);const has=F.some(f=>f.k===want[0]&&!f.leave&&f.x>box.l&&f.x<box.r);if(!has){put(want[0],{way:'hover'});}else if(F.length<P.ease(5,9))put(!has||R()<.3?want[0]:R()<.12&&lv>1?'sock':pick(GOOD));}}
     else if(phase==='big'){if(pt>.1&&!seen.big){seen.big=1;for(const f of F)f.leave=true;
       if(ev===0||ev===3){const k=ev?'strawberry':'melon',g=S.add(makeFruit(k)),h=ev?5+(lv>>1):8+lv;big={g,k,s:3.6*(port?1:.95),hp:h,max:h,jig:0,y:box.t+3};P.say('p.big');}
       else if(ev===1&&(P.say('p.pops'),1))for(let i=0;i<6+(lv>>1);i++){const f=put(pick(GOOD),{way:'hover',s:.9,gem:1});f.stay=99;f.x=lerp(box.l+.45,box.r-.45,(i*.618+.2)%1);f.y=box.b-1.6-i*.3;f.to=lerp(box.b,box.t,(i+.5)/(6+(lv>>1)));f.film=film();f.g.add(f.film);}
@@ -79,6 +79,6 @@ export default P=>{const {S,ctx,ui}=P;let F,licks,tongue,phase,pt,score,combo,la
    const eye=big||F.find(f=>!f.held&&f.t>.4);S.ziki.look(eye?eye.g.position:null);},
   drawUI(g){if(first&&T>1.6&&F[0]&&phase==='feast'){const f=F.find(f=>!f.held&&f.t>.5);if(f)P.hand(...xy(f));}if(phase==='big'&&big&&big.hp===big.max&&pt>1.4)P.hand(...xy(big),true);{const f=idle>4&&!over&&!(first&&T<6)?near():null;if(f)P.hand(...xy(f));}if(wasKey&&cursor&&!cursor.held&&(cursor===big||F.includes(cursor)))P.ring(...xy(cursor),42*ui.u);},
   get score(){return score;},get auto(){return{F,big,want,phase,xy,over,put};}};
- function near(){return big||F.filter(f=>!f.held&&f.t>.3&&f.k!=='sock'&&(!want||f.k===want[0])).sort((a,b)=>b.t-a.t)[0]||F.find(f=>!f.held);}
+ function near(){return big||F.filter(f=>!f.held&&f.t>.3&&f.x>box.l+.1&&f.x<box.r-.1&&f.k!=='sock'&&(!want||f.k===want[0])).sort((a,b)=>b.t-a.t)[0]||F.find(f=>!f.held);}
  function xy(f){const s=S.screen(f.g.position);return[s.x,s.y];}
 };

@@ -14,7 +14,7 @@ export default P=>{const {S,ctx,ui}=P;let stack,fall,hang,lives=3,misses,rules={
  const on=k=>!over&&rules[k]!=null&&score>=rules[k];
  const rope=()=>geo('rope',G=>{G.tube([V(0,0,0),V(.03,2,0),V(-.03,4,0),V(0,6,0)],()=>.035,{rad:6,seg:10,c:()=>C('#5a8a3a'),uv:[0,0]});for(let i=0;i<13;i++)G.in(M(0,.3+i*.45,0,0,i*2.1,0).multiply(M(0,0,0,.9)),q=>q.leaf({len:.24,wid:.15,seg:3,bend:.3,c0:C('#3f9a3a'),c1:C('#a2e65c')}));});
  const lay=()=>{port=ui.portrait;};
- const view=(y,x)=>port?{x,y:y+.15,z:0,w:4.4,h:6.9,rx:.5,ry:.575,rw:1,rh:.86,yaw:0,pitch:2}:{x,y:y+.1,z:0,w:8,h:7,rx:.46,ry:.55,rw:1,rh:.9,yaw:0,pitch:2};
+ const view=(y,x)=>port?{x,y:y+.15,z:0,w:4.4,h:6.9,rx:.5,ry:.63,rw:1,rh:.86,yaw:0,pitch:2}:{x,y:y+.1,z:0,w:8,h:7,rx:.46,ry:.55,rw:1,rh:.9,yaw:0,pitch:2};
  let vine=null;const gusts=[];
  return{icon:'tower',voice:'p.tower',music:'hero',
   start(){lives=P.level<2?5:4;GOAL=12+P.level;TOP=GOAL*.72+1.6;far=FAR[P.round%4];{const a=P.level<1?3:2,k=P.round>>2,b=P.round%4;rules={[far]:a};let e=(b+k-1)%3;if(b&&e===b-1)e=(e+1)%3;if(k)rules[FAR[1+e]]=b?GOAL>>1:a;}if(far==='castle')GOAL=Math.round(GOAL*1.5);healed=early=false;S.enter({biome:'nest',mood:'morning',seed:'tower'});S.size=1.35;S.rig.position.set(0,0,0);S.yaw=S.yawTo=-.12;stack=[];lost=[];told={};hearts=0;misses=row=slide=stepT=0;wind={t:0,on:0,d:1};combo=0;score=0;T=0;A=.02;camY=1.9;camX=0;over=false;ot=0;giant=false;wob=0;first=true;topped=false;li=0;lay();list=P.roster().slice(0,24);for(let i=list.length-1;i>(ctx.save.data.play.made.length?1:0);i--){const lo=ctx.save.data.play.made.length?1:0,j=lo+(R()*(i+1-lo)|0);[list[i],list[j]]=[list[j],list[i]];}
@@ -28,7 +28,9 @@ export default P=>{const {S,ctx,ui}=P;let stack,fall,hang,lives=3,misses,rules={
   tap(){if(over)return;if(!hang||fall)return;if(hang.t<hang.gate){hang.gate=Math.min(3/hang.w0,hang.t+.5);P.sfx('p.creak');return;}if(wind.on>.4&&P.level<3){no=1;P.sfx('p.giggle',{gain:.5,pitch:.7});return;}if(hang.wait)return;if(row>(P.level?1:0)&&Math.abs(hang.x-topX())>.6){hang.wait=1;P.sfx('p.giggle',{gain:.5});return;}first=false;fall=hang;hang=null;fall.vy=0;fall.vx=0;fall.p.mood('joy');P.sfx('p.boing',{pitch:1.25});},
   key(c){if(c==='Space'||c==='ArrowDown')this.tap();},
   update(dt){T+=dt;if(!over&&T%2.6<dt)P.sfx(A>.24?'p.warn':'p.creak');moon.rotation.z=.05*Math.sin(T*.8);moon.rotation.y=.16*Math.sin(T*.6);A=damp(A,Math.min(A,.34),.4,dt);const ty=topY(),lv=P.level;
-   const goY=over?null:Math.max(1.9,ty+.75);if(!over){camY=damp(camY,goY,3.2,dt);camX=damp(camX,topX()*.7,3,dt);S.follow(view(camY,camX),9,dt);}
+   const goY=over?null:Math.max(1.9,ty+.75);if(!over){camY=damp(camY,goY,3.2,dt);camX=damp(camX,topX()*.7,3,dt);S.follow(view(camY,camX),9,dt);
+    // the goal waits above the picture until its whole face has room below the counters
+    const y0=base()+TOP+1.5,p=S.screen(V(moon.position.x,y0+.5,-3.4)).y;moon.position.y=damp(moon.position.y,p<150*ui.u?y0+7:y0,2.2,dt);}
    const hi=clamp((S.cur.y-1.9)/(TOP-1));let i=0;while(i<SKY.length-2&&hi>SKY[i+1][1])i++;ctx.gfx.mixMood(SKY[i][0],SKY[i+1][0],smooth((hi-SKY[i][1])/(SKY[i+1][1]-SKY[i][1])));ctx.gfx.setFocus(V(0,S.cur.y-.4,0));
    // each goal asks for something of its own: the planet blows, the whale's tower walks, the castle makes friends grow and shrink
    for(const k in rules)if(k!=='moon'&&on(k)&&!told[k]){told[k]=1;P.say({planet:'p.gust',whale:'p.walk',castle:'p.grow'}[k]);}
@@ -72,7 +74,7 @@ export default P=>{const {S,ctx,ui}=P;let stack,fall,hang,lives=3,misses,rules={
   if(score>=GOAL){topped=true;finish();P.later(.2,()=>{P.sfx('p.hatch');for(const c of['#ffd23f','#ff7fb6','#5ec8ff'])P.burst('petal',V(0,topY()+.6,.6),c);ctx.gfx.flood(V(0,topY(),0),'#ffeaa0',2.4);for(const q of stack)q.p.mood('joy');P.say(far==='moon'?'p.moon':'p.wow');});}else next();}
  function finish(){over=true;ot=0;if(hang){hang.p.dispose();hang=null;}vine.visible=false;}
  // the camera slides down the whole tower, Ziki's nose tickles, and everybody tumbles into the grass
- function end(dt){const was=ot;ot+=dt;const a=topped?1.6:.5,b=TUMBLE();if(ot<b){const k=smooth((ot-a)/(b-a));S.follow({...view(lerp(camY,1.95,k),camX*(1-k))},14,dt);if(ot>b-.9){S.nod(Math.sin(T*40)*1.1);if(was<=b-.9)P.sfx('p.sneeze');}return;}
+ function end(dt){const was=ot;ot+=dt;moon.position.y=damp(moon.position.y,base()+TOP+1.5,4,dt);const a=topped?1.6:.5,b=TUMBLE();if(ot<b){const k=smooth((ot-a)/(b-a));S.follow({...view(lerp(camY,1.95,k),camX*(1-k))},14,dt);if(ot>b-.9){S.nod(Math.sin(T*40)*1.1);if(was<=b-.9)P.sfx('p.sneeze');}return;}
   if(was<b){S.squash(7);S.nod(-9);P.shake(.8);P.burst('leaf',V(1,.6,.5),'#8fe05a');stack.forEach((s,i)=>{const d=i%2?1:-1,q=s.p.root.position;s.b={vx:d*(1+R()*(1.4+i*.1)),vy:3+R()*4,vz:-.4+R()*3.4,x:q.x,y:q.y>6?6+R()*3:q.y,z:0,r:0,vr:(R()-.5)*14,n:0};s.p.mood('joy');});P.sfx('p.fall');}
   S.follow(port?{x:0,y:1.25,w:5,h:4.4,rh:.7,ry:.7,pitch:8}:{x:0,y:1.4,w:7.4,h:3.8,rh:.86,rx:P.rx(),pitch:7},3,dt);
   // nobody sits inside somebody else: they push each other aside, and who comes from above stays on top
