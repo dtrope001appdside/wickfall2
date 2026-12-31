@@ -5,8 +5,9 @@
 //  language, sound, spoken lines, less motion, picture quality and how long the phone rests belong to the device and are the same in both.
 //  save.clear() forgets everything; save.clear('leaf'|'shell') empties one notebook and leaves the other and the settings alone.
 import {REC} from './rest.js';
-const KEY='ziki.v1',FILE={leaf:KEY,shell:KEY+'.shell'},BOTH=KEY+'.both',SHARED=['lang','sound','voice','motion','quality','rest','bed'];
-const fresh=()=>({age:null,lang:null,quality:null,sound:true,voice:true,motion:null,rest:{...REC},bed:{on:false},night:null,bedAge:null,
+const KEY='ziki.v1',FILE={leaf:KEY,shell:KEY+'.shell'},BOTH=KEY+'.both',SHARED=['lang','sound','voice','motion','quality','rest','bed','pin','pinAsk'];
+const fresh=()=>({age:null,lang:null,quality:null,sound:true,voice:true,motion:null,rest:{...REC},bed:{on:false},night:null,bedAge:null,pin:null,pinAsk:0,   // pin: the grown-ups' own code; pinAsk: when somebody said it was forgotten
+
 
  little:{week:null,skins:[],bands:[],lastDay:null,mission:null},
  wild:{chapter:0,best:{},echoes:{},gems:{},feats:{},skill:{},lastDay:null,runsToday:0,story:0},
@@ -26,15 +27,18 @@ export function createSave(){
  {const b=read(BOTH);if(b&&typeof b==='object')Object.assign(both,b);if(!both.two||!FILE[both.who])both.who='leaf';}
  let d=load(both.who);const share=()=>{for(const k of SHARED)if(both[k]!==undefined)d[k]=both[k];};share();
  // bedtime is changed in the grown-ups' corner only. A page that was open all along must neither miss it nor write its old one over it
- const news=()=>{const b=ok&&read(BOTH);if(b?.bed)d.bed=both.bed=b.bed;const n=ok&&read(FILE[both.who])?.night,m=d.night;if(!n||n===m)return;
+ const news=()=>{const b=ok&&read(BOTH);if(b)for(const k of['bed','pin','pinAsk'])if(k in b)d[k]=both[k]=b[k];const n=ok&&read(FILE[both.who])?.night,m=d.night;const lim=today();if(!n||n===m||n.key>lim)return; // an evening from a day that has not come yet: the clock had been turned
   // the same evening in two pages: what is done or let go in one holds in the other
-  if(!m||n.key>m.key)d.night=n;else if(n.key===m.key){if((n.offAt||0)>(m.offAt||0)){m.off=n.off;m.offAt=n.offAt;}m.done=m.done||n.done;m.part=Math.max(m.part||0,n.part||0);m.spent=Math.max(m.spent||0,n.spent||0);m.seen=[...new Set([...(m.seen||[]),...(n.seen||[])])];}};
+  if(!m||m.key>lim||n.key>m.key)d.night=n;else if(n.key===m.key){if((n.offAt||0)>(m.offAt||0)){m.off=n.off;m.offAt=n.offAt;}m.done=m.done||n.done;m.part=Math.max(m.part||0,n.part||0);m.spent=Math.max(m.spent||0,n.spent||0);m.seen=[...new Set([...(m.seen||[]),...(n.seen||[])])];}};
  if(typeof addEventListener==='function')addEventListener('storage',e=>{if(e.key===BOTH||e.key===FILE[both.who])news();});
+ const set=()=>{for(const k of['bed','pin','pinAsk'])both[k]=d[k];put(BOTH,JSON.stringify(both));};
  const write=(own=false)=>{if(own!==true)news();for(const k of SHARED)both[k]=d[k];kept[both.who]=d;const a=put(FILE[both.who],JSON.stringify(d)),b=put(BOTH,JSON.stringify(both));if(a&&b)ok=true;return a&&b;};
  return{get data(){return d;},get ok(){return ok;},get two(){return!!both.two;},get who(){return both.who;},write,
   // only the evening, into what stands on the device now: the quiet room never writes an old notebook over a newer one
   keepNight(){news();const o=ok&&read(FILE[both.who]);if(!o)return write();o.night=d.night;return put(FILE[both.who],JSON.stringify(o));},
-  setBed(o){d.bed=o;write(true);},news,
+  // what grown-ups set goes into the shared file alone, and the evening into its notebook: an old page never writes its old scores over newer ones
+  setBed(o){d.bed=o;set();const n=ok&&read(FILE[both.who]);if(!n){write(true);return;}n.night=d.night;n.bedAge=d.bedAge;put(FILE[both.who],JSON.stringify(n));},
+  setPin(pin,ask=0){news();d.pin=pin;d.pinAsk=ask;set();},news,
   choose(who){if(!FILE[who]||who===both.who||!both.two)return;write();both.who=who;d=load(who);share();write();},
   // closing the second notebook hides it and keeps what is in it
   setTwo(on){if(!on&&both.who!=='leaf')this.choose('leaf');both.two=!!on;write();},

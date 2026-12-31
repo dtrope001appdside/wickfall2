@@ -47,7 +47,7 @@ function size(){const w=innerWidth,h=innerHeight;if(!(w>1&&h>1))return;W=w;H=h;D
 addEventListener('resize',size);
 let last=0,acc=0;
 function frame(now){if(Z.lost)return;requestAnimationFrame(frame);if(innerWidth!==W||innerHeight!==H||(devicePixelRatio||1)!==D)size(); // some phones turn first and tell later
- let dt=Math.min(cur?.dozing?1.5:.05,(now-last)/1000||0);if(cur?.dozing&&!fade.then&&fade.v<=0&&now-last<900)return; // asleep in the dark: one look a second
+ let dt=Math.min(cur?.dozing?1.5:Z.name==='dusk'?.2:.05,(now-last)/1000||0);if(cur?.dozing&&!fade.then&&fade.v<=0&&now-last<(cur.dozing>1?220:900))return; // in the dark: a few looks a second, and one when all is asleep
  last=now;step(dt);}
 // five minutes before: one quiet sentence and a small moon. At the hour itself the game fades away slowly, except while the phone rests anyway
 const moon={t:9,key:null,at:1};

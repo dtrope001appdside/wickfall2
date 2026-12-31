@@ -15,7 +15,7 @@ import {thought} from '../care/art.js'; import {snap} from '../care/props.js'; i
 import {gamesOpen} from '../play/day.js';
 import {carry} from '../core/share.js';
 // nothing has been kept in this notebook yet, so another age can still be chosen without losing anything
-const untouched=d=>!d.field.journal.length&&!d.field.active&&!d.little.lastDay&&!d.little.mission&&!(d.little.skins||[]).length&&!(d.little.bands||[]).some(Boolean)&&!d.wild.lastDay&&!d.wild.chapter&&!d.wild.resume;
+const untouched=d=>!d.field.journal.length&&!d.field.active&&!d.little.lastDay&&!d.little.mission&&!(d.little.skins||[]).length&&!(d.little.bands||[]).some(Boolean)&&!d.wild.lastDay&&!d.wild.chapter&&!d.wild.resume&&!d.play?.used&&!d.play?.stars&&!d.dash?.best;
 // ages 4 to 7, one colour a day: after it, and when today's minutes of games are used up, Ziki sleeps until tomorrow, here too
 const done=d=>d.age==='little'&&!gamesOpen(d)&&d.little.lastDay===today()&&!d.little.mission,EVENING='dusk' in MOODS?'dusk':'night';
 const HUES=['green','yellow','coral','pink','violet','blue'];
@@ -93,7 +93,7 @@ export default ctx=>{
     else if(K.pill('play',px,by,bw,bh,rests>0?t('r.look'):t('st.play'),{icon:rests>0?'moon':'play',size:(rests>0?21:27)*u,tone:rests>0?'glass':'amber'}))go((rests>0||ctx.breaking)&&wild?'field':wild?'dash':!ctx.breaking&&gamesOpen(d)?'play':age,{from:'start'});
     if(act&&note(wide?ui.mx(ui.W/2+all/2-bw,bw):px,wide?by:by-mh-12*u,bw,mh,act))go('field',{from:'start'});
     // the wrong age was tapped: back to the doors, no grown-up needed, as long as nothing is lost by it
-    if(!rests&&!bed&&(untouched(d)||ctx.time-(ctx.picked??-99)<60)){const ph=Math.max(32,34*u),pz=15*u,pw=Math.min(s.w,K.measure(t('st.undo'),pz,700)+ph*2.1),y0=(act&&!wide?by-64*u-12*u:by)-ph-12*u;if(K.pill('undo',port?ui.W/2-pw/2:ui.mx(s.l,pw),port?y0:s.t+bar+10*u,pw,ph,t('st.undo'),{tone:'glass',icon:'swap',size:pz})&&!going){d.was=d.age;d.age=null;if(untouched(d))d.bedAge=null;ctx.picked=-99;ctx.save.write();go('start');}}
+    if(!rests&&!bed&&(untouched(d)||ctx.time-(ctx.picked??-99)<60)){const ph=Math.max(32,34*u),pz=15*u,pw=Math.min(s.w,K.measure(t('st.undo'),pz,700)+ph*2.1),y0=(act&&!wide?by-64*u-12*u:by)-ph-12*u;if(K.pill('undo',port?ui.W/2-pw/2:ui.mx(s.l,pw),port?y0:s.t+bar+10*u,pw,ph,t('st.undo'),{tone:'glass',icon:'swap',size:pz})&&!going){d.was=d.age;d.age=null;if(untouched(d)&&!d.bed?.on)d.bedAge=null;ctx.picked=-99;ctx.save.write();go('start');}}
     const small=[['dusk','moon',t('st.dusk')]];if(bed)small.length=0;if(wild&&!rests&&!bed)small.unshift(...(act&&!port?[]:[['missions','move',t('st.missions')]]),['journal','journal',t('st.journal')]);
     small.forEach(([id,ic,l],i)=>{let x,y;if(port){x=ui.W/2+(i-(small.length-1)/2)*r*(small.length>2?4.4:4.9);y=s.b-r-(cap?20*u:0);}else{const off=all/2+r*2.1;x=ui.W/2+(id==='dusk'?off:id==='journal'?-off:-off-r*4.2);y=by+bh/2-(cap?6*u:0);}if(K.round(id,ui.mx(x),y,r,ic,{label:l,caption:cap?l:''}))id!=='dusk'?go('field',{view:id==='journal'?id:'choose'}):go('dusk',{from:'start'});});g.restore();
    }

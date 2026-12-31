@@ -82,9 +82,9 @@ export function createZiki(ctx,{style='little',plain=false}={}){
   talk(t){poses.idle(t);const s=sin(T*3.1)*.5+sin(T*4.7+1)*.5,sy=abs(sin(T*9.5))*(.45+.55*abs(sin(T*2.3+.4)));G[JW]=.10+.62*sy*(sin(T*1.35)>-.82?1:.1);G[HDP]+=.05*s+.03*sy;G[HDY]+=.07*sin(T*1.7);G[HDR]+=.05*sin(T*2.2);G[BY]+=.006*sy;G[LL]=.86;},
   // the quiet room: heavy lids and slow; and up on the hind feet, as tall as a tree, without a jump
   calm(t){poses.idle(t);G[LU]=wild?.60:.56;G[LL]=.62;G[ARC]=.45;G[TILT]=-.22;G[HDP]+=.03;G[BRR]=1.2;},
-  rest(t){poses.idle(t);G[LU]=wild?.80:.86;G[ARC]=-.1;G[TILT]=-.06;G[BRR]=1.4;},
+  rest(t){poses.idle(t);G[LU]=wild?.70:.74;G[ARC]=-.1;G[TILT]=-.06;G[BRR]=1.4;},
   tall(t){poses.cheer(0);G[JW]=.08;G[HDP]=-.30;G[HDR]=.05*sin(T*1.1);},
-  lie(t){poses.sleep(t);G[LU]=.40;G[LL]=.6;G[ARC]=.45;G[TILT]=-.22;G[HDP]+=.05;G[BRE]=.03;},
+  lie(t){poses.sleep(t);G[LU]=.28;G[LL]=.6;G[ARC]=.45;G[TILT]=-.22;G[HDP]+=.05;G[BRE]=.03;},
   squeeze(t){poses.cling(t);G[HIDE]=0;G[LU]=.05;G[LL]=.2;G[HDP]=-.12;},
   sad(t){G[BY]=-.030*K;G[PITCH]=-.03;G[CHP]=-.05;G[HDP]=-.25+.02*sin(T*1.1);G[LU]=.44;G[LL]=.92;G[TILT]=-.36;G[TLIFT]=.55;G[TCURL]=.20;G[TTIP]=.16;G[FLAT]=1;G[TWAVE]=0;G[BRR]=1.2;G[BRE]=.022;G[ARC]=-.8;}
  };

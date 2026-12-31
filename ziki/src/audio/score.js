@@ -156,6 +156,6 @@ const dream={vol:.8,scale:[62,64,66,69,71],bpm:120,steps:8,chords:dreamCh,uses:[
   if(s===0){c.slice(1).forEach((m,i)=>a.note('pad',m,t+i*.12,.19,{pan:i*.6-.6,len:a.beat*8.4}));a.note('bass',c[0]<43?c[0]+12:c[0],t,.20,{len:3.4});}
   if(s===4&&chance(.5))a.note('pad',c[2]+12>69?c[2]:c[2]+12,t,.09,{pan:.4,len:a.beat*5});
   if(b%4===1&&s===2)a.note('hum',near(c,66),t,.13*f,{len:a.beat*4,pan:-.15});if(b%4===3&&s===0)a.note('hum',near(c,62),t,.12*f,{len:a.beat*5,pan:.15});
-  if(!dream.still&&chance((s===0?.55:s===3?.4:s===5?.3:.06)*f*.6))a.note('kalimba',c[1+(random()*3|0)]+(chance(.1)?24:12),t+random()*.09,.15*f+.05,{pan:.6*Math.sin(b*2.1+s)});}};
+  if(!dream.still&&chance((s===0?.55:s===3?.4:s===5?.3:.06)*f*.6)){const m=c[1+(random()*3|0)]+12;a.note('kalimba',m>81?m-12:m,t+random()*.09,.15*f+.05,{pan:.6*Math.sin(b*2.1+s)});}}};
 export const PIECES={dream,fin0,fin1,fin2,fin3,fin4,fin5,groove,title,little,wild,chase,dusk,sleep,dance,hero};
 export {near};
