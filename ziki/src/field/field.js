@@ -177,7 +177,7 @@ export default ctx=>{
    const h2=42*u,w2=Math.min((s.w-12*u)/2,190*u),y=s.b-h2-(ui.portrait?18*u:0),a=clamp((T-1.4)*1.5)*(.45+.4*Math.max(wake,1-quiet));if(T>1.4){if(K.pill('order',ui.mx(ui.W/2-w2-6*u,w2),y,w2,h2,t('r.order'),{tone:'glass',size:15*u,alpha:a})){ctx.audio.play?.('leaf');to('back');}if(K.pill('early',ui.mx(ui.W/2+6*u,w2),y,w2,h2,t('r.early'),{tone:'glass',icon:'key',size:15*u,alpha:a}))leave('grown',{early:true});}}
   else if(T>1.4&&K.pill('imback',(ui.W-bw)/2,s.b-bh-(ui.portrait?20*u:0),bw,bh,t('f.imback'),{tone:ctx.preview?'glass':'amber',size:20*u,alpha:clamp((T-1.4)*1.5)*(.5+.5*Math.max(wake,1-quiet))})){awake(false);ctx.audio.music?.('title',3);record();}}
  // the small way out of the sleeping screens. The rest goes on counting: it lives in the save, and in the phone
- const wayOut=(a=1)=>{const s=K.safe(),r=Math.max(20,18*ui.u);if(K.round('exit',ui.mx(s.l+r),s.t+r,r,'close',{label:t('f.exit'),esc:true,alpha:.7*a}))leave('start');};
+ const wayOut=(a=1)=>{const s=K.safe(),r=Math.max(20,18*ui.u);if(K.round('exit',ui.mx(s.l+r),s.t+r,r,'close',{label:t('f.exit'),esc:true,alpha:.7*a}))leave('start',{doors:true});};
  // somebody opened the game again while a mission was still out
  function back(dt){const s=K.safe(),u=ui.u,port=ui.portrait,low=ui.H<420,g=ui.g;K.scrim(0,ui.H,.86,.94);const h=grownPicture(1),k=slide(T-.1,.5),wait=rests();if(port)K.scrim(0,90*u+K.band,.5,0);
   // the whole order again, for whoever has forgotten what to look for

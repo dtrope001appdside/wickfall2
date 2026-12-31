@@ -43,8 +43,9 @@ export default ctx=>{
   ui.text(t('st.back'),R?tx+tw:tx,h*(two?.34:.52),{size:z,weight:700,color:INK,max:tw});if(two)ui.text(t(m.title),R?tx+tw:tx,h*.7,{size:z2,weight:500,fam:FONT.text,color:INK2,max:tw});g.restore();return ui.zone('mission',x,y,w,h,t('st.back')+', '+t(m.title),{r:14*ui.u});}
  const go=(n,p)=>{if(going)return;going=true;ctx.audio.unlock?.();ctx.audio.play?.('chime');ctx.go(n,p);};
  return{
-  enter(){ctx.preview=false; // a tour ends here
-   const d=ctx.save.data;age=d.age;asleep=done(d);T=0;going=false;const wild=age==='wild';S.enter({biome:wild?'canopy':'nest',style:wild?'wild':'little',mood:wild?'golden':asleep?EVENING:'morning'});ctx.audio.music?.(asleep?'sleep':'title',2);rests=left(d);spoke=false;if(ctx.breaking&&phone.app&&phone.info()?.blocked===false)ctx.breaking=false;if(phone.app&&age){phone.age(age);phone.lang(ctx.i18n.getLang());}
+  // doors: the exit of the sleeping screens leads to the choice of the age group, also for a child who is known here
+  enter({doors=false}={}){ctx.preview=false; // a tour ends here
+   const d=ctx.save.data;age=doors?null:d.age;asleep=!doors&&done(d);T=0;going=false;const wild=age==='wild';S.enter({biome:wild?'canopy':'nest',style:wild?'wild':'little',mood:wild?'golden':asleep?EVENING:'morning'});ctx.audio.music?.(asleep?'sleep':'title',2);rests=left(d);spoke=false;if(ctx.breaking&&phone.app&&phone.info()?.blocked===false)ctx.breaking=false;if(phone.app&&age){phone.age(age);phone.lang(ctx.i18n.getLang());}
    // ages 4 to 7 hear what to press, as soon as the phone lets a page speak: at the first touch that is not already the button
    const tell=()=>{if(spoke||going||age!=='little')return;spoke=true;ctx.audio.voice?.(asleep?'again':rests>0?'st.rest':'st.play');};if(age==='little'&&!asleep)ctx.audio.preload?.(['st.play','st.rest']);off=ctx.input.on(ty=>{if(ty==='down')setTimeout(tell,350);});if(ctx.audio.ready)setTimeout(tell,900);if(asleep){S.ziki.pose('sleep');S.turn(-.3,true);}
    dots=[];for(let i=0;i<26;i++)dots.push([Math.random(),Math.random(),Math.random()]);hue=0;hueT=0;W=0;},
@@ -55,7 +56,7 @@ export default ctx=>{
    // the colour wanders through Ziki, as it will all through the game
    hueT+=dt;if(!age&&hueT>4){hueT=0;hue=(hue+1)%6;S.ziki?.setSkin(COLOURS[HUES[hue]],1.6);}else if(age&&hueT>5){hueT=0;hue=(hue+1)%6;}
    S.update(dt);},
-  drawUI(ui){ui.nav('start',ctx.save.data.age?'play':'wild',!ctx.touch);const g=ui.g,u=ui.u,s=K.safe(),port=ui.portrait,d=ctx.save.data,bar=Math.max(40,42*u);
+  drawUI(ui){ui.nav('start',age?'play':'wild',!ctx.touch);const g=ui.g,u=ui.u,s=K.safe(),port=ui.portrait,d=ctx.save.data,bar=Math.max(40,42*u);
    K.scrim(0,ui.H*(port?.36:.42),.46,0);K.scrim(ui.H,ui.H*(port?.5:.55),.66,0);
    // top bar
    const lw=lang(s.l,s.t,bar);const snd=d.sound!==false;if(K.round('sound',ui.mx(s.r-bar/2),s.t+bar/2,bar/2,snd?'sound':'mute',{label:t(snd?'st.sound.on':'st.sound.off')}))K.sound(!snd);
@@ -85,5 +86,6 @@ export default ctx=>{
    if(!ctx.reduced&&dots)for(const p of dots){const x=((p[0]+T*.008*(.4+p[2]))%1)*ui.W,y=ui.H*(.2+((p[1]-T*.01*(.5+p[2]))%1+1)%1*.75),r=(1+p[2]*2.2)*u;g.globalAlpha=.25+.35*Math.sin(T*1.4+p[0]*20)**2;g.fillStyle='#ffeab0';g.beginPath();g.arc(x,y,r,0,7);g.fill();}g.globalAlpha=1;
    ui.read(t(asleep?'st.asleep':sub));if(!age){ui.read(t('st.hint1')+', '+t('st.hint2'));}ui.say(t('st.name')+'. '+t(asleep?'st.asleep':sub)+(age?'':' '+t('st.who')));
   }};
- function choose(a){if(going)return;const d=ctx.save.data;d.age=a;ctx.picked=ctx.time;if(!d.lang)d.lang=ctx.i18n.getLang();ctx.save.write();phone.age(a);go(a==='wild'?ctx.breaking?'field':'dash':a,{from:'start',first:true});}
+ // while the phone rests, both doors lead to the sleeping Ziki: another age is no way round the rest
+ function choose(a){if(going)return;const d=ctx.save.data;if(left(d)>0){go(d.age==='little'?'little':'field',{from:'start'});return;}d.age=a;ctx.picked=ctx.time;if(!d.lang)d.lang=ctx.i18n.getLang();ctx.save.write();phone.age(a);go(a==='wild'?ctx.breaking?'field':'dash':a,{from:'start',first:true});}
 };
