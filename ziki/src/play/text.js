@@ -1,0 +1,6 @@
+import {add} from '../core/i18n.js';
+const L={'p.title':['Games','משחקים'],'p.g.snack':['Hungry Ziki','זיקי רעב'],'p.g.tower':['Wobble tower','מגדל מתנדנד'],'p.g.river':['Duckling river','נהר הברווזונים'],'p.g.choir':['Frog choir','מקהלת הצפרדעים'],'p.g.maker':['Friend maker','ממציאים חבר'],
+'p.book':['My friends','החברים שלי'],'p.home':['All games','כל המשחקים'],'p.again':['Again','שוב'],'p.real':['A real mission','משימה אמיתית'],'p.stars':['{n} of 3 stars','{n} מתוך 3 כוכבים'],'p.score':['Score','תוצאה'],'p.best':['Best ever!','השיא שלכם!'],'p.egg':['Egg: a new friend after {n} more stars','ביצה: חבר חדש אחרי עוד {n} כוכבים'],'p.out':['Main page','לדף הראשי'],'p.open':['Tap the egg','נוגעים בביצה'],
+'p.tired':['Ziki is sleepy. No more games today.','זיקי עייף. זהו להיום.'],'p.grown':['Games a day, 4 to 7','משחקים ביום, גיל 4 עד 7'],'p.done':['Done','סיימנו'],'p.undo':['Take off the last one','להוריד את האחרון'],'p.min':['{n} min','{n} דק׳'],
+'p.t.body':['Body','גוף'],'p.t.paint':['Paint','צבע'],'p.t.eye':['Eyes','עיניים'],'p.t.top':['Top','ראש'],'p.t.face':['Face','פנים'],'p.t.more':['More','עוד'],'p.t.dice':['Surprise','הפתעה']};
+add(Object.fromEntries(Object.entries(L).map(([k,v])=>[k,v[0]])),Object.fromEntries(Object.entries(L).map(([k,v])=>[k,v[1]])));

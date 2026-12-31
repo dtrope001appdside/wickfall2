@@ -10,10 +10,11 @@ import {today} from '../core/save.js';
 import {left,mins,phone} from '../core/rest.js';
 import {zeds} from '../little/draw.js';
 import {MOODS} from '../gfx/moods.js';
+import {gamesOpen} from '../play/day.js';
 // nothing has been kept in this notebook yet, so another age can still be chosen without losing anything
 const untouched=d=>!d.field.journal.length&&!d.field.active&&!d.little.lastDay&&!d.little.mission&&!(d.little.skins||[]).length&&!(d.little.bands||[]).some(Boolean)&&!d.wild.lastDay&&!d.wild.chapter&&!d.wild.resume;
-// ages 4 to 7, one colour a day: after it Ziki sleeps until tomorrow, here too
-const done=d=>d.age==='little'&&d.little.lastDay===today()&&!d.little.mission,EVENING='dusk' in MOODS?'dusk':'night';
+// ages 4 to 7, one colour a day: after it, and when today's minutes of games are used up, Ziki sleeps until tomorrow, here too
+const done=d=>d.age==='little'&&!gamesOpen(d)&&d.little.lastDay===today()&&!d.little.mission,EVENING='dusk' in MOODS?'dusk':'night';
 const HUES=['green','yellow','coral','pink','violet','blue'];
 export default ctx=>{
  const {ui,t}=ctx,K=createKit(ctx),S=createStage(ctx);const sub=ctx.touch?'st.sub':'st.subc';let T=0,hue=0,hueT=0,age=null,asleep=false,going=false,W=0,H=0,dots=null,side=false,rests=0,spoke=false,off=null,head=null;
@@ -75,7 +76,7 @@ export default ctx=>{
     g.save();g.globalAlpha=k;g.translate(0,(1-k)*30);const px=wide?ui.mx(ui.W/2-all/2,bw):ui.W/2-bw/2,mh=wide?bh:64*u;
     // the visit of today is over: nothing here asks for another one
     if(asleep){const h=Math.max(40,42*u),z=16*u,l=t('st.peek'),w=Math.min(s.w,K.measure(l,z,700)+h*2.1);if(K.pill('play',ui.W/2-w/2,by+bh-h,w,h,l,{tone:'glass',icon:'eye',size:z}))go(age,{from:'start'});}
-    else if(K.pill('play',px,by,bw,bh,rests>0?t('r.look'):t('st.play'),{icon:rests>0?'moon':'play',size:(rests>0?21:27)*u,tone:rests>0?'glass':'amber'}))go((rests>0||ctx.breaking)&&wild?'field':wild?'dash':age,{from:'start'});
+    else if(K.pill('play',px,by,bw,bh,rests>0?t('r.look'):t('st.play'),{icon:rests>0?'moon':'play',size:(rests>0?21:27)*u,tone:rests>0?'glass':'amber'}))go((rests>0||ctx.breaking)&&wild?'field':wild?'dash':!ctx.breaking&&gamesOpen(d)?'play':age,{from:'start'});
     if(act&&note(wide?ui.mx(ui.W/2+all/2-bw,bw):px,wide?by:by-mh-12*u,bw,mh,act))go('field',{from:'start'});
     // the wrong age was tapped: back to the doors, no grown-up needed, as long as nothing is lost by it
     if(!rests&&(untouched(d)||ctx.time-(ctx.picked??-99)<60)){const ph=Math.max(32,34*u),pz=15*u,pw=Math.min(s.w,K.measure(t('st.undo'),pz,700)+ph*2.1),y0=(act&&!wide?by-64*u-12*u:by)-ph-12*u;if(K.pill('undo',port?ui.W/2-pw/2:ui.mx(s.l,pw),port?y0:s.t+bar+10*u,pw,ph,t('st.undo'),{tone:'glass',icon:'swap',size:pz})&&!going){d.age=null;ctx.picked=-99;ctx.save.write();go('start');}}
@@ -87,5 +88,5 @@ export default ctx=>{
    ui.read(t(asleep?'st.asleep':sub));if(!age){ui.read(t('st.hint1')+', '+t('st.hint2'));}ui.say(t('st.name')+'. '+t(asleep?'st.asleep':sub)+(age?'':' '+t('st.who')));
   }};
  // while the phone rests, both doors lead to the sleeping Ziki: another age is no way round the rest
- function choose(a){if(going)return;const d=ctx.save.data;if(left(d)>0){go(d.age==='little'?'little':'field',{from:'start'});return;}d.age=a;ctx.picked=ctx.time;if(!d.lang)d.lang=ctx.i18n.getLang();ctx.save.write();phone.age(a);go(a==='wild'?ctx.breaking?'field':'dash':a,{from:'start',first:true});}
+ function choose(a){if(going)return;const d=ctx.save.data;if(left(d)>0){go(d.age==='little'?'little':'field',{from:'start'});return;}d.age=a;ctx.picked=ctx.time;if(!d.lang)d.lang=ctx.i18n.getLang();ctx.save.write();phone.age(a);go(a==='wild'?ctx.breaking?'field':'dash':!ctx.breaking&&gamesOpen(d)?'play':a,{from:'start',first:true});}
 };

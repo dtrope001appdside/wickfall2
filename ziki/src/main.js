@@ -3,13 +3,13 @@ import {createSave} from './core/save.js';
 import {createUI} from './core/ui.js';
 import {createInput} from './core/input.js';
 import * as i18n from './core/i18n.js';
-import './field/text.js'; import './little/text.js'; import './wild/text.js'; import './rush/text.js'; import './dash/text.js';
+import './field/text.js'; import './little/text.js'; import './wild/text.js'; import './rush/text.js'; import './dash/text.js'; import './play/text.js';
 import {createAudio} from './audio/audio.js';
 import {createGfx} from './gfx/gfx.js';
 import start from './field/start.js'; import field from './field/field.js'; import grown from './field/grown.js'; import dusk from './field/dusk.js';
 import {createKit} from './field/kit.js';
 import {phone,running,left} from './core/rest.js';
-import little from './little/little.js'; import wild from './wild/wild.js'; import rush from './rush/rush.js'; import dash from './dash/dash.js';
+import little from './little/little.js'; import wild from './wild/wild.js'; import rush from './rush/rush.js'; import dash from './dash/dash.js'; import play from './play/play.js';
 
 const $=i=>document.getElementById(i), world=$('world'), uiC=$('ui');
 const save=createSave(), q=new URLSearchParams(location.search);
@@ -18,7 +18,7 @@ const audio=createAudio({save,i18n}), ui=createUI(uiC,$('a11y'),$('say'),audio),
 const reduced=()=>save.data.motion??matchMedia('(prefers-reduced-motion: reduce)').matches;
 const ctx={THREE,save,i18n,t:i18n.t,ui,input,audio,get reduced(){return reduced();},touch:matchMedia('(pointer: coarse)').matches,preview:false,breaking:false,time:0};
 const Z=window.Z={ctx,ready:false,failed:null,name:null,lost:false};
-const kit=createKit(ctx),safe={t:0,r:0,b:0,l:0},TOUR=new Set(['little','wild','rush','dash']);let top=0,W=0,H=0,D=0;
+const kit=createKit(ctx),safe={t:0,r:0,b:0,l:0},TOUR=new Set(['little','wild','rush','dash','play']);let top=0,W=0,H=0,D=0;
 // on a tour the two games get a ribbon above them too, and everything they draw moves down to make room
 const inset=()=>{safe.t=top+(ctx.preview&&TOUR.has(Z.name)?kit.band:0);};
 const fade={v:1,to:0,then:null};
@@ -49,7 +49,7 @@ const letters=()=>Promise.all(['500 17px Rubik','700 17px Rubik','500 20px Fredo
 async function boot(){try{
  ctx.gfx=createGfx(ctx,world);size();
  await Promise.race([(async()=>letters())().catch(()=>{}),new Promise(r=>setTimeout(r,1500))]);
- screens={start:start(ctx),field:field(ctx),grown:grown(ctx),dusk:dusk(ctx),little:little(ctx),wild:wild(ctx),rush:rush(ctx),dash:dash(ctx)};Z.screens=screens;
+ screens={start:start(ctx),field:field(ctx),grown:grown(ctx),dusk:dusk(ctx),little:little(ctx),wild:wild(ctx),rush:rush(ctx),dash:dash(ctx),play:play(ctx)};Z.screens=screens;
  const go=q.get('go'),doors=q.has('doors');if(doors)history.replaceState(null,'',location.pathname);cur=screens.start;Z.name='start';cur.enter({doors});
  // the installed app: it says when a break is due. A rest that still runs, or has just ended, opens where it was left
  const d=save.data,place=()=>d.age==='little'?'little':'field',due=()=>{const d=save.data,here=ctx.breaking&&d.age&&Z.name===(d.age==='little'?'little':'field');ctx.breaking=true;if(here)return;if(!d.age)ctx.go('start');else if(left(d)>0||Z.name!=='start'&&Z.name===(d.age==='little'?'little':'field')&&running(d))return;else ctx.go(d.age==='little'?'little':'field',{go:'break'});};
