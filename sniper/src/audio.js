@@ -22,7 +22,10 @@ function graph(ac) {
   const G = (v, to) => { const g = ac.createGain(); g.gain.value = v; if (to) g.connect(to); return g; }, comp = (t, k, r, a, rel) => { const c = ac.createDynamicsCompressor(); c.threshold.value = t; c.knee.value = k; c.ratio.value = r; c.attack.value = a; c.release.value = rel; return c; };
   const clip = ac.createWaveShaper(), curve = new Float32Array(2049); for (let i = 0; i < 2049; i++) { const x = i / 1024 - 1, a = Math.abs(x); curve[i] = Math.sign(x) * (a < 0.72 ? a : 0.72 + 0.25 * Math.tanh((a - 0.72) / 0.25)); } clip.curve = curve; clip.connect(ac.destination);
   const trim = G(0.98, clip), lim = comp(-7, 2, 20, 0.001, 0.09); lim.connect(trim); const glue = comp(-20, 14, 3, 0.006, 0.2); glue.connect(lim); const master = G(0.7, glue), muffle = ac.createBiquadFilter(); muffle.type = 'lowpass'; muffle.frequency.value = 20000; muffle.Q.value = 0.3; muffle.connect(master);
-  const sfx = G(1, muffle), amb = G(1, muffle), ui = G(1, master), rev = ac.createConvolver(); rev.normalize = false; rev.buffer = toBuffer(ac, '_ir', impulse(SR)); const wet = G(0.55, sfx); rev.connect(wet); return { master, muffle, sfx, amb, ui, rev, G };
+  const sfx = G(1, muffle), amb = G(1, muffle), ui = G(1, master), rev = ac.createConvolver(); rev.normalize = false;
+  // The echo must be built at the device's own rate (48 kHz on most phones): a convolver refuses any other. Without it the game still plays, only drier.
+  try { const ir = impulse(ac.sampleRate), b = ac.createBuffer(ir.length, ir[0].length, ac.sampleRate); ir.forEach((c, i) => b.copyToChannel(c, i)); rev.buffer = b; } catch (e) { console.warn('Echo is off', e); }
+  const wet = G(0.55, sfx); rev.connect(wet); return { master, muffle, sfx, amb, ui, rev, G };
 }
 export async function createAudio(ctx) {
   let ac = null, bus = null, vol = 0.7, dead = false, paused = false, pauseT = 0, voices = [], last = {}, lastV = {}, rumble = 9, listener = false, ringT = 0;
@@ -32,8 +35,9 @@ export async function createAudio(ctx) {
   const work = () => { const t = performance.now(); while (queue.length && performance.now() - t < 7) { const [n, v] = queue.shift(); samples(n, v); if (ac) toBuffer(ac, n + v, [samples(n, v)]); } if (queue.length) idle(work); else for (const k of ['wind', AIR, 'generator', 'rotor', 'heli', 'fire']) if (!beds[k]) { beds[k] = bed(k, SR); idle(work); return; } if (ac && !queue.length) startBeds(); };
   idle(work);
   let bedsOn = false; function startBeds() { if (bedsOn || !ac || !beds.generator) return; bedsOn = true; for (const [k, g] of [['wind', 0.34], [AIR, NIGHT ? 0.3 : 0.05], ['generator', 0.055]]) { const s = ac.createBufferSource(); s.buffer = toBuffer(ac, '_' + k, beds[k]); s.loop = true; const n = bus.G(0, bus.amb); n.gain.setTargetAtTime(g, ac.currentTime, 1.5); s.connect(n); s.start(0, Math.random() * 3); } }
+  let fails = 0;
   function resume() {
-    if (dead) return; try { if (!ac) { const C = globalThis.AudioContext || globalThis.webkitAudioContext; if (!C) { dead = true; return; } ac = new C({ latencyHint: 'interactive' }); bus = graph(ac); bus.master.gain.value = vol; startBeds(); } if (ac.state !== 'running') ac.resume()?.catch?.(() => {}); } catch { dead = true; ac = null; }
+    if (dead) return; try { if (!ac) { const C = globalThis.AudioContext || globalThis.webkitAudioContext; if (!C) { dead = true; return; } ac = new C({ latencyHint: 'interactive' }); bus = graph(ac); bus.master.gain.value = vol; startBeds(); } if (ac.state !== 'running') ac.resume()?.catch?.(() => {}); } catch (e) { console.warn('Sound could not start', e); ac?.close?.()?.catch?.(() => {}); ac = bus = null; buffers.clear(); bedsOn = listener = false; if (++fails > 3) dead = true; } // the next tap tries again
   }
   const lp = [0, 0, 0]; let cx = 0, cy = 0, cz = 0;
   function play(name, o) {
@@ -84,7 +88,7 @@ export async function createAudio(ctx) {
 }
 // Test helper: mix `events` [{name, at, volume, x}] through the real chain. Returns [left, right].
 export async function renderOffline(events, seconds, volume = 0.7) {
-  const oc = new OfflineAudioContext(2, Math.ceil(seconds * SR), SR); buffers.delete('_ir'); const b = graph(oc); b.master.gain.value = volume;
+  const oc = new OfflineAudioContext(2, Math.ceil(seconds * SR), SR); const b = graph(oc); b.master.gain.value = volume;
   for (const e of events) { const m = MIX[e.name] || DEF, s = oc.createBufferSource(), x = samples(e.name, e.variant || 0), q = oc.createBuffer(1, x.length, SR); q.copyToChannel(x, 0); s.buffer = q; const g = b.G(m.g * (e.volume ?? 1), b.sfx); s.connect(g); if (m.send) g.connect(b.G(m.send, b.rev)); s.start(e.at || 0); }
-  const r = await oc.startRendering(); buffers.delete('_ir'); return [r.getChannelData(0), r.getChannelData(1)];
+  const r = await oc.startRendering(); return [r.getChannelData(0), r.getChannelData(1)];
 }

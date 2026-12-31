@@ -129,6 +129,8 @@ async function go(fresh) {
 $('play').onclick = () => go(false); $('restart').onclick = () => go(true);
 $('quality').addEventListener('change', () => { if (ctx.game?.state === 'menu') location.reload(); else $('best').textContent = 'Graphics change on the next start, which begins a new game.'; });
 $('vol').oninput = () => ctx.audio?.setVolume(+$('vol').value);
+// a phone can stop the sound at any time and only lets a touch start it again
+for (const n of ['pointerup', 'touchend', 'keydown']) addEventListener(n, () => { if (ctx.game?.state === 'play') ctx.audio?.resume(); }, { capture: true, passive: true });
 document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement) { everLocked = true; free = false; } else pause(); });
 addEventListener('blur', () => { if (!TEST) pause(); }); document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); ctx.audio?.setPaused(document.hidden || ctx.game?.state === 'pause'); });
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); pause(); $('lead').textContent = 'The device ran out of graphics memory. Reload the page, and use Low graphics.'; });
