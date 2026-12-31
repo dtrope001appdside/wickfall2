@@ -64,12 +64,12 @@ export function createRun(world,seed=null,ease=world){const T=buildTrack(world,s
  R.W.speed=speedOf(R.level);R.W.floor=-9;R.W.auto=true;const near0=world?4.6:6.4;
  R.step=(B,dt)=>{if(R.over)return;R.t+=dt;if(R.bumpT>0)R.bumpT-=dt;const d=-B.z,land=clamp(Math.floor(d/LAND),0,LANDS-1);if(land>R.land){R.land=land;R.ev.push({k:'land',n:land});}
   // the wave waits a moment at the start, and it never falls so far back that it is forgotten. The light holds it back
-  const v=waveOf(clamp(Math.floor(-R.wave/LAND),0,5),ease)*(R.blaze>0?.62:1);
+  const v=waveOf(clamp(Math.floor(-R.wave/LAND),0,5),ease)*(R.blaze>0?.62:1)*(1-.02*(R.lag||0));
   // once in every stretch the wave rears up and really comes close, whoever runs. Then it lets go, until the last metres
   R.surge=Math.max(0,(R.surge||0)-dt);const home=d>T.length-95&&d<T.length;if((home?!R.home:d>(land+.5)*LAND&&R.surged!==land)&&R.blaze<=0&&R.t>9&&!(R.bumpT>0)){if(home)R.home=1;R.surged=land;R.surge=home?9:3.4;R.aim=Math.max(near0,(R.wave-B.z)*(home?.45:.6));R.ev.push({k:home?'last':'surge'});}
   if(R.hold>0)R.hold-=dt;else if(R.t>2.4)R.wave-=v*dt;let gap=R.wave-B.z;if(gap>18){R.wave=B.z+18;gap=18;}if(R.surge>0&&R.hold<=0&&R.blaze<=0&&gap>R.aim)R.wave=B.z+R.aim+(gap-R.aim)*Math.exp(-3*dt);if(R.t<(ease?11:18)&&R.wave-B.z<4)R.wave=B.z+4; /* nobody new is caught in the first seconds */R.gap=R.wave-B.z;R.near=clamp(1-R.gap/15);
   if(R.near>.4)R.close=(R.close||0)+dt;else if(R.close>.4&&R.near<.42){R.close=0;R.ev.push({k:'escape'});}
-  for(const g of R.gates)if(!g.done&&B.z<g.z){g.done=true;const s=B.x<0?g.L:g.R,o=B.x<0?g.R:g.L,a=gateGives(s),b=gateGives(o);const good=a>=b;if(good)R.level+=a;else R.wave-=Math.min(4,Math.max(0,R.wave-B.z-3.5));if(good){R.wave+=6;if(R.blaze<=0)R.light=Math.min(.97,R.light+.3);}R.ev.push({k:'gate',a:good?a:0,good,s,z:g.z});}
+  for(const g of R.gates)if(!g.done&&B.z<g.z){g.done=true;const s=B.x<0?g.L:g.R,o=B.x<0?g.R:g.L,a=gateGives(s),b=gateGives(o);const good=a>=b;/* the smaller side gives two thirds of its number, and the wave a little less haste. Two of them, and the next sum is an easier one */const win=good?a:Math.ceil(a*2/3);R.level+=win;if(!good)R.lag=Math.min(4,(R.lag||0)+1);R.miss=good?0:(R.miss||0)+1;if(R.miss>1){const q=R.gates.find(q=>!q.done);if(q)Object.assign(q,sums(rng(Math.round(-q.z)+R.miss),1,2));}if(good){R.wave+=6;if(R.blaze<=0)R.light=Math.min(.97,R.light+.3);}R.ev.push({k:'gate',a:win,b,good,s,z:g.z});}
   for(const g of R.gifts)if(!g.got&&Math.abs(g.z-B.z)<1.1&&Math.abs(g.x-B.x)<1.25&&Math.abs(g.y-B.y-.7)<1.5){g.got=R.W.t;if(g.kind==='magnet')R.magnet=8;else if(g.kind==='shield')R.shield=1;else if(g.kind==='wind')R.wind=4;else if(g.kind==='back'){R.wave=B.z+18;R.surge=0;}R.ev.push({k:'gift',g});}
   if(!R.glow.got&&Math.abs(R.glow.z-B.z)<1.6&&Math.abs(R.glow.x-B.x)<1.5&&R.glow.y-B.y<2.1){R.glow.got=R.W.t;R.ev.push({k:'glow',g:R.glow});}
   // whoever missed it meets it again, one and a half stretches on, for as long as there is road
@@ -83,5 +83,5 @@ export function createRun(world,seed=null,ease=world){const T=buildTrack(world,s
  R.from=o=>{R.level=o.level;R.land=o.land;R.surged=o.land;R.got=o.got;R.t=3;R.wave=o.z+15;R.hold=1.2;for(const g of R.gates)if(g.z>=o.z)g.done=true;};
  R.spark=()=>{R.level++;R.got++;R.chain++;R.chainT=1.5;R.topChain=Math.max(R.topChain,R.chain);if(R.blaze<=0&&(R.light+=1/FILL)>=.999){R.light=1;R.blaze=BLAZE;R.blazes++;R.ev.push({k:'blaze'});}};
  // a knock costs some of the light, never the speed
- R.knock=()=>{R.bumpT=3;if(R.blaze<=0)R.light=Math.max(0,R.light-.25);R.chain=0;};
+ R.knock=()=>{if(!(R.bumpT>0))R.hold=Math.max(R.hold,.5);R.bumpT=3;if(R.blaze<=0)R.light=Math.max(0,R.light-.25);R.chain=0;};
  return R;}

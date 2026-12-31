@@ -148,7 +148,7 @@ export function createView(ctx,L,chap,sim){
    // --- camera (cam.js): leaves room ahead, opens with speed, always holds the next blossom
    const upright=camera.aspect<.8,fov=fovFor(camera.aspect);if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix();}
    cam.update(dt,x,y,{a:camera.aspect,t:Math.tan(fov*Math.PI/360),turn:!!turn||asks,walk:S.walk&&!turn&&!S.done,still:view.still,breathe:(view.breathe||0)+(S.cometT>0?3:0)+(S.leap?3.5:0)});
-   zs=damp(zs,(upright?2.45:1.86)*(view.still?(upright?.75:.84):1),first?1e3:4,dt);Z.root.scale.setScalar(zs);const hw=cam.w/2;
+   zs=damp(zs,(upright?2.45:1.86)*(view.still?(upright?.75:.84):1)*(S.race?1.16:1),first?1e3:4,dt);Z.root.scale.setScalar(zs);const hw=cam.w/2;
    first=false;near=damp(near,Math.max(st.shiver>.4?1:0,st.blink>0?1.6:0),st.blink>0?14:6,dt);st.blink-=dt;roll=damp(roll,ctx.reduced?0:H.near*.028*Math.sin(tm*1.7)+(sw&&!S.chasing?-S.w*.0022:0),4,dt);
    camera.position.set(cam.x-(upright?0:.3),cam.y+.9-cam.kick*.4,cam.d*(1-near*(ctx.reduced?0:.035)));camera.lookAt(cam.x,cam.y,0);if(Math.abs(roll)>1e-4)camera.rotateZ(roll);
    V.set(x,y+.5,0);gfx.setFocus(V);

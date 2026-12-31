@@ -52,17 +52,17 @@ function body(){if(made)return made;const P=[],N=[],K=[],I=[];const v=(x,y,z,nx,
   // an eye
   const c=[e*.42,2.05,.70],R=.31,l=[];for(let i=0;i<=10;i++){const b=-PI/2+i/10*PI,w=[];for(let j=0;j<=14;j++){const a=j/14*TAU,n=[cos(b)*cos(a),sin(b),cos(b)*sin(a)];w.push(v(c[0]+n[0]*R,c[1]+n[1]*R*1.12,c[2]+n[2]*R,...n,4,e,0));}l.push(w);}for(let i=0;i<10;i++)for(let j=0;j<14;j++)I.push(l[i][j],l[i+1][j],l[i+1][j+1],l[i][j],l[i+1][j+1],l[i][j+1]);}
  made=new THREE.BufferGeometry();made.setAttribute('position',new THREE.Float32BufferAttribute(P,3));made.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));made.setAttribute('part',new THREE.Float32BufferAttribute(K,3));made.setIndex(I);return made;}
-const VS=NOISE+`attribute vec3 part;uniform float t,st,seed,run,up;varying vec3 o,n,w,q;varying float hem;void main(){vec3 p=position,m=normal;float y=p.y;q=part;o=p;
+const VS=NOISE+`attribute vec3 part;uniform float t,st,seed,run,up;uniform vec3 kd;varying vec3 o,n,w,q;varying float hem;void main(){vec3 p=position,m=normal;float y=p.y;q=part;o=p;
  float h=clamp(y/2.74,0.,1.),low=(1.-h)*(1.-h);
  if(part.x<.5){float a=atan(p.z,p.x);float f=fb(vec2(a*2.2+seed,y*1.3-t*1.7));p+=m*(f-.45)*(.34+.25*low);p.y+=low*low*.55*abs(sin(a*4.+seed+t*1.3));p.xz*=1.+.16*low*sin(a*7.+t*4.+seed);}
- if(part.x>.5&&part.x<1.5){p.y+=.35*st*part.z;p.x+=part.y*.12*sin(t*3.+seed)*part.z;}
+ if(part.x>.5&&part.x<1.5){p.y+=.35*st*part.z+kd.x*part.z;p.x+=part.y*kd.y*part.z*(1.3-part.z*.3);p.z+=kd.z*part.z*part.z;p.x+=part.y*.12*sin(t*3.+seed)*part.z;}
  // the arms: they swing on the run and rise wide open before a leap
  if(part.x>1.5&&part.x<3.5){float k=part.x>2.5?1.:part.z;float sw=sin(t*7.+part.y*1.6+seed)*run;p.y+=k*(.22*sw+1.75*st)+.1*k*sin(t*2.+part.y);p.x+=part.y*k*(.35+.0*st)*st;p.z+=k*(.25*sw+.15*st);}
  p.y*=1.+.14*st+.03*sin(t*4.+seed);
  // it leans into the run and its hem stays behind
  p.z+=run*(h*h*.55-low*1.25);p.x+=low*.25*sin(t*5.+seed)*run;p.y=mix(-.35,p.y,up);hem=low;
  vec4 W=modelMatrix*vec4(p,1.);w=W.xyz;n=normalize(mat3(modelMatrix)*m);gl_Position=projectionMatrix*viewMatrix*W;}`;
-const FS=`uniform vec3 rim,cam,gaze,lamp;uniform float st,open,k,seed;varying vec3 o,n,w,q;varying float hem;
+const FS=`uniform vec3 rim,cam,gaze,lamp;uniform float st,open,k,seed,fr;varying vec3 o,n,w,q;varying float hem;
 void main(){float wd=9.;if(k<.99&&fract(52.9829*fract(dot(floor(gl_FragCoord.xy),vec2(.06711,.00584))))>k)discard;{vec3 zp=lamp-vec3(0.,.6,0.);vec3 rd=normalize(w-cam),zd=zp-cam;float al_=dot(zd,rd);if(distance(w,cam)<al_-1.1){float pd=length(zd-rd*al_);wd=pd;if(pd<(q.x>3.5?.85:1.3))discard;}}vec3 V=normalize(cam-w),N=normalize(n);float f=1.-abs(dot(N,V));
  vec3 hot=mix(rim,vec3(2.1,.55,.16),st*.75);float nz=fb(vec2(o.x*1.1+seed,o.y*1.1-t*.55)+o.z*.7),n2=fb(vec2(o.x*2.6-seed,o.y*2.2-t*1.1)+o.z);
  vec3 c=mix(vec3(.018,.014,.045),vec3(.075,.05,.15),smoothstep(.35,.75,nz)*(.4+.6*N.y*.5+.3));
@@ -79,9 +79,12 @@ void main(){float wd=9.;if(k<.99&&fract(52.9829*fract(dot(floor(gl_FragCoord.xy)
  if(q.x>3.5){vec3 g=normalize(gaze+vec3(-q.y*.10,0.,0.));float d=dot(N0,g);float lid=mix(-1.1,.62,open),br=lid+q.y*N0.x*(.35+.45*st);
   c=ec*(.95+.35*max(N0.y,0.));c=mix(c,rim*.8+vec3(.1),smoothstep(.86,.90,d)*(1.-smoothstep(.93,.95,d)));c=mix(c,vec3(.02,.01,.05),smoothstep(.90,.925,d));c=mix(c,vec3(1.),smoothstep(.975,.985,dot(N0,normalize(g+vec3(.22,.25,0.)))));
   if(N0.y>br)c=mix(vec3(.05,.035,.12),hot,.18)+hot*.55*smoothstep(.14,.0,N0.y-br);}
+ if(fr>.01&&q.x<3.5){/* stone, with the cold light deep in its cracks */float g=fb(o.xy*3.1+seed)*.5+fb(vec2(o.z*5.,o.y*4.)+seed)*.5;vec3 s=vec3(.40,.47,.60)*(.28+.62*clamp(N.y*.55+.5,0.,1.)+.35*pow(f,2.))*(.62+.7*g);{vec3 d=lamp-w;float l=length(d);s+=vec3(1.,.8,.5)*.35*max(dot(N,d/l),0.)*smoothstep(11.,2.,l);}s+=rim*1.1*smoothstep(.028,.0,abs(n2-.5));c=mix(c,s,fr);}
  if(q.x<3.5)c+=hot*.8*smoothstep(1.5,1.32,wd);
  gl_FragColor=vec4(c,1.);}`;
-export function createShadow(h,i,rim){const un={rim:{value:new THREE.Vector3(...rim)},cam:U.uCam,gaze:{value:new THREE.Vector3(0,0,1)},lamp:{value:new THREE.Vector3()},st:{value:0},open:{value:0},k:{value:1},seed:{value:i*7.3},run:{value:0},up:{value:0}};
+// each kind has a shape and a light of its own: s wide, high, deep; kd how the horns grow (up, out, back)
+export const LOOK={shade:{s:[.92,.92,.92]},statue:{s:[.86,1.10,.86],rim:[.5,.95,1.6],kd:[-.25,.75,.1]},hopper:{s:[1.12,.74,1.05],rim:[.45,1.65,.35],kd:[2.1,-.35,-.9]},giant:{s:[1.62,1.55,1.62],rim:[1.7,.42,.16],kd:[.5,.6,.2]},thief:{s:[.60,.56,.60],rim:[1.7,1.25,.25],kd:[.9,.9,-.5]},echo:{s:[.01,.01,.01],rim:[.3,1.3,1.6]}};
+export function createShadow(h,i,rim){rim=LOOK[h.kind]?.rim||rim;const un={rim:{value:new THREE.Vector3(...rim)},cam:U.uCam,gaze:{value:new THREE.Vector3(0,0,1)},lamp:{value:new THREE.Vector3()},st:{value:0},open:{value:0},k:{value:1},seed:{value:i*7.3},run:{value:0},up:{value:0},fr:{value:0},kd:{value:new THREE.Vector3(...(LOOK[h.kind]?.kd||[0,0,0]))}};
  const m=shader(FS.replace('void main(){','varying vec3 e0;\n#define N0 normalize(e0)\nvoid main(){'),un,{vs:VS.replace('varying float hem;','varying float hem;varying vec3 e0;').replace('q=part;','q=part;e0=normal;'),m:{transparent:false,depthWrite:true,side:THREE.DoubleSide}});
  const o=new THREE.Mesh(body(),m);o.layers.set(1);o.frustumCulled=false;return{o,m,un,yaw:0,y:0};}
 // the black trail it leaves: ink that shrinks away
