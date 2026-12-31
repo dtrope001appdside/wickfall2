@@ -18,46 +18,49 @@ const cache = new Map(), buffers = new Map();
 function samples(name, i) { const k = name + i; let s = cache.get(k); if (!s) cache.set(k, s = synth(name, i, SR)); return s; }
 function toBuffer(ac, key, chans) { let b = buffers.get(key); if (!b) { b = ac.createBuffer(chans.length, chans[0].length, SR); chans.forEach((c, i) => b.copyToChannel(c, i)); buffers.set(key, b); } return b; }
 // sfx/ui/ambience -> duck -> master -> compressor -> limiter -> soft clip. Also used by the offline test.
-function graph(ac) {
+function graph(ac, small) {
   const G = (v, to) => { const g = ac.createGain(); g.gain.value = v; if (to) g.connect(to); return g; }, comp = (t, k, r, a, rel) => { const c = ac.createDynamicsCompressor(); c.threshold.value = t; c.knee.value = k; c.ratio.value = r; c.attack.value = a; c.release.value = rel; return c; };
   const clip = ac.createWaveShaper(), curve = new Float32Array(2049); for (let i = 0; i < 2049; i++) { const x = i / 1024 - 1, a = Math.abs(x); curve[i] = Math.sign(x) * (a < 0.72 ? a : 0.72 + 0.25 * Math.tanh((a - 0.72) / 0.25)); } clip.curve = curve; clip.connect(ac.destination);
   const trim = G(0.98, clip), lim = comp(-7, 2, 20, 0.001, 0.09); lim.connect(trim); const glue = comp(-20, 14, 3, 0.006, 0.2); glue.connect(lim); const master = G(0.7, glue), muffle = ac.createBiquadFilter(); muffle.type = 'lowpass'; muffle.frequency.value = 20000; muffle.Q.value = 0.3; muffle.connect(master);
   const sfx = G(1, muffle), amb = G(1, muffle), ui = G(1, master), rev = ac.createConvolver(); rev.normalize = false;
   // The echo must be built at the device's own rate (48 kHz on most phones): a convolver refuses any other. Without it the game still plays, only drier.
-  try { const ir = impulse(ac.sampleRate), b = ac.createBuffer(ir.length, ir[0].length, ac.sampleRate); ir.forEach((c, i) => b.copyToChannel(c, i)); rev.buffer = b; } catch (e) { console.warn('Echo is off', e); }
+  try { let ir = impulse(ac.sampleRate); if (small) ir = ir.map(c => { const n = (0.9 * ac.sampleRate) | 0, x = c.slice(0, n); for (let i = n >> 1; i < n; i++) x[i] *= 2 - 2 * i / n; return x; }); const b = ac.createBuffer(ir.length, ir[0].length, ac.sampleRate); ir.forEach((c, i) => b.copyToChannel(c, i)); rev.buffer = b; } catch (e) { console.warn('Echo is off', e); }
   const wet = G(0.55, sfx); rev.connect(wet); return { master, muffle, sfx, amb, ui, rev, G };
 }
 export async function createAudio(ctx) {
-  let ac = null, bus = null, vol = 0.7, dead = false, paused = false, pauseT = 0, voices = [], last = {}, lastV = {}, rumble = 9, listener = false, ringT = 0;
+  const small = !!ctx.touch, VOICES = small ? 20 : 36, BEDS = [['battle', NIGHT ? 0.34 : 0.42], [AIR, NIGHT ? 0.3 : 0.05], ['wind', 0.34], ['generator', 0.055]]; // a phone gets fewer voices and a shorter echo, so that its sound never starves
+  let ac = null, bus = null, vol = 0.7, dead = false, paused = false, pauseT = 0, voices = [], last = {}, lastV = {}, rumble = 9, listener = false, ringT = 0, dullT = 0, seen = -1, stuck = 0, retry = 0;
   // Synthesise in the background after load, a few milliseconds at a time; anything needed earlier is made on demand.
   const queue = []; for (let v = 0; v < 8; v++) for (const n of NAMES) if (v < variants(n)) queue.push([n, v]);
   queue.sort((a, b) => a[1] - b[1]); const beds = {}; const idle = globalThis.requestIdleCallback ? f => requestIdleCallback(f, { timeout: 400 }) : f => setTimeout(f, 30);
-  const work = () => { const t = performance.now(); while (queue.length && performance.now() - t < 7) { const [n, v] = queue.shift(); samples(n, v); if (ac) toBuffer(ac, n + v, [samples(n, v)]); } if (queue.length) idle(work); else for (const k of ['wind', AIR, 'generator', 'rotor', 'heli', 'fire']) if (!beds[k]) { beds[k] = bed(k, SR); idle(work); return; } if (ac && !queue.length) startBeds(); };
+  // the constant background comes first: without it every pause in the shooting is silence
+  const work = () => { const t = performance.now(); for (const [k] of BEDS) if (!beds[k]) { beds[k] = bed(k, SR); startBeds(); idle(work); return; } while (queue.length && performance.now() - t < 7) { const [n, v] = queue.shift(); samples(n, v); if (ac) toBuffer(ac, n + v, [samples(n, v)]); } if (queue.length) idle(work); else for (const k of ['rotor', 'heli', 'fire']) if (!beds[k]) { beds[k] = bed(k, SR); idle(work); return; } };
   idle(work);
-  let bedsOn = false; function startBeds() { if (bedsOn || !ac || !beds.generator) return; bedsOn = true; for (const [k, g] of [['wind', 0.34], [AIR, NIGHT ? 0.3 : 0.05], ['generator', 0.055]]) { const s = ac.createBufferSource(); s.buffer = toBuffer(ac, '_' + k, beds[k]); s.loop = true; const n = bus.G(0, bus.amb); n.gain.setTargetAtTime(g, ac.currentTime, 1.5); s.connect(n); s.start(0, Math.random() * 3); } }
+  const bedsOn = new Set(); function startBeds() { if (!ac || !bus) return; for (const [k, g] of BEDS) { if (bedsOn.has(k) || !beds[k]) continue; bedsOn.add(k); const s = ac.createBufferSource(); s.buffer = toBuffer(ac, '_' + k, beds[k]); s.loop = true; const n = bus.G(0, bus.amb); n.gain.setTargetAtTime(g, ac.currentTime, 0.6); s.connect(n); s.start(0, Math.random() * 3); } }
   let fails = 0;
   function resume() {
-    if (dead) return; try { if (!ac) { const C = globalThis.AudioContext || globalThis.webkitAudioContext; if (!C) { dead = true; return; } ac = new C({ latencyHint: 'interactive' }); bus = graph(ac); bus.master.gain.value = vol; startBeds(); } if (ac.state !== 'running') ac.resume()?.catch?.(() => {}); } catch (e) { console.warn('Sound could not start', e); ac?.close?.()?.catch?.(() => {}); ac = bus = null; buffers.clear(); bedsOn = listener = false; if (++fails > 3) dead = true; } // the next tap tries again
+    if (dead) return; try { if (!ac) { const C = globalThis.AudioContext || globalThis.webkitAudioContext; if (!C) { dead = true; return; } ac = new C({ latencyHint: small ? 'balanced' : 'interactive' }); bus = graph(ac, small); /* a slightly larger buffer rides out a busy moment on a phone */ bus.master.gain.value = vol; startBeds(); } if (ac.state !== 'running') ac.resume()?.catch?.(() => {}); } catch (e) { console.warn('Sound could not start', e); ac?.close?.()?.catch?.(() => {}); ac = bus = null; buffers.clear(); bedsOn.clear(); listener = false; if (++fails > 3) dead = true; } // the next tap tries again
   }
   const lp = [0, 0, 0]; let cx = 0, cy = 0, cz = 0;
   function play(name, o) {
     if (!ac || dead || paused && name !== 'uiClick') return; const cnt = variants(name); if (!cnt) return; try {
       const m = MIX[name] || DEF, now = ac.currentTime, key = name; if (now - (last[key] ?? -1) < 0.012) return; let vol1 = o?.volume ?? 1; const pos = o?.position, pitch = (o?.pitch ?? 1) * (1 + (Math.random() * 2 - 1) * m.spread); let d = 0, cut = 20000, delay = 0;
       if (pos) { lp[0] = pos.x - cx; lp[1] = pos.y - cy; lp[2] = pos.z - cz; d = Math.hypot(lp[0], lp[1], lp[2]); if (m.g * vol1 * Math.pow(m.ref / Math.max(m.ref, d), m.roll) < 0.004) return; cut = 20000 / (1 + Math.pow(d / 42, 1.35)); delay = d > 12 ? Math.min(0.25, d / 343) : 0; // air absorption and travel time
-        if (d > 3 && ctx.physics && !ctx.physics.lineOfSight(ctx.camera.position, pos)) { cut = Math.min(cut, name === 'explosion' ? 1500 : 2300); vol1 *= 0.62; } }
-      last[key] = now; voices = voices.filter(v => v.end > now); const same = voices.filter(v => v.name === name); if (same.length >= m.cap) kill(same[0], now); if (voices.length >= 36) { let w = voices[0]; for (const v of voices) if (v.level < w.level) w = v; if (w.level > m.g * vol1) return; kill(w, now); }
+        if (d > 3 && ctx.physics && !ctx.physics.lineOfSight(ctx.camera.position, pos)) { cut = Math.min(cut, name === 'explosion' ? 2600 : 3800); vol1 *= 0.75; } }
+      last[key] = now; voices = voices.filter(v => v.end > now); const same = voices.filter(v => v.name === name); if (same.length >= m.cap) kill(same[0], now); if (voices.length >= VOICES) { let w = voices[0]; for (const v of voices) if (v.level < w.level) w = v; if (w.level > m.g * vol1) return; kill(w, now); }
       let i = (Math.random() * cnt) | 0; if (cnt > 1 && i === lastV[name]) i = (i + 1) % cnt; lastV[name] = i;
       const s = ac.createBufferSource(); s.buffer = toBuffer(ac, name + i, [samples(name, i)]); s.playbackRate.value = pitch; const g = bus.G(m.g * vol1); let end = s; const out = name === 'uiClick' ? bus.ui : bus.sfx;
       if (cut < 18000) { const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = cut; f.Q.value = 0.4; s.connect(f); end = f; } end.connect(g);
-      if (pos && d > 0.4) { const p = ac.createPanner(); p.panningModel = HRTF.has(name) && d < 60 ? 'HRTF' : 'equalpower'; p.distanceModel = 'inverse'; p.refDistance = m.ref; p.rolloffFactor = m.roll; p.maxDistance = 400; if (p.positionX) { p.positionX.value = pos.x; p.positionY.value = pos.y; p.positionZ.value = pos.z; } else p.setPosition(pos.x, pos.y, pos.z); g.connect(p); p.connect(out); } else g.connect(out);
+      if (pos && d > 0.4) { const p = ac.createPanner(); p.panningModel = !small && HRTF.has(name) && d < 60 ? 'HRTF' : 'equalpower'; p.distanceModel = 'inverse'; p.refDistance = m.ref; p.rolloffFactor = m.roll; p.maxDistance = 400; if (p.positionX) { p.positionX.value = pos.x; p.positionY.value = pos.y; p.positionZ.value = pos.z; } else p.setPosition(pos.x, pos.y, pos.z); g.connect(p); p.connect(out); } else g.connect(out);
       if (m.send) { const k = bus.G(m.send * Math.pow(m.ref / Math.max(m.ref, d), m.roll * 0.55), bus.rev); g.connect(k); } // echo falls off more slowly than the direct sound
       s.start(now + delay); const v = { name, s, g, level: m.g * vol1 * Math.min(1, m.ref / Math.max(d, 0.1)), end: now + delay + s.buffer.duration / pitch }; voices.push(v); s.onended = () => g.disconnect();
-      if (name === 'explosion') duck(d); else if (name === 'rifle' || name === 'pistol' || name === 'sniper' || name === 'shotgun') { const a = bus.amb.gain; a.cancelScheduledValues(now); a.setTargetAtTime(0.45, now, 0.01); a.setTargetAtTime(1, now + 0.35, 0.6); }
+      if (name === 'explosion') duck(d); else if (name === 'rifle' || name === 'pistol' || name === 'sniper' || name === 'shotgun') { const a = bus.amb.gain; a.cancelScheduledValues(now); a.setTargetAtTime(0.75, now, 0.01); a.setTargetAtTime(1, now + 0.35, 0.6); }
     } catch { /* an audio fault must never stop the game */ }
   }
   function kill(v, now) { v.end = 0; v.g.gain.setTargetAtTime(0, now, 0.012); try { v.s.stop(now + 0.08); } catch {} voices = voices.filter(x => x !== v); }
   function duck(d) { // close blasts dull the hearing for a moment and leave a faint ring
-    const k = Math.max(0, 1 - d / 22), now = ac.currentTime; const a = bus.amb.gain; a.cancelScheduledValues(now); a.setTargetAtTime(0.12, now, 0.02); a.setTargetAtTime(1, now + 0.8, 1.2); if (k < 0.15) return; const f = bus.muffle.frequency; f.cancelScheduledValues(now); f.setValueAtTime(20000, now + 0.12); f.exponentialRampToValueAtTime(20000 * Math.pow(0.045, k), now + 0.4); f.setValueAtTime(20000 * Math.pow(0.045, k), now + 0.6 + k); f.exponentialRampToValueAtTime(20000, now + 1.6 + 2.2 * k);
+    const k = Math.max(0, 1 - d / 22), now = ac.currentTime; const a = bus.amb.gain; a.cancelScheduledValues(now); a.setTargetAtTime(0.6, now, 0.02); a.setTargetAtTime(1, now + 0.4, 0.5); if (k < 0.15 || now < dullT) return; dullT = now + 4; // once in a while only: a barrage must not keep the ears shut
+    const low = 20000 * Math.pow(small ? 0.3 : 0.16, k), f = bus.muffle.frequency; f.cancelScheduledValues(now); f.setValueAtTime(20000, now + 0.12); f.exponentialRampToValueAtTime(low, now + 0.3); f.setValueAtTime(low, now + 0.4 + 0.3 * k); f.exponentialRampToValueAtTime(20000, now + 0.9 + 0.7 * k);
     if (k > 0.45 && now > ringT) { ringT = now + 3; const o = ac.createOscillator(), g = bus.G(0, bus.ui); o.frequency.value = 5200; o.connect(g); g.gain.setTargetAtTime(0.018 * k, now + 0.1, 0.05); g.gain.setTargetAtTime(0, now + 0.8, 0.7); o.start(); o.stop(now + 5); o.onended = () => g.disconnect(); }
   }
   // moving sound sources: rotors, engines and fires. A loop that has not been built yet stays silent until it is
@@ -74,10 +77,16 @@ export async function createAudio(ctx) {
   const lines = new Map(); let radioT = 0;
   async function say(id, wait = 0) {
     if (!ac || dead) return; try { let b = lines.get(id); if (b === undefined) { lines.set(id, null); const r = await fetch(new URL(`../voice/${id}.mp3`, import.meta.url)); b = r.ok ? await ac.decodeAudioData(await r.arrayBuffer()) : null; lines.set(id, b); } if (!b || paused) return;
-      const now = ac.currentTime; if (now < radioT) return; const s = ac.createBufferSource(), g = bus.G(0.95, bus.ui); s.buffer = b; s.connect(g); s.start(now + wait); radioT = now + wait + b.duration + 0.25; const a = bus.sfx.gain; a.setTargetAtTime(0.6, now + wait, 0.05); a.setTargetAtTime(1, now + wait + b.duration, 0.2); } catch {}
+      const now = ac.currentTime; if (now < radioT) return; const s = ac.createBufferSource(), g = bus.G(0.95, bus.ui); s.buffer = b; s.connect(g); s.start(now + wait); radioT = now + wait + b.duration + 0.25; const a = bus.sfx.gain; a.setTargetAtTime(0.75, now + wait, 0.05); a.setTargetAtTime(1, now + wait + b.duration, 0.2); } catch {}
   }
   function setPaused(p) { if (paused === p) return; paused = p; if (!ac || dead) return; clearTimeout(pauseT); const g = bus.master.gain, now = ac.currentTime; g.cancelScheduledValues(now); if (p) { g.setTargetAtTime(0, now, 0.03); pauseT = setTimeout(() => { if (paused) ac.suspend()?.catch?.(() => {}); }, 220); } else { ac.resume()?.catch?.(() => {}); g.setTargetAtTime(vol, now, 0.05); } }
+  // Called every frame of play. The phone may stop the sound (a call, another app, a new headset) or leave its clock standing: ask for it back at once.
+  function watch() {
+    const t = performance.now(); if (paused || ac.currentTime !== seen) { seen = ac.currentTime; stuck = t; return; } if (t - stuck < 700 || t < retry) return; retry = t + 1500;
+    if (ac.state === 'running') ac.suspend().then(() => paused || ac.resume()).catch(() => {}); else ac.resume()?.catch?.(() => {});
+  }
   function update(dt) {
+    if (ac && !dead) watch();
     const e = ctx.camera?.matrixWorld.elements; if (!ac || dead || !e) return; const L = ac.listener; cx = e[12]; cy = e[13]; cz = e[14];
     if (L.positionX) { const t = ac.currentTime, set = (p, v) => p.setTargetAtTime(v, t, 0.012); if (!listener) { listener = true; L.positionX.value = cx; L.positionY.value = cy; L.positionZ.value = cz; } if (!Number.isFinite(cx + e[8] + e[4])) return; L.positionX.value = cx; L.positionY.value = cy; L.positionZ.value = cz; L.forwardX.value = -e[8]; L.forwardY.value = -e[9]; L.forwardZ.value = -e[10]; L.upX.value = e[4]; L.upY.value = e[5]; L.upZ.value = e[6]; }
     else { L.setPosition(cx, cy, cz); L.setOrientation(-e[8], -e[9], -e[10], e[4], e[5], e[6]); }
