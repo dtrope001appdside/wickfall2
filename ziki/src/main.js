@@ -1,0 +1,58 @@
+import * as THREE from 'three';
+import {createSave} from './core/save.js';
+import {createUI} from './core/ui.js';
+import {createInput} from './core/input.js';
+import * as i18n from './core/i18n.js';
+import './field/text.js'; import './little/text.js'; import './wild/text.js'; import './rush/text.js'; import './dash/text.js';
+import {createAudio} from './audio/audio.js';
+import {createGfx} from './gfx/gfx.js';
+import start from './field/start.js'; import field from './field/field.js'; import grown from './field/grown.js'; import dusk from './field/dusk.js';
+import {createKit} from './field/kit.js';
+import {phone,running,left} from './core/rest.js';
+import little from './little/little.js'; import wild from './wild/wild.js'; import rush from './rush/rush.js'; import dash from './dash/dash.js';
+
+const $=i=>document.getElementById(i), world=$('world'), uiC=$('ui');
+const save=createSave(), q=new URLSearchParams(location.search);
+i18n.setLang(q.get('lang')||save.data.lang||(/^he/.test(navigator.language||'')?'he':'en'));
+const audio=createAudio({save,i18n}), ui=createUI(uiC,$('a11y'),$('say'),audio), input=createInput(uiC,ui);
+const reduced=()=>save.data.motion??matchMedia('(prefers-reduced-motion: reduce)').matches;
+const ctx={THREE,save,i18n,t:i18n.t,ui,input,audio,get reduced(){return reduced();},touch:matchMedia('(pointer: coarse)').matches,preview:false,breaking:false,time:0};
+const Z=window.Z={ctx,ready:false,failed:null,name:null,lost:false};
+const kit=createKit(ctx),safe={t:0,r:0,b:0,l:0},TOUR=new Set(['little','wild','rush','dash']);let top=0,W=0,H=0,D=0;
+// on a tour the two games get a ribbon above them too, and everything they draw moves down to make room
+const inset=()=>{safe.t=top+(ctx.preview&&TOUR.has(Z.name)?kit.band:0);};
+const fade={v:1,to:0,then:null};
+let screens={},cur=null;
+ctx.go=(name,params={})=>{fade.to=1;fade.then=()=>{cur?.exit?.();ui.release();cur=screens[name];Z.name=name;inset();fade.to=0;cur.enter?.(params);};};   // fade.to first: enter may send us on at once, and that closes the curtain again
+function size(){const w=innerWidth,h=innerHeight;if(!(w>1&&h>1))return;W=w;H=h;D=devicePixelRatio||1;const cs=getComputedStyle($('a11y')),n=k=>parseFloat(cs[k])||0;top=n('paddingTop');safe.r=n('paddingRight');safe.b=n('paddingBottom');safe.l=n('paddingLeft');
+ for(const c of[world,uiC]){c.style.width=w+'px';c.style.height=h+'px';}ui.resize(w,h,Math.min(2,D),safe);inset();ctx.gfx?.resize(w,h);cur?.resize?.(w,h);}
+addEventListener('resize',size);
+let last=0,acc=0;
+function frame(now){if(Z.lost)return;requestAnimationFrame(frame);if(innerWidth!==W||innerHeight!==H||(devicePixelRatio||1)!==D)size(); // some phones turn first and tell later
+ let dt=Math.min(.05,(now-last)/1000||0);last=now;step(dt);}
+function step(dt){ctx.time+=dt;
+ if(fade.v!==fade.to){fade.v+=Math.sign(fade.to-fade.v)*Math.min(Math.abs(fade.to-fade.v),dt*3.2);}
+ if(fade.v===1&&fade.then){const f=fade.then;fade.then=null;f();}
+ cur?.update?.(dt);audio.update?.(dt);ctx.gfx.render(dt);
+ ui.begin(dt);cur?.drawUI?.(ui,dt);if(ctx.preview&&TOUR.has(Z.name)){ui.g.globalAlpha=1;if(kit.ribbon(cur.ribbon??1,top)&&!fade.then)ctx.go('start');}if(fade.v>0){ui.g.globalAlpha=fade.v;ui.g.fillStyle='#0f2b33';ui.g.fillRect(0,0,ui.W,ui.H);ui.g.globalAlpha=1;}ui.end();}
+Z.step=step;
+// words over everything, in plain HTML: for when there is no picture to draw on
+function notice(k,button){$('wait')?.remove();document.getElementById('notice')?.remove();const he=i18n.rtl(),b=document.createElement('div'),p=document.createElement('p');b.id='notice';b.dir=he?'rtl':'ltr';b.setAttribute('role','alert');p.textContent=i18n.t(k);b.append(p);if(button){const q=document.createElement('button');q.type='button';q.textContent=i18n.t(button);q.onclick=()=>location.reload();b.append(q);}document.body.append(b);}
+// the phone took the picture's memory away. Everything is in the save: open again. If it happened out of sight, nobody needs to press anything
+function lost(e){e.preventDefault?.();if(Z.lost)return;Z.lost=true;try{cur?.visible?.(false);save.write();}catch{}audio.visible?.(false);notice('lost','again');
+ if(document.hidden&&save.ok)document.addEventListener('visibilitychange',()=>{if(!document.hidden)location.reload();},{once:true});}
+world.addEventListener('webglcontextlost',lost);
+const letters=()=>Promise.all(['500 17px Rubik','700 17px Rubik','500 20px Fredoka','600 20px Fredoka','700 20px Fredoka'].map(f=>document.fonts.load(f,'A\u05d0'))).catch(()=>{});
+async function boot(){try{
+ ctx.gfx=createGfx(ctx,world);size();
+ await Promise.race([(async()=>letters())().catch(()=>{}),new Promise(r=>setTimeout(r,1500))]);
+ screens={start:start(ctx),field:field(ctx),grown:grown(ctx),dusk:dusk(ctx),little:little(ctx),wild:wild(ctx),rush:rush(ctx),dash:dash(ctx)};Z.screens=screens;
+ const go=q.get('go');cur=screens.start;Z.name='start';cur.enter({});
+ // the installed app: it says when a break is due. A rest that still runs, or has just ended, opens where it was left
+ const d=save.data,place=()=>d.age==='little'?'little':'field',due=()=>{const d=save.data,here=ctx.breaking&&d.age&&Z.name===(d.age==='little'?'little':'field');ctx.breaking=true;if(here)return;if(!d.age)ctx.go('start');else if(left(d)>0||Z.name!=='start'&&Z.name===(d.age==='little'?'little':'field')&&running(d))return;else ctx.go(d.age==='little'?'little':'field',{go:'break'});};
+ window.zikiPhone=w=>{if(w==='break')due();};if(phone.app){audio.unlock();phone.lang(i18n.getLang());if(d.age)phone.age(d.age);}
+ if(go==='break')due();else if(go&&screens[go])ctx.go(go,Object.fromEntries(q));else if(d.age&&(left(d)>0||phone.app&&running(d)))ctx.go(place(),{from:'start'});
+ document.addEventListener('visibilitychange',()=>{if(Z.lost)return;cur?.visible?.(!document.hidden);audio.visible?.(!document.hidden);});
+ $('wait')?.remove();Z.ready=true;requestAnimationFrame(frame);
+}catch(e){console.error(e);Z.failed=e.message;$('say').textContent=i18n.t('fail');notice('fail');if(phone.app){const b=document.createElement('button');b.type='button';b.textContent=i18n.t('st.grown');b.onclick=()=>phone.setup(i18n.getLang());document.getElementById('notice').append(b);}}}
+boot();

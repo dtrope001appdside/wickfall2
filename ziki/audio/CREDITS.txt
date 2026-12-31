@@ -1,0 +1,13 @@
+ZIKI: SOUND CREDITS
+
+Music and sound effects
+  Written for this game and worked out by its own code while it plays. No recordings or samples are used.
+
+Spoken lines (Hebrew and English)
+  These voices are synthetic. No child or actor was recorded.
+  Speech model: Pocket TTS by Kyutai (CC BY 4.0), with the Hebrew adapter and ONNX version by thewh1teagle,
+  github.com/thewh1teagle/pocket-tts-onnx (CC BY 4.0). Hebrew pronunciation: ReNikud.
+  Base voice: "anna", from the CSTR VCTK corpus (CC BY 4.0).
+  Changes made: pitch, melody, voice size, pace, pauses, treble and level were changed to make Ziki's own voice.
+  Licence: creativecommons.org/licenses/by/4.0
+  Words checked with Whisper turbo by OpenAI (MIT); it is not part of the game.

@@ -1,0 +1,35 @@
+// Ages 8 to 12: what each mission needs, and how it goes, in three steps. Keys m.<id>.need, m.<id>.1 to m.<id>.3
+import {add} from '../core/i18n.js';
+const S={
+bark:['a tree, and a grown-up who knows where you are|Walk up to one tree.|Look at the bark for one minute.|Find a face, an animal or a map.','עץ, ומבוגר שיודע איפה אתם|מתקרבים לעץ אחד.|מסתכלים על הקליפה דקה.|מוצאים פנים, חיה או מפה.'],
+window:['a closed window and a chair|Sit facing the window.|Watch for five minutes.|Pick what surprised you most.','חלון סגור וכיסא|יושבים מול החלון.|מסתכלים חמש דקות.|בוחרים מה הכי הפתיע אתכם.'],
+tiny:['your eyes and a fingertip|Find something tiny that somebody made.|Put it on your fingertip.|Now find a smaller one.','עיניים וקצה של אצבע|מוצאים משהו זעיר שמישהו ייצר.|שמים אותו על קצה האצבע.|ועכשיו מוצאים קטן עוד יותר.'],
+shadow:['a sunny spot, or a lamp|Look for shadows.|Move a thing. Watch its shadow change.|Pick the strangest shadow.','מקום עם שמש, או מנורה|מחפשים צללים.|מזיזים חפץ, ורואים איך הצל משתנה.|בוחרים את הצל הכי מוזר.'],
+leaves:['fallen leaves, and a grown-up who knows where you are|Collect ten fallen leaves.|Pick the two most alike.|Find what is different.','עלים שנשרו, ומבוגר שיודע איפה אתם|אוספים עשרה עלים שנשרו.|בוחרים את השניים הכי דומים.|מוצאים מה שונה.'],
+tower:['six things that cannot break|Widest thing first, on the floor.|Add one at a time.|It wobbles? Stop, and count.','שישה דברים שלא נשברים|קודם הדבר הכי רחב, על הרצפה.|מוסיפים אחד בכל פעם.|מתנדנד? עוצרים וסופרים.'],
+den:['blankets, cushions, two chairs|Chairs back to back, one step apart.|Blanket on top. Books hold it down.|Cushions in. Go inside.','שמיכות, כריות, שני כיסאות|כיסאות גב אל גב, במרחק צעד.|שמיכה למעלה. ספרים מחזיקים אותה.|כריות בפנים. נכנסים.'],
+bridge:['a sheet of paper, two books, small things|Lay the paper across two books.|Fold it to make it strong.|Add things until it falls.','דף נייר, שני ספרים, חפצים קטנים|מניחים את הדף בין שני ספרים.|מקפלים אותו כדי לחזק.|מעמיסים עד שהוא קורס.'],
+run:['a small ball, books, cushions, card|Start high, on a cushion.|Build a track down.|Let go. It stops? Fix it.','כדור קטן, ספרים, כריות, קרטון|מתחילים גבוה, על כרית.|בונים מסלול בירידה.|משחררים. נעצר? מתקנים.'],
+signs:['ten sticks or pencils, and a tracker|Make up three signs: on, turn, stop.|Lay the trail to a secret end.|Send your tracker. Say nothing.','עשרה מקלות או עפרונות, ומישהו שיעקוב|ממציאים שלושה סימנים: ישר, לפנות, לעצור.|מסמנים שביל לסוף סודי.|שולחים את הגשש. בלי מילה.'],
+quiet:['a room, and bare feet or socks|Back to the wall.|One foot at a time.|A creak? Start again.','חדר, ורגליים יחפות או בגרביים|גב לקיר.|רגל אחת בכל פעם.|חריקה? מתחילים מחדש.'],
+balance:['some clear floor|Look at one spot.|Lift one foot.|Count slow breaths. Swap legs.','קצת רצפה פנויה|מסתכלים על נקודה אחת.|מרימים רגל אחת.|סופרים נשימות. מחליפים רגל.'],
+beasts:['a room to cross|Cross as an animal you know.|Come back as a stranger one.|Now invent one!','חדר לעבור בו|חוצים כמו חיה מוכרת.|חוזרים כמו חיה מוזרה יותר.|ועכשיו ממציאים חיה!'],
+toss:['a pair of socks and a basket|Roll the socks. One step away.|Throw. In? One step back.|Remember your furthest.','זוג גרביים וסל|מגלגלים גרביים. מתרחקים צעד.|זורקים. נכנס? צעד אחורה.|זוכרים את הכי רחוק.'],
+paces:['paper, a pencil, your feet|Draw your room as a box.|Count the steps along each wall.|Add the next room.','נייר, עיפרון, הרגליים שלכם|מציירים את החדר כמלבן.|סופרים צעדים לאורך כל קיר.|מוסיפים את החדר הבא.'],
+collage:['a clear floor, and things you may use|Pick a picture: a face, a fish, a castle.|Big shapes first, then small.|Look from above. Then tidy up.','רצפה פנויה, ודברים שמותר להשתמש בהם|בוחרים תמונה: פנים, דג, טירה.|קודם צורות גדולות, אחר כך קטנות.|מסתכלים מלמעלה. ואז מסדרים.'],
+snack:['clean hands, a plate, food a grown-up allows|Ask what you may use.|Tear it, and build a beach, a forest or the moon.|Can they guess? Then eat it!','ידיים נקיות, צלחת, אוכל שמבוגר מרשה|שואלים במה מותר להשתמש.|קורעים ובונים חוף, יער או ירח.|ניחשו? עכשיו אוכלים!'],
+glider:['one sheet of paper|Fold in half. Two corners to the middle.|Fold the wings. Fly it, away from faces.|Change one thing. Fly again.','דף נייר אחד|מקפלים לחצי. שתי פינות לאמצע.|מקפלים כנפיים. מעיפים, לא לכיוון פנים.|משנים דבר אחד. מעיפים שוב.'],
+band:['four things that sound different|Tap them. Low to high.|Make up eight beats.|Play it twice, the same.','ארבעה דברים עם צליל שונה|מקישים. מנמוך לגבוה.|ממציאים שמונה פעימות.|מנגנים פעמיים אותו דבר.'],
+comic:['paper, pencils, one more person at least|Fold a long strip into four, like a fan.|Draw one box. Fold it so only that one shows.|Open it all. Tell the story out loud!','נייר, עפרונות, ולפחות עוד מישהו|מקפלים רצועה ארוכה לארבע, כמו מניפה.|מציירים משבצת אחת. מקפלים כך שרואים רק אותה.|פותחים הכול. מספרים את הסיפור בקול!'],
+drawer:['a drawer a grown-up says you may open|Take everything out.|Pick the three oddest things.|Invent what they do. Put it all back.','מגירה שמבוגר מרשה לפתוח|מוציאים הכול.|בוחרים את שלושת הכי מוזרים.|ממציאים מה הם עושים. מחזירים הכול.'],
+thirsty:['a plant and a cup of water|Finger in the soil.|Dry? Pour slowly. Damp? Leave it.|Find the newest leaf.','עציץ וכוס מים|אצבע באדמה.|יבש? שופכים לאט. לח? לא משקים.|מוצאים את העלה הכי חדש.'],
+secret:['nothing at all|Find one small job.|Do it when nobody looks.|Who notices first?','שום דבר|מוצאים משימה קטנה.|עושים כשאף אחד לא רואה.|מי שם לב ראשון?'],
+feast:['plates, cups, cutlery, napkins|Who is coming? How many arms?|Lay the table, with one extra place.|Hide a small surprise there.','צלחות, כוסות, סכו״ם, מפיות|מי בא? כמה ידיים יש לו?|עורכים שולחן, ועוד מקום אחד.|מחביאים שם הפתעה קטנה.'],
+socks:['the clean socks|Mix them up. Eyes shut.|Feel, and make pairs.|Open your eyes. How many are right?','הגרביים הנקיות|מערבבים. עוצמים עיניים.|ממששים, ומסדרים בזוגות.|פוקחים עיניים. כמה נכונים?'],
+before:['a grown-up with ten minutes|Ask: what did you play at my age?|Learn the rules.|Play it together, now!','מבוגר עם עשר דקות|שואלים: מה שיחקתם בגיל שלי?|לומדים את הכללים.|משחקים ביחד, עכשיו!'],
+portrait:['paper, a pencil, a face|Sit face to face.|Draw. Do not look down!|Look. Laugh. Swap.','נייר, עיפרון, ופנים|יושבים פנים אל פנים.|מציירים. לא מסתכלים למטה!|מסתכלים, צוחקים, מתחלפים.'],
+shake:['two people|Two moves each.|Do all four, slowly.|Faster! Twice with no mistake.','שני אנשים|שתי תנועות שלכם, ושתיים של מי שמולכם.|עושים את כל הארבע, לאט.|מהר יותר! פעמיים בלי טעות.'],
+bag:['a bag, and five small safe things|Hide the things in the bag.|Guess by touch, one at a time.|Now swap.','שקית, וחמישה חפצים קטנים ולא מסוכנים|מחביאים את החפצים בשקית.|מנחשים במישוש, אחד בכל פעם.|עכשיו מתחלפים.'],
+clouds:['a place to lie down, and a friend|Lie down, heads together. Never look at the sun.|Take turns: say what you see.|Go on until you both see it.','מקום לשכב, ומישהו לידכם|שוכבים ראש ליד ראש. לא מסתכלים על השמש.|כל אחד בתורו אומר מה הוא רואה.|ממשיכים עד ששניכם רואים.']};
+const L=i=>{const o={'f.need':['You need','צריך'][i],'f.how':['How it goes','מה עושים'][i]};for(const k in S)S[k][i].split('|').forEach((t,n)=>o[`m.${k}.${n||'need'}`]=t);return o;};
+add(L(0),L(1));

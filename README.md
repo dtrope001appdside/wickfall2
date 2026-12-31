@@ -1,12 +1,13 @@
 # Browser games
 
-Three games that run in the browser on phones and computers. There is nothing to install or build.
+Four games that run in the browser on phones and computers. There is nothing to install or build.
 
 | Game | What it is | Folder |
 |---|---|---|
 | Ruinrunners | Arcade kart racing with drifting, items and collapsing tracks | `ruinrunners/` |
 | Wickfall | Hidden-role mystery for one player and nine bots, plus a free-for-all mode | `wickfall/` |
 | Sniper | First-person wave survival shooter | `sniper/` |
+| Ziki | A chameleon who helps children put the screen down, ages 4 to 12, English and Hebrew | `ziki/` |
 
 ## Publish with GitHub Pages
 
@@ -24,4 +25,5 @@ Then visit http://localhost:8000.
 
 - [three.js](https://threejs.org), MIT licence, in each game's `vendor/` folder.
 - Alegreya Sans and Grenze Gotisch, SIL Open Font License, in `wickfall/fonts/`.
+- Fredoka and Rubik, SIL Open Font License, in `ziki/fonts/`. Voice credits are in `ziki/audio/CREDITS.txt`.
 - Ruinrunners and Sniper load a font from Google Fonts when they start.
