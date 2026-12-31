@@ -4,12 +4,14 @@ const SR = 44100;
 // gain, distance at which it is at full level, reverb send, rolloff, voice cap, pitch spread, bus duck
 const DEF = { g: 0.6, ref: 3, send: 0.12, roll: 1.1, cap: 4, spread: 0.05 }, MIX = {
   rifle: { g: 0.62, ref: 9, send: 0.34, roll: 0.9, cap: 5, spread: 0.035 }, pistol: { g: 0.55, ref: 8, send: 0.32, roll: 0.95, cap: 4, spread: 0.035 }, enemyRifle: { g: 0.95, ref: 9, send: 0.42, roll: 0.9, cap: 8, spread: 0.06 }, explosion: { g: 1.15, ref: 14, send: 0.5, roll: 0.75, cap: 3, spread: 0.08 },
+  sniper: { g: 0.85, ref: 14, send: 0.6, roll: 0.8, cap: 3, spread: 0.02 }, shotgun: { g: 0.8, ref: 10, send: 0.45, roll: 0.9, cap: 3, spread: 0.03 }, launcher: { g: 0.85, ref: 10, send: 0.4, cap: 2 }, boltPull: { g: 0.55, send: 0.06 }, pump: { g: 0.62, send: 0.08 },
+  incoming: { g: 0.75, ref: 12, send: 0.2, roll: 0.7, cap: 4, spread: 0.08 }, flyby: { g: 0.7, ref: 60, send: 0.3, roll: 0.6, cap: 1 }, droneHit: { g: 0.7, ref: 6, cap: 4, send: 0.15, spread: 0.1 }, droneFall: { g: 0.6, ref: 7, cap: 3, send: 0.15 }, beep: { g: 0.4, ref: 5, roll: 0.9, send: 0.05, spread: 0 }, collapse: { g: 0.9, send: 0.1, cap: 1 }, breath: { g: 0.5, send: 0, cap: 1 },
   dryfire: { g: 0.45, send: 0.04 }, reloadOut: { g: 0.5, send: 0.05 }, reloadIn: { g: 0.55, send: 0.05 }, bolt: { g: 0.55, send: 0.06 }, switch: { g: 0.42, send: 0.03 }, impactConcrete: { g: 0.5, ref: 3.2, cap: 6, spread: 0.12 }, impactMetal: { g: 0.5, ref: 3.6, cap: 6, spread: 0.14, send: 0.2 }, impactWood: { g: 0.5, cap: 5, spread: 0.12 }, impactDirt: { g: 0.45, cap: 5, spread: 0.14 }, impactWater: { g: 0.45, cap: 5, spread: 0.14 }, impactGlass: { g: 0.4, cap: 5, spread: 0.1 },
   hitmarker: { g: 0.42, send: 0, spread: 0.02 }, headshot: { g: 0.46, send: 0.05, spread: 0.01 }, kill: { g: 0.45, send: 0.05, spread: 0 }, footstep: { g: 0.24, ref: 2.2, roll: 1.5, send: 0.05, cap: 6, spread: 0.09 }, jump: { g: 0.3 }, land: { g: 0.5 }, slide: { g: 0.45 }, grenadeThrow: { g: 0.45 }, grenadeBounce: { g: 0.5, spread: 0.08 }, shell: { g: 0.16, ref: 1.2, roll: 1.8, cap: 4, spread: 0.08 },
   hurt: { g: 0.6, send: 0, cap: 2 }, heartbeat: { g: 0.7, send: 0, spread: 0.01, cap: 2 }, waveStart: { g: 0.55, send: 0.2, spread: 0 }, waveClear: { g: 0.42, send: 0.3, spread: 0 }, gameOver: { g: 0.6, send: 0.3, spread: 0 }, pickup: { g: 0.5 }, uiClick: { g: 0.4, send: 0 }, whizz: { g: 0.62, ref: 2.5, cap: 3, spread: 0.12 }, distant: { g: 0.2, send: 0.5, cap: 2, spread: 0.1 }
 };
 for (const k in MIX) MIX[k] = { ...DEF, ...MIX[k] };
-const HRTF = new Set(['enemyRifle', 'footstep', 'whizz', 'grenadeBounce', 'explosion']);
+const HRTF = new Set(['incoming', 'enemyRifle', 'footstep', 'whizz', 'grenadeBounce', 'explosion']);
 const cache = new Map(), buffers = new Map();
 function samples(name, i) { const k = name + i; let s = cache.get(k); if (!s) cache.set(k, s = synth(name, i, SR)); return s; }
 function toBuffer(ac, key, chans) { let b = buffers.get(key); if (!b) { b = ac.createBuffer(chans.length, chans[0].length, SR); chans.forEach((c, i) => b.copyToChannel(c, i)); buffers.set(key, b); } return b; }
@@ -25,7 +27,7 @@ export async function createAudio(ctx) {
   // Synthesise in the background after load, a few milliseconds at a time; anything needed earlier is made on demand.
   const queue = []; for (let v = 0; v < 8; v++) for (const n of NAMES) if (v < variants(n)) queue.push([n, v]);
   queue.sort((a, b) => a[1] - b[1]); const beds = {}; const idle = globalThis.requestIdleCallback ? f => requestIdleCallback(f, { timeout: 400 }) : f => setTimeout(f, 30);
-  const work = () => { const t = performance.now(); while (queue.length && performance.now() - t < 7) { const [n, v] = queue.shift(); samples(n, v); if (ac) toBuffer(ac, n + v, [samples(n, v)]); } if (queue.length) idle(work); else for (const k of ['wind', 'crickets', 'generator']) if (!beds[k]) { beds[k] = bed(k, SR); idle(work); return; } if (ac && !queue.length) startBeds(); };
+  const work = () => { const t = performance.now(); while (queue.length && performance.now() - t < 7) { const [n, v] = queue.shift(); samples(n, v); if (ac) toBuffer(ac, n + v, [samples(n, v)]); } if (queue.length) idle(work); else for (const k of ['wind', 'crickets', 'generator', 'rotor', 'heli', 'fire']) if (!beds[k]) { beds[k] = bed(k, SR); idle(work); return; } if (ac && !queue.length) startBeds(); };
   idle(work);
   let bedsOn = false; function startBeds() { if (bedsOn || !ac || !beds.generator) return; bedsOn = true; for (const [k, g] of [['wind', 0.34], ['crickets', 0.05], ['generator', 0.055]]) { const s = ac.createBufferSource(); s.buffer = toBuffer(ac, '_' + k, beds[k]); s.loop = true; const n = bus.G(0, bus.amb); n.gain.setTargetAtTime(g, ac.currentTime, 1.5); s.connect(n); s.start(0, Math.random() * 3); } }
   function resume() {
@@ -44,13 +46,29 @@ export async function createAudio(ctx) {
       if (pos && d > 0.4) { const p = ac.createPanner(); p.panningModel = HRTF.has(name) && d < 60 ? 'HRTF' : 'equalpower'; p.distanceModel = 'inverse'; p.refDistance = m.ref; p.rolloffFactor = m.roll; p.maxDistance = 400; if (p.positionX) { p.positionX.value = pos.x; p.positionY.value = pos.y; p.positionZ.value = pos.z; } else p.setPosition(pos.x, pos.y, pos.z); g.connect(p); p.connect(out); } else g.connect(out);
       if (m.send) { const k = bus.G(m.send * Math.pow(m.ref / Math.max(m.ref, d), m.roll * 0.55), bus.rev); g.connect(k); } // echo falls off more slowly than the direct sound
       s.start(now + delay); const v = { name, s, g, level: m.g * vol1 * Math.min(1, m.ref / Math.max(d, 0.1)), end: now + delay + s.buffer.duration / pitch }; voices.push(v); s.onended = () => g.disconnect();
-      if (name === 'explosion') duck(d); else if (name === 'rifle' || name === 'pistol') { const a = bus.amb.gain; a.cancelScheduledValues(now); a.setTargetAtTime(0.45, now, 0.01); a.setTargetAtTime(1, now + 0.35, 0.6); }
+      if (name === 'explosion') duck(d); else if (name === 'rifle' || name === 'pistol' || name === 'sniper' || name === 'shotgun') { const a = bus.amb.gain; a.cancelScheduledValues(now); a.setTargetAtTime(0.45, now, 0.01); a.setTargetAtTime(1, now + 0.35, 0.6); }
     } catch { /* an audio fault must never stop the game */ }
   }
   function kill(v, now) { v.end = 0; v.g.gain.setTargetAtTime(0, now, 0.012); try { v.s.stop(now + 0.08); } catch {} voices = voices.filter(x => x !== v); }
   function duck(d) { // close blasts dull the hearing for a moment and leave a faint ring
     const k = Math.max(0, 1 - d / 22), now = ac.currentTime; const a = bus.amb.gain; a.cancelScheduledValues(now); a.setTargetAtTime(0.12, now, 0.02); a.setTargetAtTime(1, now + 0.8, 1.2); if (k < 0.15) return; const f = bus.muffle.frequency; f.cancelScheduledValues(now); f.setValueAtTime(20000, now + 0.12); f.exponentialRampToValueAtTime(20000 * Math.pow(0.045, k), now + 0.4); f.setValueAtTime(20000 * Math.pow(0.045, k), now + 0.6 + k); f.exponentialRampToValueAtTime(20000, now + 1.6 + 2.2 * k);
     if (k > 0.45 && now > ringT) { ringT = now + 3; const o = ac.createOscillator(), g = bus.G(0, bus.ui); o.frequency.value = 5200; o.connect(g); g.gain.setTargetAtTime(0.018 * k, now + 0.1, 0.05); g.gain.setTargetAtTime(0, now + 0.8, 0.7); o.start(); o.stop(now + 5); o.onended = () => g.disconnect(); }
+  }
+  // moving sound sources: rotors, engines and fires. A loop that has not been built yet stays silent until it is
+  const loops = new Set();
+  function loop(kind, gain = 0.5, ref = 6) {
+    const L = { on: true, set(pos, v = 1, pitch = 1) {
+      if (!ac || dead || !L.on) return; try {
+        if (!L.s) { if (!beds[kind]) { if (!queue.length) beds[kind] = bed(kind, SR); return; } const mono = beds[kind][0], s = L.s = ac.createBufferSource(); s.buffer = toBuffer(ac, '_m' + kind, [mono]); s.loop = true; L.g = bus.G(0); L.p = ac.createPanner(); L.p.panningModel = 'equalpower'; L.p.distanceModel = 'inverse'; L.p.refDistance = ref; L.p.rolloffFactor = 1.15; s.connect(L.g); L.g.connect(L.p); L.p.connect(bus.sfx); s.start(0, Math.random() * s.buffer.duration); loops.add(L); }
+        const t = ac.currentTime; L.p.positionX.setTargetAtTime(pos.x, t, 0.03); L.p.positionY.setTargetAtTime(pos.y, t, 0.03); L.p.positionZ.setTargetAtTime(pos.z, t, 0.03); L.g.gain.setTargetAtTime(gain * v, t, 0.06); L.s.playbackRate.setTargetAtTime(pitch, t, 0.08);
+      } catch {} },
+      stop() { if (!L.on) return; L.on = false; loops.delete(L); if (L.s) try { L.g.gain.setTargetAtTime(0, ac.currentTime, 0.05); L.s.stop(ac.currentTime + 0.3); L.s.onended = () => L.p.disconnect(); } catch {} } }; return L;
+  }
+  // recorded radio lines, played one at a time through a narrow band
+  const lines = new Map(); let radioT = 0;
+  async function say(id, wait = 0) {
+    if (!ac || dead) return; try { let b = lines.get(id); if (b === undefined) { lines.set(id, null); const r = await fetch(new URL(`../voice/${id}.mp3`, import.meta.url)); b = r.ok ? await ac.decodeAudioData(await r.arrayBuffer()) : null; lines.set(id, b); } if (!b || paused) return;
+      const now = ac.currentTime; if (now < radioT) return; const s = ac.createBufferSource(), g = bus.G(0.95, bus.ui); s.buffer = b; s.connect(g); s.start(now + wait); radioT = now + wait + b.duration + 0.25; const a = bus.sfx.gain; a.setTargetAtTime(0.6, now + wait, 0.05); a.setTargetAtTime(1, now + wait + b.duration, 0.2); } catch {}
   }
   function setPaused(p) { if (paused === p) return; paused = p; if (!ac || dead) return; clearTimeout(pauseT); const g = bus.master.gain, now = ac.currentTime; g.cancelScheduledValues(now); if (p) { g.setTargetAtTime(0, now, 0.03); pauseT = setTimeout(() => { if (paused) ac.suspend()?.catch?.(() => {}); }, 220); } else { ac.resume()?.catch?.(() => {}); g.setTargetAtTime(vol, now, 0.05); } }
   function update(dt) {
@@ -59,7 +77,7 @@ export async function createAudio(ctx) {
     else { L.setPosition(cx, cy, cz); L.setOrientation(-e[8], -e[9], -e[10], e[4], e[5], e[6]); }
     if ((rumble -= dt) < 0) { rumble = 11 + Math.random() * 22; play('distant', { volume: 0.5 + Math.random() * 0.5, pitch: 0.85 + Math.random() * 0.3 }); }
   }
-  return { resume, play, update, setPaused, setVolume(v) { vol = Math.max(0, Math.min(1, v)); if (ac && !paused) bus.master.gain.setTargetAtTime(vol, ac.currentTime, 0.03); },
+  return { resume, play, loop, say, update, setPaused, setVolume(v) { vol = Math.max(0, Math.min(1, v)); if (ac && !paused) bus.master.gain.setTargetAtTime(vol, ac.currentTime, 0.03); },
     names: NAMES, state: () => ({ ac: ac?.state, voices: voices.length, queued: queue.length, dead }) };
 }
 // Test helper: mix `events` [{name, at, volume, x}] through the real chain. Returns [left, right].

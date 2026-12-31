@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { createMaterials } from './weapons-mat.js';
 import { Vox } from './weapons-geo.js';
-import { buildRifle, buildPistol, buildGrenade } from './weapons-models.js';
+import { buildRifle, buildPistol, buildGrenade, buildSniper, buildShotgun, buildLauncher, buildRocket } from './weapons-models.js';
 import { Hand, grasp, wrap, restPose } from './weapons-hands.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), RAD = Math.PI / 180;
 const clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x, lerp = (a, b, t) => a + (b - a) * t, ease = t => { t = clamp(t); return t * t * (3 - 2 * t); }, damp = (k, dt) => 1 - Math.exp(-k * dt);
@@ -14,11 +14,18 @@ function track(keys, t, out) {
   for (let k = 0; k < out.length; k++) out[k] = a[k + 1] + (b[k + 1] - a[k + 1]) * u;
   return out;
 }
+// kind 0 = long gun hold, 1 = handgun hold. rack: seconds of the hand-worked action after a shot
 const SPEC = [
-  { name: 'DL-4 Carbine', sound: 'rifle', auto: true, rpm: 720, mag: 30, reserve: 180, dmg: 34, head: 2.6, limb: 0.75, fall: [35, 90, 0.55], hip: 0.021, ads: 0.0007, bloom: 0.0036, bloomMax: 0.026, adsFov: 52, vmAds: 38, adsTime: 0.2, flash: 1, shell: 1,
+  { name: 'DL-4 Carbine', short: 'Carbine', kind: 0, reload: 0, sound: 'rifle', auto: true, rpm: 720, mag: 30, reserve: 180, dmg: 34, head: 2.6, limb: 0.75, fall: [35, 90, 0.55], hip: 0.021, ads: 0.0007, bloom: 0.0036, bloomMax: 0.026, adsFov: 52, vmAds: 38, adsTime: 0.2, flash: 1, shell: 1,
     hipPose: [0.092, -0.120, -0.262, 0.020, 0.060, 0.020], eye: 0.150, kick: { z: 1.05, rx: 1.9, ry: 0.5, rz: 1.5, y: 0.16 } },
-  { name: 'DL-9 Sidearm', sound: 'pistol', auto: false, rpm: 420, mag: 15, reserve: 60, dmg: 40, head: 2.4, limb: 0.75, fall: [22, 60, 0.5], hip: 0.017, ads: 0.0012, bloom: 0.0085, bloomMax: 0.03, adsFov: 60, vmAds: 42, adsTime: 0.16, flash: 0.7, shell: 0.7,
-    hipPose: [0.076, -0.108, -0.355, 0.02, 0.055, 0.0], eye: 0.250, kick: { z: 0.85, rx: 5.2, ry: 0.7, rz: 1.8, y: 0.2 } }
+  { name: 'DL-50 Longshot', short: 'Sniper', kind: 0, reload: 0, slow: 1.12, sound: 'sniper', auto: false, rpm: 54, mag: 6, reserve: 36, dmg: 165, head: 3, limb: 0.8, fall: [120, 220, 0.9], hip: 0.05, ads: 0.00005, bloom: 0.004, bloomMax: 0.02, adsFov: 15, vmAds: 34, adsTime: 0.26, flash: 1.7, shell: 1.4, scope: true, pierce: 3, rack: 0.95, tracer: 0xbfe0ff,
+    hipPose: [0.098, -0.132, -0.250, 0.020, 0.055, 0.020], eye: 0.085, kick: { z: 2.0, rx: 4.6, ry: 0.7, rz: 2.4, y: 0.4 }, pattern: [34, 2], shake: 0.22 },
+  { name: 'DL-12 Breacher', short: 'Shotgun', kind: 0, reload: 0, slow: 1.05, sound: 'shotgun', auto: true, rpm: 84, mag: 8, reserve: 48, pellets: 9, dmg: 19, head: 1.5, limb: 0.85, fall: [9, 26, 0.22], hip: 0.050, ads: 0.034, bloom: 0, bloomMax: 0.01, adsFov: 60, vmAds: 40, adsTime: 0.17, flash: 1.9, shell: 1.6, rack: 0.62, force: 5.5,
+    hipPose: [0.094, -0.122, -0.262, 0.020, 0.060, 0.020], eye: 0.150, kick: { z: 2.3, rx: 4.2, ry: 0.8, rz: 2.6, y: 0.4 }, pattern: [30, 3], shake: 0.26 },
+  { name: 'DL-9 Sidearm', short: 'Sidearm', kind: 1, reload: 1, pattern: [16, 0], sound: 'pistol', auto: false, rpm: 420, mag: 15, reserve: 60, dmg: 40, head: 2.4, limb: 0.75, fall: [22, 60, 0.5], hip: 0.017, ads: 0.0012, bloom: 0.0085, bloomMax: 0.03, adsFov: 60, vmAds: 42, adsTime: 0.16, flash: 0.7, shell: 0.7,
+    hipPose: [0.076, -0.108, -0.355, 0.02, 0.055, 0.0], eye: 0.250, kick: { z: 0.85, rx: 5.2, ry: 0.7, rz: 1.8, y: 0.2 } },
+  { name: 'DL-84 Hammer', short: 'Rockets', kind: 0, reload: 0, slow: 1.3, sound: 'launcher', auto: false, rpm: 50, mag: 3, reserve: 6, dmg: 340, head: 1, limb: 1, fall: [200, 201, 1], hip: 0.006, ads: 0.001, bloom: 0, bloomMax: 0.01, adsFov: 58, vmAds: 44, adsTime: 0.28, flash: 2.6, shell: 0, rocket: true, found: true,
+    hipPose: [0.112, -0.112, -0.235, 0.020, 0.040, 0.030], eye: 0.150, kick: { z: 1.8, rx: 3.0, ry: 0.5, rz: 2.2, y: 0.3 }, pattern: [22, 2], shake: 0.3 }
 ];
 // learnable recoil: [pitch, yaw] in milliradians for each round of a burst
 const PATTERN = [[11, 0.5], [10.5, 1], [10, 1.5], [9.5, 2], [9, 1.2], [8, -0.6], [7.5, -2.4], [7, -3.6], [6.5, -4], [6, -3.6], [6, -2.4], [5.6, -0.6], [5.4, 1.6], [5.2, 3.4], [5, 4.4], [5, 4.6], [4.8, 4], [4.8, 2.4], [4.6, 0.2], [4.6, -2], [4.6, -3.4], [4.6, -3.8], [4.6, -3], [4.6, -1.2], [4.6, 1], [4.6, 2.6], [4.6, 3], [4.6, 2], [4.6, 0.4], [4.6, -1]];
@@ -53,13 +60,20 @@ export async function createWeapons(ctx) {
     const a = (w ? -d : d) + r, b = Math.abs(p.x) - hx + r; return Math.hypot(Math.max(a, 0), Math.max(b, 0)) + Math.min(Math.max(a, b), 0) - r;
   };
   const inHand = (b, f) => { const m = new THREE.Matrix4().compose(b.p, b.q, V(1, 1, 1)), v = V(); return p => f(v.copy(p).applyMatrix4(m)); };
+  const RIGHT = basis([0.0470, -0.0640, 0.1000], [-0.20, -0.20, -1], [-1, 0.02, 0.10]), BOLT = basis([-0.066, -0.072, -0.048], [0.46, 0.50, -1], [1, 0.1, 0.35]), KNOB = basis([0.1010, -0.0400, 0.0300], [-0.55, 0.42, -1], [-0.75, 0.62, 0.10]);
   const HOLD = [
     { model: buildRifle(), right: basis([0.0470, -0.0640, 0.1000], [-0.20, -0.20, -1], [-1, 0.02, 0.10]), left: basis([-0.0570, -0.0600, -0.2700], [0.34, 0.02, -1], [1, 0.30, -0.12]), ls: post([0, 0.0, -0.360], [0, -0.092, -0.360], 0.0145, 0.0215),
-      mag: basis([-0.0580, -0.1650, -0.0720], [0.36, 0.06, -1], [1, 0.05, -0.18]), ms: post([0, -0.05, -0.158], [0, -0.21, -0.178], 0.0130, 0.0310), bolt: basis([-0.066, -0.072, -0.048], [0.46, 0.50, -1], [1, 0.1, 0.35]) },
+      mag: basis([-0.0580, -0.1650, -0.0720], [0.36, 0.06, -1], [1, 0.05, -0.18]), ms: post([0, -0.05, -0.158], [0, -0.21, -0.178], 0.0130, 0.0310), bolt: BOLT },
+    { model: buildSniper(), right: RIGHT, left: basis([-0.0540, -0.0560, -0.2800], [0.62, 0.02, -1], [0.75, 0.80, 0.10]), ls: post([0, -0.002, -0.340], [0, -0.050, -0.340], 0.0210, 0.0600),
+      mag: basis([-0.0590, -0.1080, -0.0720], [0.36, 0.06, -1], [1, 0.05, -0.18]), ms: post([0, -0.02, -0.158], [0, -0.12, -0.162], 0.0140, 0.0340), bolt: BOLT },
+    { model: buildShotgun(), right: RIGHT, left: basis([-0.0580, -0.0640, -0.2650], [0.62, 0.02, -1], [0.75, 0.80, 0.10]), ls: post([0, -0.010, -0.335], [0, -0.056, -0.335], 0.0230, 0.0600),
+      mag: basis([-0.0620, -0.1450, -0.0720], [0.36, 0.06, -1], [1, 0.05, -0.18]), ms: post([0, -0.05, -0.158], [0, -0.17, -0.168], 0.0155, 0.0330), bolt: BOLT },
     { model: buildPistol(), right: basis([0.0230, -0.0740, 0.0660], [0.03, 0.17, -1], [-1, 0.10, -0.15]), left: basis([-0.0580, -0.1000, 0.0440], [0.32, 0.13, -1], [1, 0.10, -0.20]), ls: post([0.004, -0.030, -0.0300], [0.004, -0.128, -0.0100], 0.0220, 0.0420, 0.018),
-      mag: basis([-0.0620, -0.1700, 0.0600], [0.40, 0.35, -1], [1, 0.30, -0.10]), ms: post([0, -0.09, 0.000], [0, -0.24, 0.030], 0.0150, 0.0270), bolt: null }
+      mag: basis([-0.0620, -0.1700, 0.0600], [0.40, 0.35, -1], [1, 0.30, -0.10]), ms: post([0, -0.09, 0.000], [0, -0.24, 0.030], 0.0150, 0.0270), bolt: null },
+    { model: buildLauncher(), right: RIGHT, left: basis([-0.0580, -0.0700, -0.2720], [0.34, 0.02, -1], [1, 0.30, -0.12]), ls: post([0, -0.010, -0.362], [0, -0.100, -0.362], 0.0155, 0.0225),
+      mag: basis([-0.0690, -0.1550, -0.0720], [0.36, 0.06, -1], [1, 0.05, -0.18]), ms: post([0, -0.05, -0.158], [0, -0.17, -0.165], 0.0215, 0.0340), bolt: BOLT }
   ];
-  const guns = HOLD.map((h, i) => {
+  const guns = []; for (let at = 0; at < HOLD.length; at++) { const h = HOLD[at], i = SPEC[at].kind; if (at) await new Promise(f => setTimeout(f, 0));
     const m = h.model, g = new THREE.Group(), parts = {}, B = [m.static, ...Object.values(m.parts).map(p => p.b)]; B.forEach(b => b.bake()); rig.add(g);
     const spread = p => { p[8] = 0.08; p[12] = 0.24; return p; }, thumb = (p, t) => { p.set(t, 16); return p; };
     // poses: wrap every finger, then place trigger finger and thumbs
@@ -68,7 +82,7 @@ export async function createWeapons(ctx) {
     const Lb = restPose(); for (let f = 0; f < 4; f++) { Lb[f * 4 + 1] = 0.16; Lb[f * 4 + 2] = 0.22; Lb[f * 4 + 3] = 0.15; }
     const right = new Hand(mats, 1), left = new Hand(mats, -1); for (const [hd, b, p] of [[right, h.right, R], [left, h.left, Lf]]) { hd.group.position.copy(b.p); hd.group.quaternion.copy(b.q); hd.pose(p); g.add(hd.group); hd.group.updateMatrixWorld(true); }
     // occlusion of gun, hands and moving parts together
-    const vox = new Vox([-0.12, -0.26, -0.68], [0.12, 0.1, 0.24], low ? 0.004 : 0.003); g.updateMatrixWorld(true); const ginv = g.matrixWorld.clone().invert();
+    const vox = new Vox([-0.12, -0.26, m.near || -0.68], [0.12, 0.1, 0.24], low ? 0.004 : 0.003); g.updateMatrixWorld(true); const ginv = g.matrixWorld.clone().invert();
     m.static.voxelise(vox); for (const p of Object.values(m.parts)) { const o = new THREE.Matrix4().compose(V(...p.pos), new THREE.Quaternion().setFromEuler(new THREE.Euler(p.rx || 0, 0, 0)), V(1, 1, 1)); p.m4 = o; for (const u of p.b.out.values()) { const q = new Float32Array(u.pos.length), v = V(); for (let k = 0; k < q.length; k += 3) { v.fromArray(u.pos, k).applyMatrix4(o).toArray(q, k); } vox.tris(q); } }
     const gunOnly = new Uint8Array(vox.d); const hv = [right, left].map(hd => { const q = hd.posed(ginv); for (let k = 0; k < q.p.length; k += 3) vox.set(q.p[k], q.p[k + 1], q.p[k + 2]); return q; });
     const mesh = (b, v, parent) => { for (const [k, geo] of Object.entries(b.geometries(v))) { const o = new THREE.Mesh(geo, mats[k]); o.receiveShadow = true; o.frustumCulled = false; parent.add(o); } };
@@ -85,10 +99,10 @@ export async function createWeapons(ctx) {
       const lg = new THREE.ShapeGeometry(sh, 6); for (const [z, mt, ord] of [[l.z0, mats.glass, 9000], [l.z1, mats.glass, 9001], [l.z0 + 0.0004, mats.reticle, 9002]]) { const o = new THREE.Mesh(lg, mt); o.position.set(0, l.y, z); if (mt === mats.glass) o.rotation.x = z === l.z0 ? 0.05 : -0.03; o.renderOrder = ord; o.frustumCulled = false; g.add(o); if (mt === mats.reticle) reticle = o; }
     }
     const an = [V(...m.muzzle), V(...m.port)].map(p => { const o = new THREE.Object3D(); o.position.copy(p); g.add(o); return o; });
-    g.visible = i === 0;
+    g.visible = at === 0;
     const L = [h.left, h.mag, h.bolt].map(b => b && { p: b.p.clone(), q: b.q.clone() }), seat = V(...m.parts.mag.pos);
-    return { g, parts, right, left, R, Rt: new Float32Array(R), poses: [Lf, Lm, Lb], L, seat, muzzle: an[0], port: an[1], reticle, model: m, cur: new Float32Array(21) };
-  });
+    guns.push({ g, parts, right, left, R, Rt: new Float32Array(R), poses: [Lf, Lm, Lb], L, seat, muzzle: an[0], port: an[1], reticle, model: m, cur: new Float32Array(21), rp: h.right.p.clone(), rq: h.right.q.clone() });
+  }
   // grenade: one in the hand, three in the world
   const nb = buildGrenade().bake(), nv = new Vox([-0.05, -0.05, -0.05], [0.05, 0.07, 0.05], 0.003); nb.voxelise(nv); const ng = nb.geometries(nv);
   const nadeMesh = () => { const o = new THREE.Group(); for (const [k, g] of Object.entries(ng)) o.add(new THREE.Mesh(g, mats[k])); o.visible = false; return o; };
@@ -96,51 +110,81 @@ export async function createWeapons(ctx) {
   heldNade.position.set(0.012, -0.045, -0.085); const nadePose = (() => { const p = grasp(q => Math.hypot(q.x - 0.004, q.y + 0.050, q.z + 0.085) - 0.0315, -1); p.set([-0.85, 0.15, 0, 0.35, 0.4], 16); return p; })();
 
   // ---- state
-  const state = { name: SPEC[0].name, mag: 30, magSize: 30, reserve: 180, reloading: false, reloadProgress: 0, ads: 0, spread: 0.02, grenades: 2, index: 0 };
+  const NADES = 4;
+  const state = { name: SPEC[0].name, mag: 30, magSize: 30, reserve: 180, reloading: false, reloadProgress: 0, ads: 0, spread: 0.02, grenades: NADES, index: 0, scope: 0, owned: SPEC.map(s => !s.found), slots: SPEC.map(s => s.short), aimNade: false, mods: {} }; const magOf = i => Math.round(SPEC[i].mag * (SPEC[i].rocket ? 1 : state.mods.mag)), resOf = i => Math.round(SPEC[i].reserve * state.mods.mag), plain = () => Object.assign(state.mods, { dmg: 1, head: 1, reload: 1, spread: 1, mag: 1, nade: 1, nadeMax: NADES, air: 1 }); plain();
   const ammo = SPEC.map(s => ({ mag: s.mag, reserve: s.reserve }));
-  let act = null, actT = 0, next = 0, cd = 0, burst = 0, sinceShot = 9, bloom = 0, raise = 0, sprint = 0, buffered = 0, autoRe = 0, bolt = 0, boltT = 9, locked = false, trig = 0, wall = 0, slide = 0, crouch = 0, flashT = 0, equip = 0, recP = 0, recY = 0, thrown = false, stage = 0, fovKick = 0, empty = false, air = 0, moveK = 0, reP = 0;
+  let nadeReq = 0, act = null, actT = 0, next = 0, cd = 0, burst = 0, sinceShot = 9, bloom = 0, raise = 0, sprint = 0, buffered = 0, autoRe = 0, bolt = 0, boltT = 9, locked = false, trig = 0, wall = 0, slide = 0, crouch = 0, flashT = 0, equip = 0, recP = 0, recY = 0, thrown = false, stage = 0, fovKick = 0, empty = false, air = 0, moveK = 0, reP = 0, rackT = 9, scoped = false;
   // springs: value and velocity pairs
   const sp = { kz: [0, 0], ky: [0, 0], rx: [0, 0], ry: [0, 0], rz: [0, 0], sx: [0, 0], sy: [0, 0], dip: [0, 0], lx: [0, 0], ly: [0, 0], cx: [0, 0], cz: [0, 0] };
   const spring = (s, target, k, c, dt) => { const n = dt > 0.009 ? 2 : 1, h = dt / n; for (let i = 0; i < n; i++) { s[1] += ((target - s[0]) * k - s[1] * c) * h; s[0] += s[1] * h; } return s[0]; };
-  const sync = () => { const a = ammo[state.index]; state.mag = a.mag; state.reserve = a.reserve; };
-  const show = i => { guns.forEach((g, k) => { g.g.visible = k === i; }); state.index = i; state.name = SPEC[i].name; state.magSize = SPEC[i].mag; locked = ammo[i].mag === 0; sync(); };
+  const sync = () => { const a = ammo[state.index]; state.scoped = !!SPEC[state.index].scope; state.auto = !!SPEC[state.index].auto; state.mag = a.mag; state.reserve = a.reserve; };
+  const show = i => { guns.forEach((g, k) => { g.g.visible = k === i; }); state.index = i; state.name = SPEC[i].name; state.magSize = magOf(i); locked = ammo[i].mag === 0; sync(); };
   const play = (n, o) => ctx.audio.play(n, o);
   const setAct = a => { act = a; actT = 0; stage = 0; tugged = false; state.reloading = a === 'reload'; state.reloadProgress = 0; };
-  function reload() { const a = ammo[state.index], s = SPEC[state.index]; if (act || a.mag >= s.mag || a.reserve <= 0) return; empty = a.mag === 0; autoRe = 0; setAct('reload'); ctx.events.emit('reload', { weapon: s.name, empty }); }
+  function reload() { const a = ammo[state.index], s = SPEC[state.index]; if (act || a.mag >= magOf(state.index) || a.reserve <= 0) return; empty = a.mag === 0; autoRe = 0; setAct('reload'); ctx.events.emit('reload', { weapon: s.name, empty }); }
 
   // ---- firing
   const o = V(), d = V(), rt = V(), upv = V(), mz = V(), pt = V(), vel = V(), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), m1 = new THREE.Matrix4(), e1 = new THREE.Euler(), Z = V(0, 0, 1), sv = V(), camV = V(), ZERO = V();
   function shoot() {
     const s = SPEC[state.index], a = ammo[state.index], g = guns[state.index]; a.mag--; sync();
     cam.updateMatrixWorld(true); const e = cam.matrixWorld.elements; o.setFromMatrixPosition(cam.matrixWorld); rt.set(e[0], e[1], e[2]).normalize(); upv.set(e[4], e[5], e[6]).normalize(); d.set(-e[8], -e[9], -e[10]).normalize(); camV.copy(d);
-    const r = state.spread * Math.sqrt(Math.random()), t = Math.random() * 6.2832; d.addScaledVector(rt, Math.cos(t) * r).addScaledVector(upv, Math.sin(t) * r).normalize();
-    const w = ctx.physics.raycast(o, d, 220), en = ctx.enemies.raycast(o, d, w ? w.distance : 220);
-    g.muzzle.getWorldPosition(mz);
+    g.muzzle.getWorldPosition(mz); if (state.scope > 0.5) mz.copy(o).addScaledVector(camV, 0.9).addScaledVector(upv, -0.12);
     ctx.events.emit('shot', { weapon: s.name });
-    if (en && (!w || en.distance < w.distance)) {
-      const f = s.fall, k = en.distance <= f[0] ? 1 : lerp(1, f[2], clamp((en.distance - f[0]) / (f[1] - f[0]))), dmg = s.dmg * k * (en.part === 'head' ? s.head : en.part === 'limb' ? s.limb : 1);
-      pt.copy(en.point); ctx.fx.hitPuff(en.point, d); const killed = !!ctx.enemies.damage(en.enemy, dmg, { part: en.part, dir: d.clone() }); ctx.events.emit('hit', { part: en.part, killed });
-    } else if (w) { pt.copy(w.point); ctx.fx.impact(w.point, w.normal, w.material); } else pt.copy(o).addScaledVector(d, 220);
-    ctx.fx.muzzleFlash(mz, camV, s.flash * lerp(1, 0.4, state.ads)); ctx.fx.tracer(mz, pt);
-    g.port.getWorldPosition(sv); sv.sub(o).multiplyScalar(2.3).add(o); vel.copy(rt).multiplyScalar(2.6 + Math.random() * 0.9).addScaledVector(upv, 1.5 + Math.random() * 0.8).addScaledVector(camV, 0.1 + Math.random() * 0.5).add(ctx.player.velocity); ctx.fx.shell(sv, vel);
+    if (s.rocket) launch(d); else {
+      const tally = new Map(), base = d.clone(), n = s.pellets || 1;
+      for (let i = 0; i < n; i++) {
+        const r = state.spread * (n > 1 ? Math.sqrt((i + Math.random()) / n) : Math.sqrt(Math.random())), t = n > 1 ? i * 2.4 + Math.random() : Math.random() * 6.2832; d.copy(base).addScaledVector(rt, Math.cos(t) * r).addScaledVector(upv, Math.sin(t) * r).normalize();
+        const w = ctx.physics.raycast(o, d, 260); let far = w ? w.distance : 260, from = 0, stop = null;
+        for (let k = s.pierce || 1; k-- > 0;) { // a heavy round goes on through whoever it drops
+          sv.copy(o).addScaledVector(d, from); const en = ctx.enemies.raycast(sv, d, far - from), th = ctx.hitTarget(sv, d, en ? en.distance : far - from);
+          if (th) { stop = th.point; ctx.fx.impact(th.point, th.normal || sv.copy(d).negate(), 'metal'); const T = tally.get(th.key) || { th, dmg: 0 }; T.dmg += s.dmg * state.mods.dmg * state.mods.air; tally.set(th.key, T); break; }
+          if (!en) break;
+          const D = en.distance + from, f = s.fall, c = D <= f[0] ? 1 : lerp(1, f[2], clamp((D - f[0]) / (f[1] - f[0]))), dmg = s.dmg * state.mods.dmg * c * (en.part === 'head' ? s.head * state.mods.head : en.part === 'limb' ? s.limb : 1);
+          const T = tally.get(en.enemy) || { en, dmg: 0, dir: d.clone() }; T.dmg += dmg; if (en.part === 'head') T.en = en; tally.set(en.enemy, T); if (en.part === 'shield') { if (i < 4) ctx.fx.impact(en.point, en.normal, 'metal'); } else if (i < 4) ctx.fx.hitPuff(en.point, d); stop = en.point.clone(); from = D + 0.35; if (T.dmg < en.enemy.hp) break;
+        }
+        if (!stop && w) { pt.copy(w.point); if (n === 1 || i % 2 === 0) ctx.fx.impact(w.point, w.normal, w.material); } else if (stop) pt.copy(stop); else pt.copy(o).addScaledVector(d, 260);
+        if (n === 1 || i % 3 === 0) ctx.fx.tracer(mz, pt, s.tracer);
+      }
+      for (const [who, T] of tally) { const killed = T.th ? !!T.th.hit(T.dmg, base) : !!ctx.enemies.damage(who, T.dmg, { part: T.en.part, dir: T.dir, force: s.force }); ctx.events.emit('hit', { part: T.th ? 'body' : T.en.part, killed }); }
+      if (s.scope) ctx.fx.trail?.(mz, pt);
+    }
+    ctx.fx.muzzleFlash(mz, camV, s.flash * lerp(1, 0.2, state.ads)); rackT = s.rack ? 0 : 9;
+    if (s.shell && !(state.scope > 0.5)) { g.port.getWorldPosition(sv); sv.sub(o).multiplyScalar(2.3).add(o); vel.copy(rt).multiplyScalar(2.6 + Math.random() * 0.9).addScaledVector(upv, 1.5 + Math.random() * 0.8).addScaledVector(camV, 0.1 + Math.random() * 0.5).add(ctx.player.velocity); ctx.fx.shell(sv, vel); }
     play(s.sound);
     // viewmodel springs
     const ad = ease(state.ads), k = s.kick, am = lerp(1, 0.42, ad), rn = () => Math.random() - 0.5; const first = burst === 0 ? 1.25 : 1;
-    sp.kz[1] += k.z * lerp(1, 0.62, ad) * first; sp.ky[1] += k.y * am * 0.6; sp.rx[1] += k.rx * lerp(1, state.index ? 0.30 : 0.07, ad) * first; sp.ry[1] += k.ry * rn() * 2 * lerp(1, 0.08, ad); sp.rz[1] += k.rz * (rn() * 1.6 + 0.35) * lerp(1, 0.55, ad);
+    sp.kz[1] += k.z * lerp(1, 0.62, ad) * first; sp.ky[1] += k.y * am * 0.6; sp.rx[1] += k.rx * lerp(1, s.kind ? 0.30 : s.pattern ? 0.22 : 0.07, ad) * first; sp.ry[1] += k.ry * rn() * 2 * lerp(1, 0.08, ad); sp.rz[1] += k.rz * (rn() * 1.6 + 0.35) * lerp(1, 0.55, ad);
     // camera recoil: fixed pattern with slight noise
-    const p = state.index ? PISTOL : PATTERN[Math.min(burst, 29)], c = lerp(1, 0.82, ad) * (ctx.player.crouching ? 0.85 : 1) * 0.001, rp = p[0] * c * (0.92 + Math.random() * 0.16), ry = (p[1] + rn() * 1.1) * c; ctx.player.addRecoil(rp, -ry); recP += rp * 0.55; recY -= ry * 0.45;
-    ctx.player.addShake(0.045); fovKick = Math.min(1.2, fovKick + 0.55);
-    bloom = Math.min(s.bloomMax, bloom + s.bloom); burst++; sinceShot = 0; boltT = 0; trig = 1; flashT = 0.045; flash.position.copy(g.muzzle.position).add(sv.set(-0.03, 0.10, -0.16)).applyMatrix4(g.g.matrix).applyMatrix4(rig.matrix); flash.intensity = (state.index ? 0.6 : 0.9) * (0.8 + Math.random() * 0.4);
+    const p = s.pattern || PATTERN[Math.min(burst, 29)], c = lerp(1, 0.82, ad) * (ctx.player.crouching ? 0.85 : 1) * 0.001, rp = p[0] * c * (0.92 + Math.random() * 0.16), ry = (p[1] + rn() * 1.1) * c; ctx.player.addRecoil(rp, -ry); recP += rp * 0.55; recY -= ry * 0.45;
+    ctx.player.addShake(s.shake || 0.045); fovKick = Math.min(1.2, fovKick + 0.55);
+    bloom = Math.min(s.bloomMax, bloom + s.bloom); burst++; sinceShot = 0; boltT = 0; trig = 1; flashT = 0.045; flash.position.copy(g.muzzle.position).add(sv.set(-0.03, 0.10, -0.16)).applyMatrix4(g.g.matrix).applyMatrix4(rig.matrix); flash.intensity = (s.kind ? 0.6 : 0.9) * Math.min(2, s.flash) * (0.8 + Math.random() * 0.4);
     if (!a.mag) locked = true;
   }
-  const PISTOL = [16, 0];
+
+  // ---- rockets: fast, smoking, and they go off on anything they touch
+  const rb = buildRocket().bake(), rg = rb.geometries(null), rockets = [0, 1, 2].map(() => { const o = new THREE.Group(); for (const [k, g] of Object.entries(rg)) o.add(new THREE.Mesh(g, mats[k])); o.visible = false; ctx.scene.add(o); return { o, v: V(), t: 0, live: false, puff: 0 }; }), NZ = V(0, 0, -1);
+  function launch(dir) {
+    const r = rockets.find(r => !r.live) || rockets[0], w = ctx.physics.raycast(o, dir, 200), hit = pt.copy(o).addScaledVector(dir, w ? w.distance : 200); r.o.position.copy(o).addScaledVector(dir, 0.7).addScaledVector(rt, 0.06).addScaledVector(upv, -0.06);
+    r.v.subVectors(hit, r.o.position).normalize().multiplyScalar(34); r.t = 0; r.puff = 0; r.live = true; r.o.visible = true; r.o.quaternion.setFromUnitVectors(NZ, sv.copy(r.v).normalize()); ctx.fx.backblast?.(sv.copy(o).addScaledVector(dir, -0.7), vel.copy(dir).negate());
+  }
+  function stepRockets(dt) {
+    for (const r of rockets) {
+      if (!r.live) continue; r.t += dt; const p = r.o.position, sp = r.v.length(), go = sp * dt; d.copy(r.v).divideScalar(sp);
+      const w = ctx.physics.raycast(p, d, go + 0.1), en = ctx.enemies.raycast(p, d, w ? w.distance : go + 0.1), th = ctx.hitTarget(p, d, en ? en.distance : w ? w.distance : go + 0.1), h = th || en || w;
+      if (h || r.t > 5) { r.live = false; r.o.visible = false; const c = h ? h.point.clone().addScaledVector(d, -0.15) : p.clone(); if (th) th.hit(500, d.clone()); blast(c, 8.5, 360, 1.5); continue; }
+      ctx.fx.rocketTrail?.(p, d, go); p.addScaledVector(r.v, dt); r.o.rotateZ(dt * 9); if (sp < 75) r.v.multiplyScalar(1 + 2.2 * dt);
+    }
+  }
 
   // ---- grenades
+  let nadeHeld = 0;
   function release() {
     const n = nades.find(n => !n.live) || nades[0], p = ctx.player; cam.updateMatrixWorld(true); const e = cam.matrixWorld.elements;
     d.set(-e[8], -e[9], -e[10]).normalize(); rt.set(e[0], e[1], e[2]).normalize(); o.setFromMatrixPosition(cam.matrixWorld); n.o.position.copy(o).addScaledVector(rt, -0.16).addScaledVector(d, 0.35); n.o.position.y -= 0.02;
     sv.subVectors(n.o.position, o); const l = sv.length(); if (ctx.physics.raycast(o, sv.divideScalar(l), l + 0.05)) n.o.position.copy(o).addScaledVector(d, 0.05);
     n.v.copy(d).multiplyScalar(16.5); n.v.y += 3.1; n.v.addScaledVector(p.velocity, 0.6); n.spin.set(-9 - Math.random() * 5, Math.random() * 4, 6); n.t = 2.6; n.live = true; n.still = false; n.snd = 0; n.o.visible = true; n.o.rotation.set(Math.random(), Math.random(), 0);
+    // a tap on a phone throws it at the feet of the enemy the player faces; holding aims by hand
+    const t = ctx.touch && nadeHeld < 0.3 && (ctx.aim?.target || ctx.aim?.near); if (t?.alive && !t.pos) { const q = t.position, g = t.vel, u = g ? Math.min(1.6, q.distanceTo(n.o.position) / 15) * 0.8 : 0, x = q.x + (g ? g.x * u : 0) - n.o.position.x, z = q.z + (g ? g.z * u : 0) - n.o.position.z, l = Math.hypot(x, z); if (l > 4.5 && l < 34) { const T = clamp(l / 16, 0.5, 2), k = Math.max(0.6, 1 - 0.7 / l) / T; n.v.set(x * k, (q.y + 0.1 - n.o.position.y) / T + 5.75 * T, z * k); n.t = T + 0.4; } }
     state.grenades--;
   }
   const R0 = 0.032;
@@ -161,11 +205,20 @@ export async function createWeapons(ctx) {
       if (n.t <= 0) boom(n);
     }
   }
-  function boom(n) {
-    n.live = false; n.o.visible = false; const p = pt.copy(n.o.position).clone(), pl = ctx.player, dist = p.distanceTo(pl.eye); p.y += 0.12;
-    ctx.fx.explosion(p); play('explosion', { position: p }); ctx.enemies.damageRadius(p, 7, 160);
-    if (dist < 7.5 && (ctx.physics.lineOfSight(p, pl.eye) || ctx.physics.lineOfSight(p, sv.set(pl.position.x, pl.position.y + 0.8, pl.position.z)))) pl.damage(130 * Math.pow(1 - dist / 7.5, 1.1), p);
-    pl.addShake(clamp(1.15 - dist / 26));
+  function boom(n) { n.live = false; n.o.visible = false; const p = n.o.position.clone(); p.y += 0.12; blast(p, 7.5 * state.mods.nade, 260 * state.mods.nade); }
+  function blast(p, radius, dmg, k = 1) {
+    const pl = ctx.player, dist = p.distanceTo(pl.eye); ctx.fx.explosion(p); play('explosion', { position: p }); ctx.blast(p, radius, dmg);
+    if (dist < 7.5 && (ctx.physics.lineOfSight(p, pl.eye) || ctx.physics.lineOfSight(p, sv.set(pl.position.x, pl.position.y + 0.8, pl.position.z)))) pl.damage(70 * Math.pow(1 - dist / 7.5, 1.1), p, 'blast');
+    pl.addShake(clamp((1.15 - dist / 26) * k));
+  }
+  // the path of a throw, drawn while the grenade button is held
+  const AN = 26, arcG = new THREE.BufferGeometry(); arcG.setAttribute('position', new THREE.BufferAttribute(new Float32Array(AN * 3), 3)); const arc = new THREE.Points(arcG, new THREE.PointsMaterial({ color: 0xffd08a, size: 0.09, transparent: true, opacity: 0.85, depthWrite: false })); arc.frustumCulled = false; arc.visible = false; ctx.scene.add(arc);
+  const land = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.5, 36).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffb35c, transparent: true, opacity: 0.8, depthWrite: false, side: THREE.DoubleSide })); land.visible = false; ctx.scene.add(land);
+  function showArc(on) {
+    arc.visible = on; state.aimNade = on; if (!on) { land.visible = false; return; }
+    const e = cam.matrixWorld.elements, a = arcG.attributes.position; d.set(-e[8], -e[9], -e[10]).normalize(); rt.set(e[0], e[1], e[2]).normalize(); o.setFromMatrixPosition(cam.matrixWorld); pt.copy(o).addScaledVector(rt, -0.16).addScaledVector(d, 0.35); pt.y -= 0.02; vel.copy(d).multiplyScalar(16.5); vel.y += 3.1; vel.addScaledVector(ctx.player.velocity, 0.6); land.visible = false; let n = 0;
+    for (; n < AN; n++) { let hit = null; for (let k = 0; k < 2; k++) { const l = vel.length() * 0.034, h = ctx.physics.raycast(pt, sv.copy(vel).normalize(), l); if (h) { hit = h; break; } pt.addScaledVector(vel, 0.034); vel.y -= 11.5 * 0.034; } if (hit) { land.visible = hit.normal.y > 0.6; land.position.copy(hit.point); land.position.y += 0.03; break; } a.setXYZ(n, pt.x, pt.y, pt.z); }
+    arcG.setDrawRange(2, Math.max(0, n - 2)); a.needsUpdate = true;
   }
 
   // ---- per-frame
@@ -174,27 +227,31 @@ export async function createWeapons(ctx) {
     el.copy(elbow).applyMatrix4(im); hand.group.updateMatrix(); m1.copy(hand.group.matrix).invert(); el.applyMatrix4(m1); sv.set(0, -0.001, 0.022); el.sub(sv).normalize(); if (el.z < 0.8) { el.z = 0.8; el.normalize(); } hand.sleeve.position.copy(sv); hand.sleeve.quaternion.setFromUnitVectors(Z, el);
   };
   function update(dt) {
-    const I = ctx.input, P = ctx.player, alive = P.alive; let S = SPEC[state.index], a = ammo[state.index]; mats.sync();
+    const I = ctx.input, P = ctx.player, alive = P.alive; let S = SPEC[state.index], a = ammo[state.index]; mats.sync(); const RL = RELOAD[S.reload];
     // ---- requests
     if (alive) {
-      if (I.switchTo !== null && I.switchTo !== undefined && I.switchTo !== (act === 'lower' ? next : state.index) && act !== 'nade') { next = I.switchTo; if (act !== 'lower') { const t = act === 'raise' ? 0.24 * (1 - clamp(actT / 0.34)) : 0; setAct('lower'); actT = t; play('switch'); } autoRe = 0; }
+      if (I.switchTo !== null && I.switchTo !== undefined && state.owned[I.switchTo] && I.switchTo !== (act === 'lower' ? next : state.index) && !(act === 'nade' && thrown)) { next = I.switchTo; if (act !== 'lower') { const t = act === 'raise' ? 0.24 * (1 - clamp(actT / 0.34)) : 0; setAct('lower'); actT = t; play('switch'); } autoRe = 0; }
       else if (act === 'lower' && I.switchTo === state.index) { setAct('raise'); actT = 0.15; }
+      else if (act === 'nade' && thrown && I.switchTo !== null && I.switchTo !== undefined && I.switchTo !== state.index) I.nextSwitch = I.switchTo;
+      if (I.grenadeCancel) { I.grenadeCancel = false; nadeReq = 0; if (act === 'nade' && !thrown) setAct(null); }
       if (I.reloadPressed) reload();
-      if (I.grenadePressed && state.grenades > 0 && (!act || act === 'reload' && actT > RELOAD[state.index].in)) { setAct('nade'); thrown = false; play('grenadeThrow', { volume: 0.4 }); }
+      if (I.grenadePressed) nadeReq = 0.5; else nadeReq = I.grenadeHeld && nadeReq > 0 ? 0.5 : nadeReq - dt;
+      if (nadeReq > 0 && state.grenades > 0 && (!act || act === 'reload')) { nadeReq = 0; setAct('nade'); thrown = false; play('grenadeThrow', { volume: 0.4 }); }
     }
     // ---- timers
-    actT += dt; cd -= dt; sinceShot += dt; raise -= dt; buffered -= dt; if (I.firePressed) buffered = 0.22; if (P.sprinting) raise = 0.15; if (sinceShot > 0.16 && !I.fire || sinceShot > 0.3) burst = 0;
+    if (act !== 'nade') nadeHeld = 0; else if (I.grenadeHeld) nadeHeld += dt;
+    actT += act === 'reload' ? dt / (S.slow || 1) * state.mods.reload : dt; if (act === 'nade' && !thrown && I.grenadeHeld && actT > 0.30) actT = 0.30; rackT += dt; cd -= dt; sinceShot += dt; raise -= dt; buffered -= dt; if (I.firePressed) buffered = 0.22; if (P.sprinting) raise = 0.15; if (sinceShot > 0.16 && !I.fire || sinceShot > 0.3) burst = 0;
     bloom -= bloom * damp(sinceShot > 0.12 ? 9 : 2.2, dt);
     // ---- actions
     let hold = 0;
     if (act === 'reload') {
-      const r = RELOAD[state.index], T = r.t[empty ? 1 : 0]; state.reloadProgress = clamp(actT / T);
+      const r = RL, T = r.t[empty ? 1 : 0]; state.reloadProgress = clamp(actT / T);
       if (stage === 0 && actT >= r.out) { stage = 1; play('reloadOut'); sp.rx[1] -= 0.6; sp.ky[1] += 0.12; sp.cx[1] -= 0.16; sp.cz[1] += 0.22; }
-      if (stage === 1 && actT >= r.in) { stage = 2; play('reloadIn'); const n = Math.min(S.mag - a.mag, a.reserve); a.mag += n; a.reserve -= n; sync(); sp.rx[1] += 1.2; sp.ky[1] += 0.30; sp.rz[1] += 0.8; sp.cx[1] += 0.34; sp.cz[1] -= 0.30; }
+      if (stage === 1 && actT >= r.in) { stage = 2; play('reloadIn'); const n = Math.min(magOf(state.index) - a.mag, a.reserve); a.mag += n; a.reserve -= n; sync(); sp.rx[1] += 1.2; sp.ky[1] += 0.30; sp.rz[1] += 0.8; sp.cx[1] += 0.34; sp.cz[1] -= 0.30; }
       if (stage === 2 && empty && actT >= r.bolt) { stage = 3; play('bolt'); locked = false; sp.rx[1] -= 0.9; sp.kz[1] += 0.25; sp.rz[1] -= 1.2; sp.cx[1] -= 0.12; }
       if (stage === 2 && !empty) locked = false; if (r.tug && !tugged && actT >= r.tug) { tugged = true; sp.cx[1] -= 0.20; sp.cz[1] += 0.14; sp.rx[1] -= 0.5; }
       if (actT >= T || (stage >= (empty ? 3 : 2) && buffered > 0 && actT > T - 0.42)) setAct(null);
-    } else if (act === 'lower') { if (actT >= 0.24) { show(next); S = SPEC[next]; a = ammo[next]; bloom = 0; burst = 0; setAct('raise'); } }
+    } else if (act === 'lower') { if (actT >= 0.24) { show(next); S = SPEC[next]; a = ammo[next]; rackT = 9; bloom = 0; burst = 0; setAct('raise'); } }
     else if (act === 'raise') { if (actT >= 0.34) setAct(null); }
     else if (act === 'nade') { if (!thrown && actT >= 0.40) { thrown = true; release(); play('grenadeThrow'); } if (actT >= 0.82) setAct(null); }
     // ---- fire control
@@ -208,16 +265,19 @@ export async function createWeapons(ctx) {
     // ---- aiming
     const canAds = alive && I.ads && !act && !P.sprinting && raise < 0.06 && wall < 0.9; state.ads = clamp(state.ads + (canAds ? dt : -dt * 1.1) / S.adsTime); const ad = ease(state.ads);
     const mv = clamp(P.speed / 4.7, 0, 1.6); moveK += (mv - moveK) * damp(9, dt); air += ((P.grounded ? 0 : 1) - air) * damp(12, dt); crouch += ((P.crouching && !P.sliding ? 1 : 0) - crouch) * damp(10, dt);
-    state.spread = lerp((S.hip * (1 - 0.25 * crouch) + 0.013 * moveK + 0.03 * air + bloom), S.ads + 0.0022 * moveK + 0.02 * air + bloom * 0.045, ad);
+    const close = ctx.touch && S.scope && ctx.aim?.on && ctx.aim.range < 10 ? 0.15 : 1; // close up the sniper rifle is sure from the hip
+    state.spread = close * lerp((S.hip * (1 - 0.25 * crouch) + 0.013 * moveK + 0.03 * air + bloom) * state.mods.spread, S.ads + 0.0022 * moveK + 0.02 * air + bloom * 0.045, ad);
     // ---- recoil recovery: part of the climb settles once firing stops, less whatever the player already pulled down
     if (I.lookY > 0) recP = Math.max(0, recP - I.lookY * 0.0021 * (ctx.sensitivity || 1) * (cam.fov / 75));
     if (sinceShot > 0.13 && (recP > 1e-5 || Math.abs(recY) > 1e-5)) { const k = damp(7.5, dt), x = recP * k, y = recY * k; P.addRecoil(-x, -y); recP -= x; recY -= y; }
     // ---- field of view. The depth scale keeps the viewmodel at its own field of view
     fovKick -= fovKick * damp(16, dt); sprint += ((P.sprinting && !act ? 1 : 0) - sprint) * damp(P.sprinting ? 9 : 17, dt); slide += ((P.sliding ? 1 : 0) - slide) * damp(10, dt);
     const base = ctx.baseFov || 75, fov = lerp(base + 3 * sprint + 3 * slide, S.adsFov * base / 75, ad) - fovKick * 0.5; if (Math.abs(fov - cam.fov) > 1e-4) { cam.fov = fov; cam.updateProjectionMatrix(); }
+    state.scope = S.scope ? clamp((ad - 0.72) / 0.2) : 0; if ((state.scope > 0.6) !== scoped) { scoped = !scoped; rig.visible = !scoped; }
+    if (state.scope > 0.5 && alive) { const k = (ctx.touch ? 0.35 : 0.8) * (P.crouching ? 0.3 : 1) * (1 + 1.5 * moveK) * dt * 0.0024; P.yaw += Math.sin(ctx.time * 0.9) * k; P.pitch += Math.cos(ctx.time * 1.3) * k * 0.8; }
     const vm = lerp(56, S.vmAds, ad); root.scale.z = Math.tan(vm * RAD / 2) / Math.tan(cam.fov * RAD / 2);
     // ---- wall proximity
-    { const e = cam.matrixWorld.elements; cam.updateMatrixWorld(true); o.setFromMatrixPosition(cam.matrixWorld); d.set(-e[8], -e[9], -e[10]).normalize(); const reach = state.index ? 0.62 : 0.92, h = ctx.physics.raycast(o, d, reach + 0.15), w = h ? clamp((reach - h.distance) / 0.42) : 0; wall += (w - wall) * damp(13, dt); }
+    { const e = cam.matrixWorld.elements; cam.updateMatrixWorld(true); o.setFromMatrixPosition(cam.matrixWorld); d.set(-e[8], -e[9], -e[10]).normalize(); const reach = S.kind ? 0.62 : 0.92, h = ctx.physics.raycast(o, d, reach + 0.15), w = h ? clamp((reach - h.distance) / 0.42) : 0; wall += (w - wall) * damp(13, dt); }
     // ---- viewmodel motion
     const t = ctx.time, amp = lerp(1, 0.10, ad), calm = 1 - ad, lx = clamp(I.lookX, -60, 60), ly = clamp(I.lookY, -60, 60);
     spring(sp.sx, clamp(lx * 0.055 / Math.max(dt * 60, 0.3), -1.5, 1.5), 130, 17, dt); spring(sp.sy, clamp(ly * 0.055 / Math.max(dt * 60, 0.3), -1.5, 1.5), 130, 17, dt);
@@ -232,7 +292,7 @@ export async function createWeapons(ctx) {
     x += -sp.sx[0] * 0.012 * lerp(1, 0.22, ad) - sp.lx[0] * 0.006 * amp; y += sp.sy[0] * 0.010 * lerp(1, 0.22, ad) + sp.dip[0] * 0.032 * lerp(1, 0.2, ad); z += sp.ly[0] * 0.008 * calm; ry += sp.sx[0] * 0.040 * calm; rx += sp.sy[0] * 0.034 * calm + sp.dip[0] * 0.05 * calm; rz += (-sp.sx[0] * 0.05 - sp.lx[0] * 0.045) * lerp(1, 0.12, ad);
     y -= crouch * 0.006 * calm; x -= crouch * 0.008 * calm; rz += crouch * 0.05 * calm;
     // sprint and slide poses
-    const pi = state.index; if (sprinting > 0.001) { const k = sprinting * calm; x += (pi ? -0.010 : -0.030) * k; y += (pi ? -0.030 : -0.022) * k; z += (pi ? 0.045 : 0.060) * k; rx += (pi ? 0.42 : -0.12) * k; ry += (pi ? 0.16 : 0.72) * k; rz += (pi ? -0.05 : 0.20) * k; }
+    const pi = S.kind; if (sprinting > 0.001) { const k = sprinting * calm; x += (pi ? -0.010 : -0.030) * k; y += (pi ? -0.030 : -0.022) * k; z += (pi ? 0.045 : 0.060) * k; rx += (pi ? 0.42 : -0.12) * k; ry += (pi ? 0.16 : 0.72) * k; rz += (pi ? -0.05 : 0.20) * k; }
     if (slide > 0.001) { const k = slide * calm; rz += 0.26 * k; y += 0.012 * k; x -= 0.022 * k; ry += 0.05 * k; }
     if (wall > 0.001) { const k = ease(wall) * (1 - 0.55 * ad); z += 0.10 * k; y -= 0.045 * k; rx += (pi ? 0.55 : 0.62) * k; ry += 0.22 * k; rz += 0.12 * k; }
     // recoil
@@ -240,18 +300,21 @@ export async function createWeapons(ctx) {
     // actions
     let hand = 0, L = 0, magOn = true; mp.copy(g.seat); mq.setFromAxisAngle(V1, g.parts.mag.userData.rx); mg.fill(0);
     if (act === 'reload') {
-      const r = RELOAD[pi]; track(empty ? r.gunE : r.gun, actT, gp); x += gp[0]; y += gp[1]; z += gp[2]; rx += gp[3]; ry += gp[4]; rz += gp[5]; track(r.mag, actT, mg); track(empty ? r.handE : r.hand, actT, hd); hand = hd[0]; L = 1;
+      const r = RL; track(empty ? r.gunE : r.gun, actT, gp); x += gp[0]; y += gp[1]; z += gp[2]; rx += gp[3]; ry += gp[4]; rz += gp[5]; track(r.mag, actT, mg); track(empty ? r.handE : r.hand, actT, hd); hand = hd[0]; L = 1;
       if (r.drop && actT < r.swap[1]) { const f = Math.max(0, actT - r.out + 0.02); mg[1] = -Math.min(0.5, 0.6 * f + 9 * f * f); mg[2] = f * 0.06; magOn = actT < r.swap[0] + 0.15 || actT > r.swap[1]; }
     } else if (act === 'lower' || act === 'raise') { const k = act === 'lower' ? ease(actT / 0.24) : 1 - ease(clamp(actT / 0.34) * 1.0); y -= 0.21 * k; rx -= 0.62 * k; rz += 0.22 * k; x += 0.02 * k; z += 0.03 * k; }
     else if (act === 'nade') { const k = Math.min(ease(actT / 0.2), 1 - ease((actT - 0.52) / 0.3)); y -= 0.050 * k; x += 0.035 * k; rx -= 0.10 * k; rz += 0.30 * k; ry -= 0.10 * k; }
     if (equip > 0) { equip = Math.max(0, equip - dt / 0.55); const k = ease(equip); y -= 0.2 * k; rx -= 0.6 * k; }
     if (!alive) { reP = 0; y -= 0.0; downT = Math.min(1, downT + dt * 1.8); } else downT = 0; if (downT) { y -= 0.35 * ease(downT); rx -= 0.7 * ease(downT); }
+    // hand-worked action: bolt pull or pump
+    let rk = 0, rh = 0; if (S.rack && rackT < S.rack && !act) { const u = rackT / S.rack; rk = u < 0.3 ? 0 : u < 0.5 ? ease((u - 0.3) / 0.2) : u < 0.58 ? 1 : 1 - ease((u - 0.58) / 0.2); rh = Math.min(ease((u - 0.08) / 0.2), 1 - ease((u - 0.80) / 0.2)); if (u - dt / S.rack < 0.32 && u >= 0.32) play(S.pellets ? 'pump' : 'boltPull'); rx += (S.pellets ? 0.05 : 0.09) * rh - rk * 0.03; rz += (S.pellets ? -0.05 : -0.20) * rh; y -= 0.012 * rh; z += rk * 0.012; ry += (S.pellets ? 0 : 0.10) * rh; }
     // rotate about the grip so that the muzzle swings, not the whole gun. ADS uses the eye line itself
     e1.set(rx, ry, rz, 'YXZ'); q1.setFromEuler(e1); const py = lerp(-0.05, g.model.sightY, ad), pz = lerp(-0.02, g.model.sightZ + 0.05, ad); sv.set(0, py, pz); hp.copy(sv).applyQuaternion(q1); g.g.quaternion.copy(q1); g.g.position.set(x + sv.x - hp.x, y + sv.y - hp.y, z + sv.z - hp.z); g.g.updateMatrix(); im.copy(g.g.matrix).invert();
     // magazine, bolt, trigger
     const mag = g.parts.mag; mag.visible = magOn; mag.position.set(mp.x + mg[0], mp.y + mg[1], mp.z + mg[2]); mag.rotation.set(mag.userData.rx + mg[3], 0, mg[4]);
     if (pi && act === 'reload' && mg[1] < 0) { const r = mag.userData.rx; mag.position.set(mp.x + mg[0], mp.y + mg[1] * Math.cos(r), mp.z + mg[2] - mg[1] * -Math.sin(r) * (mg[1] > -0.13 ? 1 : 0.6)); }
-    boltT += dt; const cyc = boltT < 0.018 ? boltT / 0.018 : Math.max(0, 1 - (boltT - 0.018) / 0.042); bolt = locked && boltT > 0.018 ? 1 : cyc; g.parts.bolt.position.z = bolt * (pi ? 0.031 : 0.036);
+    boltT += dt; const cyc = boltT < 0.018 ? boltT / 0.018 : Math.max(0, 1 - (boltT - 0.018) / 0.042); bolt = locked && boltT > 0.018 ? 1 : cyc; if (S.rack) bolt = Math.max(rk, locked && rackT > 9e9 ? 1 : 0); g.parts.bolt.position.z = bolt * (pi ? 0.031 : S.pellets ? 0.045 : S.rack ? 0.078 : 0.036); if (g.parts.pump) g.parts.pump.position.z = g.parts.pump.userData.p.z + rk * 0.082;
+    if (S.scope) { g.right.group.position.copy(g.rp); g.right.group.quaternion.copy(g.rq); if (rh > 0) { sv.copy(KNOB.p); sv.z += bolt * 0.078; g.right.group.position.lerp(sv, rh); g.right.group.quaternion.slerp(KNOB.q, rh); } }
     trig = Math.max(I.fire && !act && !P.sprinting ? 1 : 0, trig - dt * 9); g.parts.trigger.rotation.x = -0.24 * trig;
     // ---- hands
     const curl = g.Rt, off = clamp(sprinting + (act ? 0.8 : 0)); for (let i = 0; i < 21; i++) curl[i] = g.R[i]; for (let i = 0; i < 4; i++) curl[i] = lerp(g.R[i] + trig * TRIG[i], REST_INDEX[pi][i], off); g.right.pose(curl);
@@ -259,10 +322,11 @@ export async function createWeapons(ctx) {
     if (L) {
       const M = g.L[1], k1 = Math.min(1, hand); // hand rides on the magazine
       q2.setFromEuler(e1.set(mg[3], 0, mg[4])); sv.copy(M.p).sub(mp).applyQuaternion(q2).add(mp).add(pt.set(mg[0], mg[1], mg[2])); q2.multiply(M.q);
-      if (pi && actT < RELOAD[1].swap[1]) sv.set(M.p.x - 0.10 * k1, M.p.y - 0.26 * k1, M.p.z + 0.05), q2.copy(M.q);
+      if (pi && actT < RL.swap[1]) sv.set(M.p.x - 0.10 * k1, M.p.y - 0.26 * k1, M.p.z + 0.05), q2.copy(M.q);
       if (hand <= 1 || !g.L[2]) { hp.lerp(sv, k1); hp.x -= Math.sin(k1 * Math.PI) * 0.020; hp.y -= Math.sin(k1 * Math.PI) * 0.028; hq.slerp(q2, k1); P1 = g.poses[1]; u = k1; if (k1 > 0 && k1 < 1) openK = Math.sin(k1 * Math.PI); }
       else { const k2 = hand - 1, Bp = g.L[2]; hp.copy(sv).lerp(Bp.p, k2); hp.x -= Math.sin(k2 * Math.PI) * 0.03; hq.copy(q2).slerp(Bp.q, k2); P0 = g.poses[1]; P1 = g.poses[2]; u = k2; if (stage === 2 && actT > 1.72) hp.x += 0.012 * Math.sin(clamp((actT - 1.72) / 0.14) * Math.PI); }
     }
+    if (g.parts.pump && !L) hp.z += rk * 0.082;
     heldNade.visible = false;
     if (act === 'nade') { // support hand drops, comes up with the grenade and throws past the left of the view
       track(NADE, actT, nk); el.set(nk[0], nk[1], nk[2]); q2.setFromEuler(e1.set(nk[3], nk[4], nk[5], 'YXZ')); const k = Math.min(ease(actT / 0.14), 1 - ease((actT - 0.60) / 0.2)); sv.copy(el).applyMatrix4(im); hp.lerp(sv, k); mq.setFromRotationMatrix(im).multiply(q2); hq.slerp(mq, k); P1 = nadePose; u = actT < 0.41 ? k : k * 0.35; if (heldNade.parent !== g.left.group) g.left.group.add(heldNade); heldNade.visible = !thrown && actT > 0.10;
@@ -273,7 +337,7 @@ export async function createWeapons(ctx) {
     // ---- lights and optic
     flashT -= dt; if (flashT <= 0) flash.intensity = 0; else flash.intensity *= Math.exp(-28 * dt);
     if (g.reticle) { root.updateMatrixWorld(true); m1.copy(g.reticle.matrixWorld).invert(); mats.reticle.uniforms.eye.value.setFromMatrixPosition(cam.matrixWorld).applyMatrix4(m1); }
-    stepNades(dt);
+    stepNades(dt); stepRockets(dt); showArc(alive && act === 'nade' && !thrown && !!I.grenadeHeld);
     // the view takes the pull and the blow of a magazine change. The player module sets the camera afresh every frame, so nothing accumulates
     const cx = spring(sp.cx, 0, 210, 19, dt), cz = spring(sp.cz, 0, 190, 17, dt); if (alive && Math.abs(cx) + Math.abs(cz) > 1e-5) { cam.rotation.x += cx; cam.rotation.z += cz; cam.updateMatrixWorld(true); }
   }
@@ -281,12 +345,16 @@ export async function createWeapons(ctx) {
   const V1 = V(1, 0, 0), nk = new Float32Array(6); let openK = 0, downT = 0, tugged = false;
   const NADE = [[0, -0.16, -0.42, -0.20, 0.2, 0, 0], [0.12, -0.17, -0.34, -0.22, 0.3, -0.1, 0.4], [0.27, -0.175, -0.115, -0.24, 0.9, -0.15, 0.55], [0.34, -0.18, -0.085, -0.21, 1.05, -0.15, 0.5], [0.42, -0.10, -0.060, -0.44, 0.0, -0.25, 0.35], [0.54, -0.05, -0.22, -0.46, -0.9, -0.3, 0.2], [0.70, -0.14, -0.42, -0.28, -0.5, 0, 0], [0.82, -0.14, -0.42, -0.28, 0, 0, 0]];
 
-  function reset() {
-    ammo.forEach((a, i) => { a.mag = SPEC[i].mag; a.reserve = SPEC[i].reserve; }); state.grenades = 2; state.ads = 0; setAct(null); show(0); for (const k in sp) sp[k][0] = sp[k][1] = 0;
+  function reset() { nadeReq = 0; plain();
+    ammo.forEach((a, i) => { a.mag = SPEC[i].mag; a.reserve = SPEC[i].reserve; state.owned[i] = !SPEC[i].found; }); rackT = 9; for (const r of rockets) { r.live = false; r.o.visible = false; } state.grenades = NADES; state.ads = 0; setAct(null); show(0); for (const k in sp) sp[k][0] = sp[k][1] = 0;
     cd = burst = bloom = raise = sprint = buffered = autoRe = trig = wall = slide = crouch = flashT = recP = recY = fovKick = air = moveK = reP = downT = 0; boltT = sinceShot = 9; locked = false; equip = 1; flash.intensity = 0; state.spread = SPEC[0].hip; for (const n of nades) { n.live = false; n.o.visible = false; } cam.fov = ctx.baseFov || 75; cam.updateProjectionMatrix();
   }
-  function refill() { ammo.forEach((a, i) => { a.mag = SPEC[i].mag; a.reserve = SPEC[i].reserve; }); state.grenades = 2; autoRe = 0; if (act !== 'reload') locked = false; else empty = empty && stage < 3; sync(); }
+  function refill() { state.magSize = magOf(state.index); ammo.forEach((a, i) => { a.mag = magOf(i); a.reserve = resOf(i); }); state.grenades = state.mods.nadeMax; autoRe = 0; if (act !== 'reload') locked = false; else empty = empty && stage < 3; sync(); }
+  function own(i) { state.owned[i] = true; ctx.events.emit('weapons'); }
+  function scavenge() { const a = ammo[state.index]; a.reserve = Math.min(resOf(state.index), a.reserve + Math.ceil(magOf(state.index) * 0.3)); sync(); }
+  function give(i) { state.owned[i] = true; ammo[i].mag = SPEC[i].mag; ammo[i].reserve = SPEC[i].reserve; ctx.input.nextSwitch = i; ctx.events.emit('weapons'); }
+  const cycle = d => { let i = state.index; do i = (i + d + SPEC.length) % SPEC.length; while (!state.owned[i]); return i; };
   // test hook: where the aiming mark lands on screen
-  const debug = { R: guns.map(g => [...g.R].map(v => v.toFixed(2)).join(" ")), root, RELOAD, HOLD, rig, guns, flash, nades, SPEC, ammo, sightNDC() { cam.updateMatrixWorld(true); const g = guns[state.index], v = V(0, g.model.sightY, state.index ? -0.1464 : -4000).applyMatrix4(g.g.matrixWorld).project(cam); return { x: v.x, y: v.y }; }, muzzle: () => guns[state.index].muzzle.getWorldPosition(V()).toArray(), info: () => ({ act, actT, stage, locked, wall, sprint }) };
-  reset(); return { state, update, reset, refill, debug };
+  const debug = { R: guns.map(g => [...g.R].map(v => v.toFixed(2)).join(" ")), root, RELOAD, HOLD, rig, guns, flash, nades, SPEC, ammo, sightNDC() { cam.updateMatrixWorld(true); const g = guns[state.index], v = V(0, g.model.sightY, SPEC[state.index].kind ? -0.1464 : -4000).applyMatrix4(g.g.matrixWorld).project(cam); return { x: v.x, y: v.y }; }, muzzle: () => guns[state.index].muzzle.getWorldPosition(V()).toArray(), info: () => ({ act, actT, stage, locked, wall, sprint }) };
+  reset(); return { state, update, reset, refill, own, scavenge, debug, give, cycle, blast };
 }

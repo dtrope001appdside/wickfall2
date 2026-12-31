@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 export function createPlayer(ctx) {
-  const p = { position: new THREE.Vector3(), velocity: new THREE.Vector3(), eye: new THREE.Vector3(), yaw: 0, pitch: 0, grounded: true, crouching: false, sprinting: false, sliding: false, bob: 0, speed: 0, health: 100, alive: true, melee: 0, perks: {} };
-  let eyeH = 1.68, dip = 0, roll = 0, slideT = 0, slideCd = 0, sinceHurt = 99, shake = 0, rp = 0, ry = 0, step = 0, air = 0, vyPrev = 0, coyote = 0, deathT = 0, beat = 0, meleeT = 9, struck = true;
+  const p = { position: new THREE.Vector3(), velocity: new THREE.Vector3(), eye: new THREE.Vector3(), yaw: 0, pitch: 0, grounded: true, crouching: false, sprinting: false, sliding: false, bob: 0, speed: 0, health: 100, alive: true, melee: 0, perks: {}, knock: 0, wounded: false, fallen: null };
+  let blastT = -9, knockT = -9, limpT = 0, breathT = 0, camD = 0; const _t = new THREE.Vector3(), _s = new THREE.Vector3(); let eyeH = 1.68, dip = 0, roll = 0, slideT = 0, slideCd = 0, sinceHurt = 99, shake = 0, rp = 0, ry = 0, step = 0, air = 0, vyPrev = 0, coyote = 0, deathT = 0, beat = 0, meleeT = 9, struck = true;
   const slideDir = new THREE.Vector3();
   // ---- rifle-butt strike: 0.5 s, 2 m reach, with a short lunge towards whoever is in front
   const MELEE = 0.5, REACH = 2.1, _o = new THREE.Vector3(), _d = new THREE.Vector3(), _r = new THREE.Vector3();
@@ -25,11 +25,15 @@ export function createPlayer(ctx) {
     let i = 0; while (i < KEY.length - 2 && KEY[i + 1][0] < meleeT) i++; const a = KEY[i], b = KEY[i + 1]; let k = Math.min(1, (meleeT - a[0]) / (b[0] - a[0])); k = i === 1 ? k * k : k * k * (3 - 2 * k); const v = j => a[j] + (b[j] - a[j]) * k;
     root.rotation.set(v(4), v(5), v(6), 'YXZ'); _d.copy(PIV).applyEuler(root.rotation); root.position.set(PIV.x - _d.x + v(1), PIV.y - _d.y + v(2), PIV.z - _d.z + v(3)); p.posed = true;
   };
-  p.reset = (pos, yaw) => { p.position.copy(pos); p.velocity.set(0, 0, 0); p.yaw = yaw; p.pitch = 0; p.health = 100; p.alive = true; p.perks = {}; p.melee = 0; meleeT = 9; struck = true; p.sliding = p.crouching = p.sprinting = false; eyeH = 1.68; dip = roll = shake = rp = ry = deathT = slideT = 0; };
-  p.damage = (n, from) => {
+  p.reset = (pos, yaw) => { blastT = knockT = -9; p.usedLast = false; p.knock = 0; p.wounded = false; p.fallen = p.fallView = null; camD = 0; p.position.copy(pos); p.velocity.set(0, 0, 0); p.yaw = yaw; p.pitch = 0; p.health = 100; p.alive = true; p.perks = {}; p.melee = 0; meleeT = 9; struck = true; p.sliding = p.crouching = p.sprinting = false; eyeH = 1.68; dip = roll = shake = rp = ry = deathT = slideT = 0; };
+  p.damage = (n, from, kind, who) => {
     if (!p.alive || ctx.god || ctx.game.state !== 'play') return;
-    n *= p.perks.armour ? 0.75 : 1; p.health -= n * ctx.game.difficulty; sinceHurt = 0; p.addShake(Math.min(0.5, n / 60)); ctx.audio.play('hurt'); ctx.events.emit('playerHurt', { amount: n, from });
-    if (p.health <= 0) { p.health = 0; p.alive = false; ctx.events.emit('playerDied', {}); }
+    if (kind === 'blast') { n *= p.perks.flak ? 0.6 : 1; if (ctx.time - blastT < 2.5) n *= 0.4; blastT = ctx.time; } n *= (p.perks.armour ? 0.75 : 1) * ctx.game.difficulty; n *= [0.45, 0.45, 0.52, 0.64, 0.8, 0.95][ctx.game.wave] ?? 1; if (ctx.game.fresh > 0 && !ctx.game.kills) n *= 0.3; // the first seconds of a run are forgiving, until the first hit counts
+    if (kind === 'blast' && p.health > 70) n = Math.min(n, p.health - 12); // no single blast kills somebody who is in good shape
+    if (n >= p.health && p.perks.last && !p.usedLast) { p.usedLast = true; n = Math.max(0, p.health - 25); ctx.slowmo?.(0.4, 1.2); ctx.events.emit('warn', { text: 'Last stand' }); }
+    p.health -= n; sinceHurt = 0; p.addShake(Math.min(0.5, n / 60)); ctx.audio.play('hurt'); ctx.events.emit('playerHurt', { amount: n, from });
+    if (kind === 'blast' && n > 26 && p.health > 0 && ctx.time - knockT > 3.5) { knockT = ctx.time; p.knock = 1.15; p.sliding = false; rp -= 0.06; ctx.audio.play('collapse', { volume: 0.8 }); if (from) { const dx = p.position.x - from.x, dz = p.position.z - from.z, l = Math.hypot(dx, dz) || 1; p.velocity.x += dx / l * 7; p.velocity.z += dz / l * 7; p.velocity.y += 2.4; } } // thrown off their feet
+    if (p.health <= 0) { p.killer = who || (kind === 'blast' ? 'an explosion' : ''); p.health = 0; p.alive = false; p.knock = 0; p.fallen = ctx.squad?.fall(from, kind === 'blast') || null; p.fallYaw = p.yaw; ctx.audio.play('collapse', { volume: 1 }); ctx.slowmo?.(0.4, 1.7); ctx.events.emit('playerDied', {}); }
   };
   p.addRecoil = (a, b) => { const k = ctx.touch ? 0.65 : 1; rp += a * k; ry += b * k; };
   p.addShake = v => { shake = Math.min(1, shake + v); };
@@ -51,20 +55,21 @@ export function createPlayer(ctx) {
       const l = Math.max(1, Math.hypot(mx, mz)); mx /= l; mz /= l;
       const c = Math.cos(p.yaw), sn = Math.sin(p.yaw), wx = mx * c + mz * sn, wz = -mx * sn + mz * c;
       const wantCrouch = K.has('KeyC'); slideCd -= dt;
-      p.sprinting = (K.has('ShiftLeft') || K.has('ShiftRight')) && mz < -0.5 && !p.crouching && !p.sliding && ads < 0.3 && !I.fire && p.melee <= 0;
+      p.sprinting = (ctx.touch ? K.has('ShiftLeft') : I.run) && mz < -0.5 && !p.crouching && !p.sliding && ads < 0.3 && !I.fire && !I.hold && p.melee <= 0;
       if (wantCrouch && !p.crouching && p.sprintT > 0.25 && p.grounded && slideCd <= 0) { p.sliding = true; slideT = 0.75; slideCd = 1.3; slideDir.set(wx, 0, wz); ctx.audio.play('slide'); }
       p.sprintT = p.sprinting ? (p.sprintT || 0) + dt : 0;
       if (p.sliding) { slideT -= dt; if (slideT <= 0 || !wantCrouch) p.sliding = false; }
       const was = p.crouching; p.crouching = wantCrouch;
       if (was && !wantCrouch) { p.eye.set(p.position.x, p.position.y + 0.9, p.position.z); const up = ctx.physics.raycast(p.eye, new THREE.Vector3(0, 1, 0), 1); if (up) p.crouching = true; }
-      const top = (p.sprinting ? 7.2 : p.crouching ? 2.4 : 4.7 * (1 - 0.42 * ads)) * (p.perks.light ? 1.1 : 1);
+      p.knock = Math.max(0, p.knock - dt); p.wounded = p.health < 40; const top = (p.knock > 0.25 ? 0.2 : p.wounded ? 0.8 : 1) * (p.sprinting ? 7.2 : p.crouching ? 2.4 : 4.7 * (1 - (ctx.touch ? 0.12 : 0.42) * ads)) * (p.perks.light ? 1.1 : 1);
+      if (p.wounded) { limpT += p.speed * dt * 3.1; if ((breathT -= dt) <= 0) { breathT = 2.3; ctx.audio.play('breath'); } }
       if (p.sliding) { const v = 4 + 6.5 * (slideT / 0.75); vel.x = slideDir.x * v; vel.z = slideDir.z * v; }
       else { const a = p.grounded ? meleeT < 0.2 ? 3 : 13 : 2.2; vel.x = damp(vel.x, wx * top, a, dt); vel.z = damp(vel.z, wz * top, a, dt); }
       coyote = p.grounded ? 0.1 : coyote - dt;
-      if (K.has('Space') && coyote > 0 && !p.jumpHeld) { vel.y = 6.1; coyote = 0; p.sliding = false; ctx.audio.play('jump'); }
+      if (K.has('Space') && coyote > 0 && !p.jumpHeld && p.knock <= 0) { vel.y = 6.1; coyote = 0; p.sliding = false; ctx.audio.play('jump'); }
       p.jumpHeld = K.has('Space');
-      roll = damp(roll, -mx * 0.012 + (p.sliding ? 0.06 : 0), 8, dt);
-      sinceHurt += dt; if (sinceHurt > (p.perks.medic ? 3 : 4.5)) p.health = Math.min(100, p.health + (p.perks.medic ? 40 : 28) * dt);
+      roll = damp(roll, -mx * 0.012 + (p.sliding ? 0.06 : 0) + (p.knock > 0.3 ? 0.5 : 0) + (p.wounded ? 0.028 * Math.sin(limpT) * Math.min(1, p.speed / 2) : 0), p.knock > 0.3 ? 12 : 8, dt);
+      sinceHurt += dt; if (sinceHurt > (p.perks.medic ? 3 : 4.2)) p.health = Math.min(100, p.health + (p.perks.medic ? 40 : 28) * dt);
       if (p.health < 35) { beat -= dt; if (beat <= 0) { beat = 0.9; ctx.audio.play('heartbeat'); } }
     } else { vel.x = damp(vel.x, 0, 5, dt); vel.z = damp(vel.z, 0, 5, dt); deathT += dt; meleeT += dt; p.melee = 0; roll = damp(roll, 0.9, 3, dt); }
     vel.y -= 17 * dt; vyPrev = vel.y;
@@ -74,11 +79,20 @@ export function createPlayer(ctx) {
     p.speed = Math.hypot(vel.x, vel.z);
     if (p.grounded && !p.sliding) { p.bob += p.speed * dt * 1.55; step += p.speed * dt; if (step > (p.sprinting ? 2.6 : 2)) { step = 0; ctx.audio.play('footstep', { volume: p.crouching ? 0.3 : p.sprinting ? 1 : 0.6 }); } }
     dip = damp(dip, 0, 9, dt); shake = Math.max(0, shake - 1.6 * dt);
-    eyeH = damp(eyeH, !p.alive ? 0.35 : p.sliding ? 0.85 : p.crouching ? 1.02 : 1.68, p.alive ? 13 : 4, dt);
+    eyeH = damp(eyeH, !p.alive ? 0.35 : p.knock > 0.45 ? 0.42 : p.sliding ? 0.85 : p.crouching ? 1.02 : 1.68, p.knock > 0.45 ? 11 : p.knock > 0 ? 6 : p.alive ? 13 : 4, dt);
     const amp = Math.min(1, p.speed / 7) * (1 - 0.8 * ctx.weapons.state.ads), t = ctx.time, sh = shake * shake;
-    p.eye.set(p.position.x, p.position.y + eyeH - dip + Math.sin(p.bob * 2) * 0.032 * amp, p.position.z);
+    p.eye.set(p.position.x, p.position.y + eyeH - dip + Math.sin(p.bob * 2) * 0.032 * amp - (p.wounded && p.alive ? 0.05 * Math.max(0, Math.sin(limpT)) * Math.min(1, p.speed / 2) : 0), p.position.z);
     const cam = ctx.camera; cam.position.copy(p.eye);
     cam.rotation.set(p.pitch + sh * 0.05 * Math.sin(t * 47), p.yaw + sh * 0.05 * Math.sin(t * 39 + 1), roll + Math.sin(p.bob) * 0.004 * amp + sh * 0.05 * Math.sin(t * 33 + 2), 'YXZ');
+    if (p.fallen) outside(cam, dt);
   };
+  const crowd = (c, s) => { for (const l of [ctx.squad?.list, ctx.enemies.list]) if (l) for (const e of l) { if (!e.alive) continue; const x = e.position.x - c.x, z = e.position.z - c.z, t = Math.max(0, Math.min(3.4, x * s.x + z * s.z)); if (Math.hypot(x - s.x * t, z - s.z * t) < 0.8) return true; } return false; }; // somebody would stand in the picture
+  // after a fatal hit the view steps out of the body, so the player sees their soldier go down
+  let viewT = 0, viewBad = false;
+  function outside(cam, dt) {
+    const j = p.fallen, c = _t.copy(j.pelvis).lerp(j.chest, 0.4); c.y = Math.max(c.y, p.position.y + 0.3); camD = Math.max(1.4, damp(camD, 3.2, 3.6, dt));
+    if (!p.fallView || deathT < 0.2 || (viewT -= dt) <= 0 && viewBad) { viewT = 0.4; let best = -1; for (const up of [0.35, 0.5, 0.65, 1.1, 2.4]) for (const a of [0.9, -0.9, 0.4, -0.4, 1.6, -1.6, 2.4, -2.4, Math.PI]) { const y = p.fallYaw + a; _s.set(Math.sin(y), up, Math.cos(y)).normalize(); const h = ctx.physics.raycast(c, _s, 3.6), d = (h ? h.distance : 3.6) - up * 0.12 - (crowd(c, _s) ? 2.5 : 0); if (d > best + 0.25) { best = d; p.fallView = [a, up]; } } }
+    const y = p.fallYaw + p.fallView[0] + deathT * 0.12; _s.set(Math.sin(y), p.fallView[1], Math.cos(y)).normalize(); const h = ctx.physics.raycast(c, _s, camD + 0.25), d = Math.max(0.6, Math.min(camD, h ? h.distance - 0.25 : camD)); viewBad = d < 1.4 || crowd(c, _s); cam.position.copy(c).addScaledVector(_s, d); cam.lookAt(c); const sh = shake * shake * 0.04; cam.rotation.x += sh * Math.sin(ctx.time * 47); cam.rotation.y += sh * Math.sin(ctx.time * 39);
+  }
   return p;
 }

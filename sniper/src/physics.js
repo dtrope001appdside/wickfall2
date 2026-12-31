@@ -9,8 +9,13 @@ export function createPhysics() {
     const c = Math.cos(yaw), s = Math.sin(yaw);
     const ex = Math.abs(c) * half.x + Math.abs(s) * half.z, ez = Math.abs(s) * half.x + Math.abs(c) * half.z;
     const b = { x: center.x, y: center.y, z: center.z, hx: half.x, hy: half.y, hz: half.z, c, s, ex, ez, material, stamp: 0 };
-    boxes.push(b);
-    if (ex > 25 && ez > 25) { big.push(b); return b; }
+    boxes.push(b); file(b); return b;
+  }
+  // a box that moves is taken out of its old cells first
+  function moveBox(b, x, y, z) { for (const l of grid.values()) { const i = l.indexOf(b); if (i >= 0) l.splice(i, 1); } b.x = x; b.y = y; b.z = z; file(b); }
+  function file(b) {
+    const { ex, ez } = b;
+    if (ex > 25 && ez > 25) { if (!big.includes(b)) big.push(b); return b; }
     for (let i = Math.floor((b.x - ex) / CELL); i <= Math.floor((b.x + ex) / CELL); i++)
       for (let j = Math.floor((b.z - ez) / CELL); j <= Math.floor((b.z + ez) / CELL); j++) {
         const k = key(i + 500, j + 500); let l = grid.get(k); if (!l) grid.set(k, l = []); l.push(b);
@@ -74,7 +79,7 @@ export function createPhysics() {
     let best = max, hit = null, ax = 0, sg = 1;
     const t0 = d.y < -1e-6 ? -o.y / d.y : Infinity;
     if (t0 >= 0 && t0 < best) { best = t0; hit = 'ground'; }
-    for (const b of boxes) {
+    const test = b => {
       const dx = o.x - b.x, dz = o.z - b.z;
       const ou = lx(b, dx, dz), ov = lz(b, dx, dz), oy = o.y - b.y, du = lx(b, d.x, d.z), dv = lz(b, d.x, d.z);
       let tn = 0, tf = best, a = -1, sgn = 1, ok = true;
@@ -86,6 +91,13 @@ export function createPhysics() {
         if (tn > tf) { ok = false; break; }
       }
       if (ok && a >= 0 && tn < best) { best = tn; hit = b; ax = a; sg = sgn; }
+    };
+    stamp++; for (const b of big) test(b);
+    let i = Math.floor(o.x / CELL), j = Math.floor(o.z / CELL), t = 0; const si = d.x > 0 ? 1 : -1, sj = d.z > 0 ? 1 : -1, di = Math.abs(d.x) < 1e-9 ? Infinity : CELL / Math.abs(d.x), dj = Math.abs(d.z) < 1e-9 ? Infinity : CELL / Math.abs(d.z);
+    let ti = di === Infinity ? Infinity : ((i + (si > 0 ? 1 : 0)) * CELL - o.x) / d.x, tj = dj === Infinity ? Infinity : ((j + (sj > 0 ? 1 : 0)) * CELL - o.z) / d.z;
+    for (let k = 0; k < 90 && t <= best; k++) {
+      const l = grid.get(key(i + 500, j + 500)); if (l) for (const b of l) if (b.stamp !== stamp) { b.stamp = stamp; test(b); }
+      if (ti < tj) { t = ti; ti += di; i += si; } else { t = tj; tj += dj; j += sj; } if (t === Infinity) break;
     }
     return hit ? { t: best, hit, ax, sg } : null;
   }
@@ -99,5 +111,5 @@ export function createPhysics() {
   }
   const _d = new THREE.Vector3();
   function lineOfSight(a, b) { _d.subVectors(b, a); const l = _d.length(); if (l < 1e-4) return true; _d.divideScalar(l); return !cast(a, _d, l - 0.05); }
-  return { boxes, addBox, move, raycast, lineOfSight, overlap, query };
+  return { boxes, moveBox, addBox, move, raycast, lineOfSight, overlap, query };
 }

@@ -26,7 +26,7 @@ export function patchFog() { // fog takes the horizon colour in the view directi
   C.fog_fragment = `#if defined(USE_FOG) && !defined(DUSK_FOG_DONE)\n gl_FragColor.rgb=duskFog(gl_FragColor.rgb);\n#endif`;
 }
 
-export function createSky(noise) {
+export function createSky(noise, low = false) {
   const uniforms = { N: { value: noise }, time: { value: 0 }, env: { value: 0 } };
   const m = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms,
     vertexShader: `varying vec3 vD; void main(){ vD=position; vec4 p=projectionMatrix*vec4(mat3(viewMatrix)*position,1.); gl_Position=p.xyww; }`,
@@ -49,7 +49,7 @@ export function createSky(noise) {
         c=mix(c,cc,a*k*.82); sc=1.-a*k*.8;
         float hi=smoothstep(.45,.85,texture2D(N,p*vec2(.11,.30)+.6).r*.75+texture2D(N,p*vec2(.5,1.1)).b*.3); c=mix(c,mix(vec3(.34,.29,.36),vec3(1.25,.54,.25),pow(s,3.)),hi*k*.34*(1.-a)*(1.-smoothstep(.30,.62,h)));
       }
-      if(env<.5){ float cs=dot(d,S); c+=vec3(34.,17.,7.)*smoothstep(.99988,.99993,cs)*sc; c+=vec3(3.2,1.6,.6)*pow(s,1400.)*sc; }
+      if(env<.5){ float cs=dot(d,S); c+=${low?'vec3(7.,4.6,2.8)':'vec3(34.,17.,7.)'}*smoothstep(.99988,.99993,cs)*sc; c+=${low?'vec3(1.7,1.05,.55)':'vec3(3.2,1.6,.6)'}*pow(s,1400.)*sc; }
       float az=atan(d.z,d.x)/6.28318; // hills, farthest first
       for(int i=0;i<3;i++){ float q=float(i); float y=mix(.105,.030,q/2.)*(.25+ridge(az,3.+q*2.,.17+q*.31)); float e=fwidth(h)*.8+.0004; float mk=1.-smoothstep(y-e,y+e,h);
         vec3 hc=mix(hor*vec3(.80,.80,.90),vec3(.050,.052,.072),.16+.27*q); hc=mix(hc,hor,smoothstep(.02,-.01,h)*(.55-.1*q)); c=mix(c,hc,mk); }
@@ -76,16 +76,28 @@ const COMMON_FRAG = s => s
   .replace('#include <aomap_fragment>', `{ float ao=wAO; reflectedLight.indirectDiffuse*=ao; float nv=saturate(dot(geometryNormal,geometryViewDir)); reflectedLight.indirectSpecular*=saturate(pow(nv+ao,exp2(-16.*material.roughness-1.))-1.+ao)*mix(ao,1.,.3); reflectedLight.directDiffuse*=mix(1.,ao,.25); }`);
 export function worldMaterial(tex, noise, o = {}) {
   const m = new THREE.MeshStandardMaterial({ map: tex.map, normalMap: tex.nrh, vertexColors: true, roughness: o.roughness ?? 1, metalness: o.metalness ?? 0, side: o.side ?? THREE.FrontSide, envMapIntensity: 1 });
-  m.normalScale.setScalar(o.normal ?? 1); if (o.wear) m.defines.WEAR = 1; if (o.sheet) m.defines.SHEET = 1;
+  m.normalScale.setScalar(o.normal ?? 1); if (o.wear) m.defines.WEAR = 1; if (o.sheet) m.defines.SHEET = 1; if (o.blend) m.defines.BLEND = 1;
   m.onBeforeCompile = sh => {
     sh.uniforms.wN = { value: noise };
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${VP}\n#ifdef WEAR\n attribute vec4 ext; varying vec4 vEx;\n#endif`).replace('#include <fog_vertex>', `#include <fog_vertex>\n#ifdef WEAR\n vEx=ext;\n#endif\n vWP=(modelMatrix*vec4(transformed,1.)).xyz; vWN=mat3(modelMatrix)*normal;`);
     sh.fragmentShader = COMMON_FRAG(sh.fragmentShader.replace('#include <common>', `#include <common>\n${VP} uniform sampler2D wN;\n#ifdef WEAR\n varying vec4 vEx;\n#endif\n${ROOM_FN}`)
       .replace('#include <map_fragment>', `
-        vec4 tx=texture2D(map,vMapUv); vec4 nrh=texture2D(normalMap,vNormalMapUv); vec3 wn=normalize(vWN); float up=smoothstep(.6,.95,wn.y), side=1.-abs(wn.y);
+        
+        #ifdef BLEND
+         float bk=smoothstep(.44,.56,texture2D(wN,vec2(vWP.x+vWP.z*.7,vWP.y+vWP.z*.31)*.055+.2).g); vec2 bu=vMapUv*.63+vec2(.37,.71); vec4 tx=mix(texture2D(map,vMapUv),texture2D(map,bu),bk), nrh=mix(texture2D(normalMap,vNormalMapUv),texture2D(normalMap,bu),bk);
+        #else
+         vec4 tx=texture2D(map,vMapUv); vec4 nrh=texture2D(normalMap,vNormalMapUv);
+        #endif
+        vec3 wn=normalize(vWN); float up=smoothstep(.6,.95,wn.y), side=1.-abs(wn.y);
         float hz=dot(vWP.xz,normalize(vec2(-wn.z,wn.x)+vec2(1e-3)));
         vec4 na=texture2D(wN,mix(vec2(hz,vWP.y),vWP.xz,step(.7,abs(wn.y)))*.085), nd=texture2D(wN,vec2(hz*.42,vWP.y*.035)+.37);
         vec3 tint=vColor.rgb*vColor.rgb; vec3 alb=tx.rgb*mix(vec3(1.),tint,tx.a);
+        
+        #ifdef BLEND
+        { // the painted lower wall, chipped at its edge: green below, blue upstairs
+          float fl=step(3.5,vWP.y), py=vWP.y-fl*3.6, ch=texture2D(wN,vec2(hz,vWP.y)*.31).g, ed=1.12+(ch-.5)*.05, on=side*step(0.,py)*(1.-smoothstep(ed-.012,ed+.012,py))*smoothstep(.70,.62,ch*.75+texture2D(wN,vec2(hz,vWP.y)*.9).r*.25);
+          vec3 pc=mix(vec3(.085,.135,.105),vec3(.075,.115,.15),fl); alb=mix(alb,pc*(.7+.6*dot(tx.rgb,vec3(.6))),on*.88); alb*=1.-.55*side*smoothstep(.016,.006,abs(py-1.15))*step(.42,ch); }
+        #endif
         alb*=.70+.60*na.r; alb*=mix(1.,.58+.75*nd.b,side*${f(o.streak ?? 0.5)});
         float wRust=0.;
         #ifdef WEAR
@@ -127,7 +139,7 @@ export function worldMaterial(tex, noise, o = {}) {
       .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>\n irradiance+=roomLight(vWP,(vec4(geometryNormal,0.)*viewMatrix).xyz);`)
       .replace('#include <metalnessmap_fragment>', `float metalnessFactor=metalness*tx.a*(1.-dg);`));
   };
-  m.customProgramCacheKey = () => 'world' + (o.streak ?? 0.5) + '/' + (o.dirt ?? 0.55) + (o.wear ? 'w' : '') + (o.sheet ? 's' : ''); return m;
+  m.customProgramCacheKey = () => 'world' + (o.streak ?? 0.5) + '/' + (o.dirt ?? 0.55) + (o.wear ? 'w' : '') + (o.sheet ? 's' : '') + (o.blend ? 'b' : ''); return m;
 }
 
 export function groundMaterial(T, mask, light, refl, half) {
@@ -177,7 +189,8 @@ export function groundMaterial(T, mask, light, refl, half) {
         irradiance+=texture2D(gLight,w/${f(half * 2)}+.5).rgb*6.;
         if(rOn>.5){ vec2 q=vR.xy/vR.w; vec3 wnr=(vec4(geometryNormal,0.)*viewMatrix).xyz; q+=wnr.xz*vec2(-.10,.10)*(1.-pud*.6)/max(1.,vFogDepth*.12);
           float inb=step(0.,vR.w); q=clamp(q,vec2(.003),vec2(.997));
-          float lod=sqrt(material.roughness)*7.5-1.4; vec3 rf=textureLod(rMap,q,max(0.,lod)).rgb; radiance=mix(radiance,min(rf,vec3(9.)),inb*(1.-smoothstep(.30,.62,material.roughness))); wAO=mix(wAO,1.,pud*.8*step(.35,mk.r)); }`));
+          float lod=sqrt(material.roughness)*7.5-1.4; vec3 rf=textureLod(rMap,q,max(0.,lod)).rgb; radiance=mix(radiance,min(rf,vec3(9.)),inb*(1.-smoothstep(.30,.62,material.roughness))); wAO=mix(wAO,1.,pud*.8*step(.35,mk.r)); }
+        else radiance*=mix(1.,.10+.17*pow(1.-abs(vFogDir.y)/max(vFogDepth,.01),4.),max(pud,damp_*.5)); // no mirror image on phones: the bare sky would read as snow`));
   };
   { const p = m.onBeforeCompile; m.onBeforeCompile = sh => { p(sh); sh.fragmentShader = sh.fragmentShader.replace('reflectedLight.directDiffuse*=mix(1.,ao,.25);', 'reflectedLight.directDiffuse*=mix(1.,ao,.25)*wCt; reflectedLight.directSpecular*=wCt;'); }; } // props on the hangar floor also block the shadowless lamp
   m.customProgramCacheKey = () => 'dusk-ground'; return m;

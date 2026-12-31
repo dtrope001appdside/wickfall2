@@ -69,6 +69,6 @@ export function lightenWeapons(ctx) {
 
 export function lightenEnemies(ctx) {
   const geo = ctx.enemies.geo; if (!geo) return;
-  for (const t in geo) { const near = geo[t][0]; geo[t][0] = geo[t][1]; thin(geo[t][1], 0.014); near.dispose(); }
-  for (const m of ctx.scene.children.flatMap(function f(o) { return [o, ...o.children.flatMap(f)]; })) if (m.isSkinnedMesh && m.name === 'soldier') for (const t in geo) if (m.geometry !== geo[t][1] && !Object.values(geo).some(g => g[1] === m.geometry)) m.geometry = geo[t][1];
+  for (const t in geo) { const near = geo[t][0]; const mid = geo[t][1], far = new THREE.BufferGeometry(); thin(mid, 0.014); for (const k in mid.attributes) far.setAttribute(k, mid.attributes[k]); far.setIndex(mid.index); far.boundingSphere = mid.boundingSphere; thin(far, 0.055); geo[t][0] = mid; geo[t][1] = far; near.dispose(); }
+  for (const m of ctx.scene.children.flatMap(function f(o) { return [o, ...o.children.flatMap(f)]; })) if (m.isSkinnedMesh && m.name === 'soldier') for (const t in geo) if (!Object.values(geo).some(g => g.includes(m.geometry))) m.geometry = geo[t][1];
 }

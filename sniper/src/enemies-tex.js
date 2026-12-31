@@ -95,30 +95,34 @@ export function createMaterial(ctx) {
     pack(7, h, (k, x, y, c) => { const v = 0.5 + t[k] * 0.09 - ss(0.35, 0.8, p[k]) * 0.05 + grain[k] * 0.012; c[0] = v * 1.02; c[1] = v - t[k] * 0.05; c[2] = v - t[k] * 0.05; }, k => 0.52 + t[k] * 0.12 + ss(0.35, 0.8, p[k]) * 0.15);
   }
   const mk = (d, srgb) => { const t = new THREE.DataArrayTexture(d, N, N, LN); t.format = THREE.RGBAFormat; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = ctx.quality.level === 'low' ? 2 : 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t; };
-  const uRim = { value: 0.34 }, uA = { value: mk(A, true) }, uB = { value: mk(B, false) };
+  const uRim = { value: ctx.quality.level === 'low' ? 1 : 0.75 }, uA = { value: mk(A, true) }, uB = { value: mk(B, false) };
   const base = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 });
   // Every soldier has its own instance, so the fade and the tint can differ. They share one program.
   return function make() {
-    const m = base.clone(), u = m.userData.u = { uFade: { value: 0 }, uLift: { value: 1 }, uTint: { value: new THREE.Color(1, 1, 1) }, uRim, uA, uB };
+    const m = base.clone(), u = m.userData.u = { uFade: { value: 0 }, uLift: { value: 1 }, uWound: { value: 0 }, uBand: { value: new THREE.Color(1, 0.05, 0.02) }, uTint: { value: new THREE.Color(1, 1, 1) }, uRim, uA, uB };
     m.onBeforeCompile = s => {
       Object.assign(s.uniforms, u);
       s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
-attribute vec4 aMat; varying vec3 vMat; varying vec2 vTuv; flat varying float vLayer;`)
+attribute vec4 aMat; varying vec3 vRest; varying vec3 vMat; varying vec2 vTuv; flat varying float vLayer;`)
         .replace('#include <shadowmap_vertex>', `#ifdef USE_SHADOWMAP
  worldPosition.xyz += normalize(objectNormal) * 0.022; // the skeleton already works in world space
 #endif
 #include <shadowmap_vertex>`)
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvMat = aMat.yzw; vLayer = aMat.x; vTuv = uv;');
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest = position; vMat = aMat.yzw; vLayer = aMat.x; vTuv = uv;');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-varying vec3 vMat; varying vec2 vTuv; flat varying float vLayer; uniform sampler2DArray uA, uB; uniform float uFade, uRim, uLift; uniform vec3 uTint;
-vec4 eB; float eAO, eD, eR;`)
+varying vec3 vRest; uniform vec3 uBand; varying vec3 vMat; varying vec2 vTuv; flat varying float vLayer; uniform sampler2DArray uA, uB; uniform float uFade, uRim, uLift, uWound; uniform vec3 uTint;
+vec4 eB; float eAO, eD, eR; float hurtAt(vec3 c, float r, float n) { return 1.0 - smoothstep(r * 0.45, r, length((vRest - c) * vec3(1.0, 0.75, 1.0)) + n); }`)
         .replace('#include <map_fragment>', `
  if (uFade > 0.0) { float n = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))); if (n < uFade) discard; }
  vec3 tc = vec3(vTuv, vLayer); vec4 eA = texture(uA, tc); eB = texture(uB, tc);
  eAO = vMat.z * eB.b; diffuseColor.rgb *= eA.rgb * 2.0 * (vLayer < 2.5 ? uTint : vec3(1.0)) * mix(0.72, 1.0, eAO);
+ // a hit leaves a dark, soft-edged mark on the cloth: shoulder first, then the side, then the thigh
+ if (uWound > 0.0) { float n = (eA.r - 0.45) * 0.10, s = max(hurtAt(vec3(0.13, 1.36, -0.08), 0.10 + 0.09 * uWound, n), max(hurtAt(vec3(-0.10, 1.13, -0.10), 0.19 * smoothstep(0.3, 0.8, uWound), n), hurtAt(vec3(0.11, 0.72, -0.07), 0.18 * smoothstep(0.5, 1.0, uWound), n))); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.20, 0.013, 0.010), s * 0.92); }
+ if (vMat.x > 2.0) diffuseColor.rgb = uBand * (0.75 + 0.5 * eA.r);
  // far soldiers: the print averages out into a paler, warmer figure, so that they separate from walls in the shade.
  // uLift is low in front of sunlit walls and sky, where the dark figure reads better.
  eD = smoothstep(2.0, 19.0, length(vViewPosition)) * uLift; diffuseColor.rgb = mix(diffuseColor.rgb, mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.3333))), 0.35) * 1.6 + vec3(0.16, 0.108, 0.058), eD); eAO = mix(eAO, 1.0, 0.55 * eD);
+ if (vMat.x > 2.0) diffuseColor.rgb = uBand;
  eR = smoothstep(13.0, 30.0, length(vViewPosition)) * (1.0 - 0.75 * vMat.y) * uLift; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.50, 0.335, 0.19), 0.6 * eR);`)
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(eA.a * vMat.x, 0.04, 1.0);')
         .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vMat.y;')
@@ -133,9 +137,10 @@ vec4 eB; float eAO, eD, eR;`)
  float eF = 1.0 - saturate(dot(normal, geometryViewDir)); reflectedLight.indirectDiffuse *= eAO * (vMat.y < 0.5 ? 1.3 + 2.4 * eF * eF * eF : 1.0);
  // evening light catching the outline, wider and stronger with distance
  reflectedLight.indirectDiffuse += diffuseColor.rgb * vec3(0.42, 0.33, 0.25) * eR;
+ if (vMat.x > 2.0) reflectedLight.indirectDiffuse += uBand * 0.55;
  reflectedLight.indirectDiffuse += vec3(0.66, 0.40, 0.22) * uRim * eD * mix(0.35, 1.0, eAO) * pow(eF, mix(3.0, 2.0, eD));`);
     };
-    m.customProgramCacheKey = () => 'soldier';
+    m.customProgramCacheKey = () => 'soldier2';
     return m;
   };
 }

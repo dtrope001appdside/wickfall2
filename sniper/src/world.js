@@ -7,7 +7,7 @@ import * as P from './world-props.js';
 const { COL } = P, PI = Math.PI, HALF = 48; // the ground maps cover 96 x 96 m
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const PLASTER = [0.62, 0.55, 0.43], TRIM = [0.5, 0.47, 0.41];
-const ROOMS = [{ x: 0, z: -8, hx: 8.9, hz: 5.9, top: 3.35, ao: 0.62 }, { x: 31, z: -23, hx: 9.95, hz: 10.95, top: 7.2, ao: 0.48 }, { x: -33.5, z: 2, hx: 1.1, hz: 2.9, top: 2.5, ao: 0.4 }];
+const ROOMS = [{ x: 0, z: -8, hx: 8.9, hz: 5.9, top: 3.35, ao: 0.62 }, { x: 0, z: -8, hx: 8.9, hz: 5.9, bot: 3.4, top: 6.62, ao: 0.66 }, { x: 31, z: -23, hx: 9.95, hz: 10.95, top: 7.2, ao: 0.48 }, { x: -33.5, z: 2, hx: 1.1, hz: 2.9, top: 2.5, ao: 0.4 }];
 
 // ---------------------------------------------------------------- architecture
 // Straight wall with openings, along X or Z. Collider and mesh pieces are the same boxes.
@@ -37,15 +37,15 @@ function opsBuilding(B) {
     ['x', Z1 - t / 2, X0, X1, 0, [DOOR(0.5), WIN(-6.7), WIN(-3.6), WIN(4.2), WIN(7.1, 1.4)], [-6.7, -3.6, -0.7, 2.2, 5.1, 7.6]],
     ['x', Z0 + t / 2, X0, X1, PI, [DOOR(6.5), WIN(-6.5), WIN(-2.5), WIN(1.2, 1.3)], [-6.7, -3.6, -0.5, 2.6, 6.2]],
     ['z', X0 + t / 2, Z0 + 0.1, Z1 - 0.1, -PI / 2, [DOOR(-8.5), WIN(-11.8, 1.5), WIN(-4.6, 1.5)], [-11.6, -8.0, -4.4]],
-    ['z', X1 - t / 2, Z0 + 0.1, Z1 - 0.1, PI / 2, [], []]];
-  for (const [ax, fix, a, b, ry, low, up] of sides) {
-    const hi = up.map((c, i) => WIN(c, 1.5, 4.55, 5.9, (i * 7 + Math.round(fix)) % 3 === 0 ? 'lit' : 'dark'));
-    B.use('plaster', PLASTER); wall(B, ax, fix, a, b, 0, H1 + 0.05, t, low); wall(B, ax, fix, a, b, S1 - 0.05, H2 + 0.05, t, []); // the upper storey is closed, windows are applied on the face
+    ['z', X1 - t / 2, Z0 + 0.1, Z1 - 0.1, PI / 2, [], [-4.4], [DOOR(-7.0, 1.15)]]];
+  for (const [ax, fix, a, b, ry, low, up, updoor = []] of sides) {
+    const hi = up.map(c => WIN(c, 1.5, 4.62, 5.92, 'open')), hd = updoor.map(o => ({ ...o, y0: S1 - 0.05, y1: 5.72 })); // open windows upstairs, to shoot from
+    B.use('plaster', PLASTER); wall(B, ax, fix, a, b, 0, H1 + 0.05, t, low); wall(B, ax, fix, a, b, S1 - 0.05, H2 + 0.05, t, [...hi, ...hd]);
     for (const o of low) ax === 'x' ? frame(B, o.c, fix, ry, o, t, o.k) : frame(B, fix, o.c, ry, o, t, o.k);
-    const out = t / 2 + 0.02, dx = Math.sin(ry) * out, dz = Math.cos(ry) * out; for (const o of hi) ax === 'x' ? frame(B, o.c, fix + dz, ry, o, 0.12, o.k) : frame(B, fix + dx, o.c, ry, o, 0.12, o.k);
+    for (const o of hi) ax === 'x' ? frame(B, o.c, fix, ry, o, t, o.k) : frame(B, fix, o.c, ry, o, t, o.k); for (const o of hd) B.at(0, S1, 0, 0, () => frame(B, fix, o.c, ry, DOOR(0, o.w, 2.12), t, 'door'));
   }
   // slabs: between storeys and the roof
-  B.use('concrete', TRIM); B.solid(0, (H1 + S1) / 2, -8, 18, S1 - H1, 12, 'concrete', { b: 0, seg: 1.2 }); B.solid(0, (H2 + R) / 2, -8, 18, R - H2, 12, 'concrete', { b: 0, seg: 1.5 });
+  B.use('concrete', TRIM); for (const [x0, x1, z0, z1] of [[-9, 7.1, -14, -2], [7.1, 9, -14, -11.4], [7.1, 9, -7.36, -2], [8.65, 9, -11.4, -7.36]]) B.solid((x0 + x1) / 2, (H1 + S1) / 2, (z0 + z1) / 2, x1 - x0, S1 - H1, z1 - z0, 'concrete', { b: 0, seg: 1.2 }); /* open over the inner stair */ B.solid(0, (H2 + R) / 2, -8, 18, R - H2, 12, 'concrete', { b: 0, seg: 1.5 });
   for (const [x, z, sx, sz] of [[0, Z1 + 0.03, 18.3, 0.12], [0, Z0 - 0.03, 18.3, 0.12], [X0 - 0.03, -8, 0.12, 12.2]]) { B.box(x, 3.45, z, sx, 0.36, sz, { b: 0.03 }); B.box(x, 6.75, z, sx, 0.34, sz, { b: 0.03 }); B.use('concrete', [0.34, 0.31, 0.27]).box(x, 0.28, z, sx, 0.56, sz * 0.7, { b: 0.03 }); B.use('concrete', TRIM); }
   // pilasters
   B.use('plaster', [0.55, 0.485, 0.38]); for (const x of [-8.86, -5.15, -2.05, 2.55, 5.72, 8.86]) B.box(x, 3.4, Z1 + 0.05, 0.34, 6.8, 0.2, { b: 0.025 }); for (const x of [-8.86, -4.5, -0.4, 4.2, 8.86]) B.box(x, 3.4, Z0 - 0.05, 0.34, 6.8, 0.2, { b: 0.025 }); for (const z of [-13.86, -10.2, -6.3, -2.14]) B.box(X0 - 0.05, 3.4, z, 0.2, 6.8, 0.34, { b: 0.025 });
@@ -96,7 +96,7 @@ function opsBuilding(B) {
   // east room: lockers, benches, stores
   for (let i = 0; i < 6; i++) B.at(8.3, 0, -3.1 - i * 0.62, -PI / 2, () => { B.use('paint', 0x55625c).box(0, 0.98, 0, 0.58, 1.9, 0.5, { b: 0.012 }); B.box(0, 1.0, 0.255, 0.5, 1.76, 0.015, { b: 0.005 }); B.use('grime:n', COL.black); for (let k = 0; k < 4; k++) B.box(0, 1.6 + k * 0.05, 0.265, 0.26, 0.014, 0.005, { b: 0 }); B.use('steel:n', 0x999999).box(0.18, 1.0, 0.272, 0.025, 0.12, 0.02, { b: 0.005 }); }); B.col(8.3, 0.97, -4.65, 0.52, 1.94, 3.72, 'metal');
   B.use('wood', [0.7, 0.6, 0.48]).box(6.6, 0.45, -4.6, 0.36, 0.05, 2.6, { b: 0.01 }); B.use('steel', 0x55585a); for (const s of [-1, 1]) B.box(6.6, 0.22, -4.6 + s, 0.3, 0.42, 0.05); B.col(6.6, 0.235, -4.6, 0.36, 0.47, 2.6, 'wood');
-  P.rack(B, 8.05, -10.6, PI / 2, 2.6, 2.1); P.crate(B, 3.75, 0.02, -12.9, 0.9, 0.05, [0.7, 0.75, 0.55]); P.crate(B, 3.75, 0.92, -12.9, 0.6, 0.3, [0.7, 0.75, 0.55], 0.4);
+  upstairs(B, S1, H2); P.crate(B, 3.75, 0.02, -12.9, 0.9, 0.05, [0.7, 0.75, 0.55]); P.crate(B, 3.75, 0.92, -12.9, 0.6, 0.3, [0.7, 0.75, 0.55], 0.4);
 
   // exterior stair on the east face
   const rise = R / 30, run = 0.3, sx = 9.85, sw = 1.6; let z = -2.2; const slope = Math.atan(rise / run);
@@ -119,6 +119,39 @@ function opsBuilding(B) {
     P.dish(B, 0.6, 1.0, -12.6, 0.9, -2.6, 0.5); B.use('steel', 0x777777).rod(0.6, 0, -12.6, 0.6, 1.0, -12.6, 0.05, 8);
   });
   B.use('grime:n', 0x111111); B.cable([-8.2, 11.2, -13.2], [-24, 7.6, -20], 1.6); B.cable([8.0, 11.8, -9.4], [21, 7.2, -23], 1.4); B.cable([8.0, 11.6, -9.4], [3, 15, -24], 0.8);
+}
+
+// Inner stair and the upper floor: a long firing room, a corner office with the heavy weapon, a bunk room by the stair
+function upstairs(B, F, H) {
+  const n = 18, rise = F / n, run = 0.28, x = 7.9, w = 1.5, z0 = -12.4;
+  for (let i = 0; i < n; i++) { const top = (i + 1) * rise, z = z0 + (i + 0.5) * run, h = Math.min(top, 0.42); B.use('concrete', [0.52, 0.51, 0.48]).box(x, top - h / 2, z, w, h, run + 0.02, { b: 0.01 }); B.col(x, top - h / 2, z, w, h, run + 0.01); B.use('paint:n', 0xb88a1c).box(x, top + 0.002, z - run / 2 + 0.03, w - 0.1, 0.008, 0.045, { b: 0 }); }
+  B.use('plaster', [0.5, 0.53, 0.5]); for (let i = 3; i < n; i++) { const top = i * rise - 0.05, z = z0 + (i + 0.5) * run; B.solid(x - w / 2 + 0.03, top / 2, z, 0.07, top, run, 'concrete', { b: 0, seg: 1.1 }); } { const zl = z0 + n * run, zf = z0 + 1.25; B.solid(x, F / 2 - 0.08, zl - 0.04, w, F - 0.16, 0.08, 'concrete', { b: 0, seg: 1.1 }); } // closed string wall under the flight
+  const rail = (ax, az, ay, bx, bz, by) => { B.use('steel', 0xa0452a); const L = Math.hypot(bx - ax, bz - az), m = Math.max(1, Math.round(L / 0.95)); for (const h of [0.5, 1.0]) B.rod(ax, ay + h, az, bx, by + h, bz, 0.024, 8); for (let i = 0; i <= m; i++) { const t = i / m; B.rod(ax + (bx - ax) * t, ay + (by - ay) * t, az + (bz - az) * t, ax + (bx - ax) * t, ay + (by - ay) * t + 1.0, az + (bz - az) * t, 0.02, 6); } };
+  rail(7.13, -11.6, 0.8, 7.13, -7.4, 3.6); rail(7.05, -11.45, F, 7.05, -7.4, F); rail(7.05, -11.45, F, 8.6, -11.45, F); B.col(7.05, F + 0.52, -9.42, 0.06, 1.04, 4.05, 'metal'); B.col(7.83, F + 0.52, -11.45, 1.56, 1.04, 0.06, 'metal');
+  for (let i = 0; i < 6; i++) { const z = -11.7 + i * 0.7, y = (z - z0) / run * rise; B.col(7.13, y + 0.5, z + 0.35, 0.05, 1.0, 0.68, 'metal'); }
+  B.at(0, F, 0, 0, () => {
+    const h = H - F, pl = [0.52, 0.5, 0.43]; B.use('plaster', pl); wall(B, 'z', 3, -13.65, -2.35, -0.02, h, 0.2, [DOOR(-4.4, 1.9, 2.3), DOOR(-11.8, 1.8, 2.3)]); for (const z of [-4.4, -11.8]) frame(B, 3, z, PI / 2, DOOR(0, z < -8 ? 1.8 : 1.9, 2.3), 0.2, 'door');
+    B.use('plaster', pl); wall(B, 'x', -9.2, -8.65, -2.6, -0.02, h, 0.2, [DOOR(-4.2, 1.8, 2.3)]); frame(B, -4.2, -9.2, 0, DOOR(0, 1.8, 2.3), 0.2, 'door'); B.use('plaster', pl); wall(B, 'z', -2.6, -13.65, -9.1, -0.02, h, 0.2, [DOOR(-12.2, 1.6, 2.3)]); frame(B, -2.6, -12.2, PI / 2, DOOR(0, 1.6, 2.3), 0.2, 'door');
+    B.use('concrete', [0.6, 0.58, 0.53]); for (const x of [-5.2, 0.2]) B.solid(x, h / 2, -6.1, 0.36, h, 0.36, 'concrete', { b: 0.03 }); B.box(-3, h - 0.17, -6.1, 11.4, 0.34, 0.32, { b: 0.02 });
+    const tube = (x, z, c) => { B.use('paint:n', COL.white).box(x, h - 0.3, z, 1.36, 0.06, 0.24, { b: 0.015 }); for (const s of [-0.06, 0.06]) B.use('emit', c).cyl(x, h - 0.35, z + s, 0.018, 1.2, 8, { axis: 'x', b: 0.002 }); B.use('steel:n', 0x999999); for (const s of [-0.5, 0.5]) B.rod(x + s, h - 0.28, z, x + s, h, z, 0.006, 4); }; tube(-6, -4.2, [5, 5.4, 5.6]); tube(-1, -4.2, [5, 5.4, 5.6]); tube(-5.6, -11.6, [6.5, 5, 3]); tube(5.6, -5, [6.5, 5, 3]); tube(5.2, -12.6, [6.5, 5, 3]); tube(0.3, -11.4, [5, 5.4, 5.6]);
+    // firing positions at the south and west windows
+    P.sandbags(B, -5.0, -2.72, 0, [[-1.9, 0], [1.9, 0]], 5); P.sandbags(B, 0.9, -2.72, 0, [[-1.7, 0], [1.7, 0]], 5); P.sandbags(B, 6.2, -2.72, 0, [[-1.8, 0], [1.8, 0]], 5); P.sandbags(B, -8.35, -4.6, PI / 2, [[-0.9, 0], [0.9, 0]], 5);
+    P.upturnedTable(B, -3.0, -7.4, 0.25); P.upturnedTable(B, 5.0, -8.6, PI / 2 + 0.2, 1.5); P.crate(B, -7.7, 0.0, -7.9, 0.9, 0.1, [0.7, 0.75, 0.55]); P.crate(B, -6.8, 0.0, -8.3, 0.7, -0.3); P.crate(B, 1.9, 0, -7.0, 0.9, 0.15, [0.75, 0.8, 0.6]); P.crate(B, 1.95, 0.9, -7.0, 0.55, 0.5, [0.7, 0.75, 0.55]);
+    P.crate(B, 2.2, 0, -3.2, 0.75, 0.05, [0.7, 0.78, 0.55], 0.5); P.decal(B, 'amm', 2.2, 0.26, -2.82, 0.5);
+    // office with the locker the launcher stands on
+    B.use('coat', 0x5a6350).solid(-6.9, 0.42, -11.6, 1.9, 0.84, 0.8, 'metal', { b: 0.03 }); P.decal(B, 'hazard', -6.9, 0.42, -11.19, 1.7); P.cabinet(B, -8.3, -13.2, 0, 4, 2); P.cabinet(B, -7.75, -13.2, 0, 4); P.papers(B, -5.2, -11.2, 10, 0.9); P.decal(B, 'mapp', -5.6, 1.7, -9.31, 1.5, PI); B.at(-4.0, 0, -13.1, 0.4, () => P.chair(B));
+    // racks and server cabinets in the north corridor
+    B.use('paint', 0x1d1f21).solid(0.4, 1.02, -13.2, 1.5, 2.0, 0.7, 'metal', { b: 0.015 }); for (let i = 0; i < 9; i++) { B.use('grime:n', 0x26292b).box(0.4, 0.25 + i * 0.2, -12.84, 1.3, 0.17, 0.03, { b: 0.006 }); if (i % 3 !== 1) P.screen(B, 'led', 0.4, 0.25 + i * 0.2, -12.82, 1.2, 0.1, 0, 0, 0.6); }
+    // bunks east of the partition
+    for (const z of [-9.9]) B.at(3.75, 0, z, 0, () => { B.use('steel', 0x55585a); for (const a of [-0.42, 0.42]) for (const b of [-0.95, 0.95]) B.box(a, 0.85, b, 0.05, 1.7, 0.05); B.use('fabric', [0.33, 0.35, 0.24]); for (const y of [0.45, 1.3]) { B.box(0, y, 0, 0.84, 0.16, 1.9, { b: 0.05 }); } B.use('fabric', [0.5, 0.48, 0.4]); for (const y of [0.57, 1.42]) B.box(0, y, -0.72, 0.6, 0.12, 0.34, { b: 0.05 }); B.col(0, 0.85, 0, 0.9, 1.7, 1.96, 'metal'); });
+    // signals corner, a second bunk, stores and shell damage
+    B.at(-8.2, 0, -6.9, PI / 2, () => { B.use('wood', [0.5, 0.45, 0.36]).box(0, 0.74, 0, 1.5, 0.05, 0.66, { b: 0.008 }); B.use('paint', 0x4a4d4e); for (const s of [-0.68, 0.68]) B.box(s, 0.37, 0, 0.05, 0.72, 0.6, { b: 0.006 }); B.use('coat', 0x4b5238).box(-0.3, 0.95, -0.1, 0.6, 0.36, 0.34, { b: 0.015 }); B.use('grime', 0x101112).box(-0.3, 0.95, 0.075, 0.54, 0.3, 0.02, { b: 0.004 }); P.screen(B, 'led', -0.3, 0.99, 0.09, 0.4, 0.12, 0, 0, 0.7); B.use('steel', 0x9a9a9a); for (let i = 0; i < 4; i++) B.cyl(-0.48 + i * 0.12, 0.85, 0.09, 0.02, 0.03, 10, { axis: 'z' }); B.rod(-0.55, 1.13, -0.2, -0.75, 2.2, -0.25, 0.006, 5); B.use('coat', 0x4b5238).box(0.38, 0.86, -0.05, 0.42, 0.2, 0.3, { b: 0.015 }); B.col(0, 0.4, 0, 1.5, 0.8, 0.66, 'wood'); });
+    B.at(5.9, 0, -13.1, PI / 2, () => { B.use('steel', 0x55585a); for (const a of [-0.42, 0.42]) for (const b of [-0.95, 0.95]) B.box(a, 0.3, b, 0.05, 0.6, 0.05); B.use('fabric', [0.33, 0.35, 0.24]).box(0, 0.45, 0, 0.84, 0.16, 1.9, { b: 0.05 }); B.use('fabric', [0.42, 0.24, 0.16]).box(0.04, 0.56, 0.3, 0.88, 0.08, 1.15, { b: 0.04 }); B.use('fabric', [0.5, 0.48, 0.4]).box(0, 0.57, -0.72, 0.6, 0.12, 0.34, { b: 0.05 }); B.col(0, 0.3, 0, 0.9, 0.6, 1.96, 'wood'); });
+    P.rack(B, -1.0, -9.6, PI, 2.2, 2.0); P.jerry(B, 2.3, 0, -9.6, 0.4); P.jerry(B, 2.35, 0, -10.0, 0.1); P.crate(B, -8.1, 0, -12.0, 0.6, 0.2, [0.7, 0.75, 0.55], 0.4); P.crate(B, 8.2, 0, -5.6, 0.7, 0.1, [0.7, 0.75, 0.55], 0.5); P.crate(B, 4.0, 0, -3.2, 0.55, 0.4, [0.75, 0.8, 0.6], 0.4);
+    P.decal(B, 'soot', 2.87, 1.5, -7.6, 2.2, -PI / 2); P.decal(B, 'soot', -8.63, 1.6, -9.0, 2, PI / 2); P.decal(B, 'poster', 3.12, 1.6, -8.2, 0.6, PI / 2); B.use('concrete:n', [0.62, 0.58, 0.5]); for (let i = 0; i < 26; i++) { const s = rr(0.05, 0.2), a = rr(0, 6), q = rr(0, 0.9); B.box(2.45 - Math.abs(Math.sin(a)) * q, s * 0.3, -8.0 + Math.cos(a) * q, s * 1.4, s * 0.7, s, { ry: rr(0, 6), rx: rr(-0.4, 0.4), b: 0 }); }
+    P.papers(B, -1.0, -5.0, 9, 1.1); P.papers(B, 5.0, -6.0, 5, 0.8); P.papers(B, 0.0, -10.4, 5, 0.7); P.floorDecal(B, 'mapp', -6.0, -6.4, 0.9, 0.5, 0.012);
+    B.use('concrete:n', [0.8, 0.76, 0.68]); for (let i = 0; i < 34; i++) { const s = rr(0.02, 0.07); B.box(rr(-8.3, 2.7), 0.004 + s * 0.4, rnd() < 0.6 ? rr(-3.0, -5) : rr(-13.2, -10), s * 1.5, s, s, { ry: rr(0, 6) }); } for (let i = 0; i < 12; i++) P.decal(B, 'hole', rr(-8.4, 2.6), rr(0.5, 2.6), -9.09, rr(0.12, 0.26), 0, 0, rr(0, 6)); P.decal(B, 'soot', -1.6, 2.0, -9.085, 1.8);
+  });
 }
 
 function hangar(B) {
@@ -201,6 +234,8 @@ function yard(B) { // everything that is not a building
   P.container(B, -20.6, 17.0, 0, { tint: COL.red }); P.container(B, -20.6, 17.1, -0.06, { y: 2.59, tint: COL.tan }); P.container(B, -17.6, -20.5, PI / 2, { len: 12.19, tint: COL.green }); P.container(B, -15.2, -20.4, PI / 2 - 0.05, { y: 2.59, tint: COL.grey });
   P.jersey(B, -27.7, 10.5, 0.1, 3, 1, true); P.jersey(B, -24.6, 1.2, -0.1, 3, 0.95, true); P.jersey(B, -27.6, -14.6, 0.05, 3, 1, true); P.jersey(B, -24.2, -27.6, -0.08, 3, 0.9, true); P.sandbags(B, -26.6, 25.6, 0.0, [[-1.9, -1.2], [-1.4, 0], [1.4, 0], [1.9, -1.2]], 7); P.sandbags(B, -27.6, -34.6, PI, [[-1.9, -1.2], [-1.4, 0], [1.4, 0]], 7);
   P.crate(B, -38.6, 0, 16.5, 1.2, 0.2); P.crate(B, -39.8, 0, 17.3, 1.0, 0.5, [0.75, 0.8, 0.6]); P.crate(B, -38.7, 1.2, 16.5, 0.8, 0.0); P.spool(B, -40.4, 26.0, 1.1, 0.75); P.spool(B, -39.0, 27.6, 0.2, 0.55); P.tyreStack(B, -30.3, 28.2, 4); P.tyreStack(B, -29.4, 28.8, 2); P.barrel(B, -29.8, -3.4, COL.blue); P.barrel(B, -30.4, -3.9, COL.blue); P.barrel(B, -42.8, -2.6, COL.orange); P.crate(B, -41.6, 0, 1.6, 1.2, 0.1); P.mast(B, -30.6, -28.4, 0.7, 8.5, [16, 13.4, 9.6]); P.hesco(B, -12.8, -12.2, PI / 2, 4);
+  // --- what burns in the three standing fires: tyres, planks and torn metal
+  for (const [x, z, k] of [[-30.4, -5.2, 0.9], [19.8, -12.6, 0.8], [-22.4, 24.8, 0.7]]) { B.use('grime', 0x0c0b0a); for (let i = 0; i < 5; i++) { const a = i * 1.35 + x; B.cyl(x + Math.cos(a) * 0.55 * k, 0.12 + (i % 2) * 0.13, z + Math.sin(a) * 0.5 * k, 0.33, 0.2, 14, { rx: 0.25 * Math.sin(a), rz: 0.3 * Math.cos(a) }); } B.use('wood', [0.06, 0.05, 0.045]); for (let i = 0; i < 8; i++) { const a = i * 0.83; B.rod(x + Math.cos(a) * 1.05 * k, 0.03, z + Math.sin(a) * 1.05 * k, x - Math.cos(a) * 0.12, 0.62 * k + (i % 3) * 0.12, z - Math.sin(a) * 0.12, 0.045, 4); } P.decal(B, 'soot', x, 0.03, z, 3.4 * k, 0, -PI / 2); }
   // --- north yard behind the building
   P.lattice(B, 3.2, -24.0, 17); P.generator(B, 9.6, -20.2, 0.1); P.generator(B, -4.4, -19.4, PI / 2 + 0.1, COL.tan); P.container(B, -3.4, -31.0, PI / 2 + 0.04, { tint: COL.tan }); P.jersey(B, 6.2, -31.4, 0.1, 3, 1, true); P.jersey(B, 9.4, -31.1, 0.05, 3, 0.95); P.sandbags(B, 14.8, -27.0, PI / 2, [[-1.6, 0], [1.6, 0], [2.1, 1.1]], 7); P.crate(B, 14.2, 0, -36.4, 1.2, 0.3); P.crate(B, 15.6, 0, -36.9, 0.9, 0.1, [0.75, 0.8, 0.6]); P.crate(B, -9.8, 0, -37.8, 1.2, 0.1); P.crate(B, -9.9, 0, -36.4, 0.9, 0.4);
   // fuel tank in a bund
@@ -259,9 +294,9 @@ export async function createWorld(ctx) {
   const { scene, renderer, physics, quality } = ctx, hi = quality.level === 'high', low = quality.level === 'low', t0 = performance.now(), marks = {}; const lap = n => { marks[n] = Math.round(performance.now() - t0); };
   patchFog(); scene.fog = new THREE.FogExp2(0x8a7a80, 0.0030);
   const T = createSurfaces(renderer, low ? 512 : 1024); lap('textures');
-  const sky = createSky(T.noise); scene.add(sky.mesh);
+  const sky = createSky(T.noise, !!quality.phone); scene.add(sky.mesh);
   { // image-based light: the same sky without the disc
-    const s = new THREE.Scene(), m = createSky(T.noise).mesh; m.material.uniforms.env.value = 1; m.layers.enable(0); s.add(m); const g = new THREE.PMREMGenerator(renderer); const rt = g.fromScene(s, 0, 0.1, 10); scene.environment = rt.texture; scene.environmentIntensity = 1.9; g.dispose(); m.material.dispose(); m.geometry.dispose(); }
+    const s = new THREE.Scene(), m = createSky(T.noise, !!quality.phone).mesh; m.material.uniforms.env.value = 1; m.layers.enable(0); s.add(m); const g = new THREE.PMREMGenerator(renderer); const rt = g.fromScene(s, 0, 0.1, 10); scene.environment = rt.texture; scene.environmentIntensity = 1.9; g.dispose(); m.material.dispose(); m.geometry.dispose(); }
   lap('sky');
   const decals = decalAtlas(), screens = screenAtlas(); lap('atlases');
 
@@ -271,7 +306,7 @@ export async function createWorld(ctx) {
 
   const mk = (n, o) => worldMaterial(T[n], T.noise, o);
   const mats = {
-    concrete: mk('concrete', { streak: 0.7 }), plaster: mk('plaster', { streak: 0.75, dirt: 0.7 }), paint: mk('paint', { streak: 0.35, dirt: 0.5, normal: 1.2 }), coat: mk('coat', { streak: 0.3, dirt: 0.75, normal: 1.2 }), cont: mk('cont', { streak: 0.25, dirt: 0.55, normal: 1.1, wear: true }), steel: mk('steel', { metalness: 0.75, streak: 0.3, dirt: 0.5 }), wood: mk('wood', { streak: 0.3 }), fabric: mk('fabric', { streak: 0.3, side: THREE.FrontSide }), sheet: mk('sheet', { metalness: 0.25, streak: 0.55, sheet: true }), hesco: mk('hesco', { streak: 0.4, dirt: 0.6 }), grime: mk('grime', { streak: 0.3, dirt: 0.6 }), gravel: mk('gravel', { streak: 0.2 }),
+    concrete: mk('concrete', { streak: 0.38 }), plaster: mk('plaster', { streak: 0.16, dirt: 0.7, blend: true }), paint: mk('paint', { streak: 0.35, dirt: 0.5, normal: 1.2 }), coat: mk('coat', { streak: 0.3, dirt: 0.75, normal: 1.2 }), cont: mk('cont', { streak: 0.25, dirt: 0.55, normal: 1.1, wear: true }), steel: mk('steel', { metalness: 0.75, streak: 0.3, dirt: 0.5 }), wood: mk('wood', { streak: 0.3 }), fabric: mk('fabric', { streak: 0.3, side: THREE.FrontSide }), sheet: mk('sheet', { metalness: 0.25, streak: 0.55, sheet: true }), hesco: mk('hesco', { streak: 0.4, dirt: 0.6 }), grime: mk('grime', { streak: 0.3, dirt: 0.6 }), gravel: mk('gravel', { streak: 0.2 }),
     glass: new THREE.MeshStandardMaterial({ color: 0x0b0f12, roughness: 0.06, metalness: 0, envMapIntensity: 1.5 }), emit: new THREE.MeshBasicMaterial({ vertexColors: true }), screen: new THREE.MeshBasicMaterial({ map: screens, vertexColors: true }), wire: new THREE.MeshStandardMaterial({ color: 0xa2a4a6, metalness: 0.8, roughness: 0.42, side: THREE.DoubleSide }),
     decal: new THREE.MeshStandardMaterial({ map: decals, vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, roughness: 0.8 })
   };
@@ -287,11 +322,11 @@ export async function createWorld(ctx) {
   { // fit the shadow camera to the compound in light space; the box is wide and shallow because the sun is low
     const c = sun.shadow.camera; sun.updateMatrixWorld(); sun.target.updateMatrixWorld(); const l = new THREE.Object3D(); l.position.copy(sun.position); const m = new THREE.Matrix4().lookAt(sun.position, sun.target.position, V(0, 1, 0)).setPosition(sun.position).invert(); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, z0 = 1e9, z1 = -1e9;
     for (const x of [-46, 46]) for (const z of [-46, 46]) for (const y of [0, 5]) { const p = V(x, y, z).applyMatrix4(m); x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z); } const top = V(0, 17, -24).applyMatrix4(m).y;
-    c.left = x0; c.right = x1; c.bottom = y0; c.top = Math.max(y1, top); c.near = Math.max(1, -z1 - 20); c.far = -z0 + 2; c.updateProjectionMatrix(); const s = quality.shadowSize || 2048; sun.shadow.mapSize.set(s, s / 2); sun.shadow.bias = quality.phone ? -0.0012 : -0.0006; sun.shadow.normalBias = quality.phone ? 0.07 : 0.035; sun.shadow.radius = 1.6; }
+    c.left = x0; c.right = x1; c.bottom = y0; c.top = Math.max(y1, top); c.near = Math.max(1, -z1 - 20); c.far = -z0 + 2; c.updateProjectionMatrix(); const s = quality.shadowSize || 2048; sun.shadow.mapSize.set(s, s / 2); sun.shadow.bias = quality.phone ? -0.0012 : -0.0006; sun.shadow.normalBias = quality.phone ? 0.07 : 0.035; sun.shadow.radius = quality.phone ? 0.9 : 1.1; }
   const bounce = new THREE.HemisphereLight(0xa0b0d4, 0xc08a5c, 1.1); bounce.layers.enable(1); scene.add(bounce);
   renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;
   const pt = (x, y, z, col, i, d) => { const l = new THREE.PointLight(col, i, d, 2); l.position.set(x, y, z); l.layers.enable(1); scene.add(l); return l; };
-  const neon = pt(-3.6, 1.95, -8.6, 0xdcebff, 42, 13); pt(31, 4.5, -22, 0xffd19a, 72, 22); if (!quality.phone) { pt(6, 2.0, -8, 0xffc98a, 24, 9); pt(-9.6, 8.0, 24.0, 0xffd9a8, 130, 24); pt(18.0, 8.0, -7.6, 0xffd9a8, 120, 22); const l = new THREE.SpotLight(0xffa860, 120, 14, 1.2, 0.9, 2); l.position.set(0.5, 2.6, -1.45); l.target.position.set(0.5, 0, -0.75); l.layers.enable(1); scene.add(l, l.target); }
+  const neon = pt(-3.6, 1.95, -8.6, 0xdcebff, 42, 13), rooms = [[-3.6, 1.95, -8.6, 0xdcebff], [5.6, 2, -8.4, 0xffcf98], [-3.6, 5.45, -8.4, 0xffdcb0], [5.4, 5.45, -8.2, 0xdcebff]]; let lit = 0; pt(31, 4.5, -22, 0xffd19a, 72, 22); if (!quality.phone) { pt(6, 2.0, -8, 0xffc98a, 24, 9); pt(-9.6, 8.0, 24.0, 0xffd9a8, 130, 24); pt(18.0, 8.0, -7.6, 0xffd9a8, 120, 22); const l = new THREE.SpotLight(0xffa860, 120, 14, 1.2, 0.9, 2); l.position.set(0.5, 2.6, -1.45); l.target.position.set(0.5, 0, -0.75); l.layers.enable(1); scene.add(l, l.target); }
 
   // ---- ground
   const W = [1, 0.62, 0.3], C = [1, 0.84, 0.62], lamps = [{ x: -8.3, y: 2.5, z: -1.5, c: W, k: 15, r: 9 }, { x: -9.5, y: 2.6, z: -7, c: W, k: 15, r: 9 }, { x: 5.2, y: 2.6, z: -14.5, c: W, k: 15, r: 9 }, { x: -29.6, y: 8, z: -27.8, c: C, k: 130, r: 22 }, { x: -29.75, y: 4.1, z: -44.6, c: W, k: 30, r: 12 }, { x: -21.25, y: 4.1, z: -44.6, c: W, k: 30, r: 12 }, ...[[28, -18], [34, -18], [28, -27], [34, -27]].map(([x, z]) => ({ x, y: 4.7, z, c: [1, 0.80, 0.54], k: 190, r: 5.6 }))];
@@ -299,6 +334,11 @@ export async function createWorld(ctx) {
   const refl = createReflection(ctx, low ? 0 : hi ? 0.5 : 0.35), gm = groundMaterial(T, maps.mask, maps.light, refl.U, HALF);
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(HALF * 2, HALF * 2, 8, 8).rotateX(-PI / 2), gm); ground.receiveShadow = true; ground.name = 'ground'; ground.renderOrder = 1; if (!low) ground.onBeforeRender = refl.before; scene.add(ground);
   const om = worldMaterial(T.gravel, T.noise, { streak: 0, dirt: 0 }), og = new THREE.RingGeometry(46, 850, 48, 10).rotateX(-PI / 2); { const p = og.attributes.position, n = p.count, c = new Uint8Array(n * 4).fill(235); og.setAttribute('color', new THREE.BufferAttribute(c, 4, true)); for (let i = 0; i < n; i++) og.attributes.uv.setXY(i, p.getX(i) / 2.4, p.getZ(i) / 2.4); } const outer = new THREE.Mesh(og, om); outer.position.y = -0.06; outer.layers.enable(1); outer.name = 'outer'; scene.add(outer);
+  { // the town beyond the wall: shelled blocks and leaning pylons as one dark shape in the haze
+    const p = [], n = [], u = [], ix = [], col = []; let sd = 7; const r = () => (sd = sd * 16807 % 2147483647) / 2147483647; const box = (x, y, z, w, h, d, yaw, tone) => { const g = new THREE.BoxGeometry(w, h, d).rotateY(yaw).translate(x, y + h / 2, z), o = p.length / 3; p.push(...g.attributes.position.array); n.push(...g.attributes.normal.array); for (let i = 0; i < 24; i++) { u.push(g.attributes.uv.getX(i) * w / 3, g.attributes.uv.getY(i) * h / 3); col.push(tone, tone, tone, 255); } for (const i of g.index.array) ix.push(i + o); };
+    for (let i = 0; i < 46; i++) { const a = i / 46 * PI * 2 + r() * 0.1, R = 112 + r() * 95, x = Math.sin(a) * R, z = Math.cos(a) * R, w = 11 + r() * 17, h = 9 + r() * 20, d = 7 + r() * 8, yaw = a + (r() - 0.5) * 0.5, t = 24 + r() * 26 | 0, k = 3 + r() * 3 | 0; for (let j = 0; j < k; j++) { const off = (j - (k - 1) / 2) * w / k; box(x + Math.cos(yaw) * off, 0, z - Math.sin(yaw) * off, w / k + 0.02, h * (r() < 0.3 ? 0.35 + r() * 0.3 : 0.8 + r() * 0.35), d, yaw, t); } if (r() < 0.4) box(x, 0, z, 1.1, h * 1.2 + r() * 3, 1.1, yaw, t);
+      const cw = Math.cos(yaw), sw = Math.sin(yaw), o0 = -d / 2 - 0.08; for (let u0 = -w / 2 + 1; u0 < w / 2 - 1; u0 += 2.3) for (let y = 1.6; y < h * 0.8; y += 3) { const q = r(); if (q < 0.18) continue; const ww = q > 0.94 ? 2.1 : 1.15, hh = q > 0.94 ? 2.4 : 1.5, k = p.length / 3; for (const [a1, b1] of [[0, 0], [ww, 0], [ww, hh], [0, hh]]) { const lx = u0 + a1; p.push(x + cw * lx + sw * o0, y + b1, z - sw * lx + cw * o0); n.push(-sw, 0, -cw); u.push(a1, b1); { const l = q > 0.3 && q < 0.36; col.push(l ? 255 : 9, l ? 170 : 9, l ? 80 : 11, 255); } } ix.push(k, k + 2, k + 1, k, k + 3, k + 2); } }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setAttribute('color', new THREE.BufferAttribute(new Uint8Array(col), 4, true)); g.setIndex(ix); const m = new THREE.Mesh(g, mats.concrete); m.layers.enable(1); m.name = 'town'; scene.add(m); }
   { // dusty light under the hangar lamps: four soft cones in one additive mesh
     const p = [], c = [], n = 24, top = 4.74, bot = 0.6; for (const [x, z] of [[28, -18], [34, -18], [28, -27], [34, -27]]) for (let i = 0; i < n; i++) { const q = [i, i + 1].map(k => [Math.cos(k / n * PI * 2), Math.sin(k / n * PI * 2)]), v = (k, y, r) => { p.push(x + q[k][0] * r, y, z + q[k][1] * r); c.push(q[k][0], y === top ? 1 : 0, q[k][1]); }; v(0, top, 0.24); v(1, top, 0.24); v(1, bot, 2.5); v(0, top, 0.24); v(1, bot, 2.5); v(0, bot, 2.5); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('q', new THREE.Float32BufferAttribute(c, 3));
@@ -307,13 +347,16 @@ export async function createWorld(ctx) {
   lap('total'); ctx.worldInfo = { bufs, marks, tris: Math.round(tris), colliders: physics.boxes.length, meshes: root.children.length };
 
   const g = (x, z) => V(x, 0, z), S = [[-26, -41.5], [-40.5, -41], [-13, -42], [12.5, -42.5], [22, -42], [42.5, -42], [42.6, -18], [43, 22], [-43, -15], [-43, 22], [39, 41], [-41, 41]].map(p => g(...p));
-  const cover = [[-5, 32], [7, 30.4], [-13, 37.2], [13, 38.2], [-17.6, 31.6], [18.2, 29.5], [-3, 21], [7.4, 17], [-3.2, 9.6], [4.4, 6.5], [1.4, 14], [-9, 15], [-8.6, 6], [13.6, 7.8], [-20.6, 21.6], [-22.5, 14], [-31.0, 14], [-36, 21], [-39, 12.4], [-36, 2.5], [-31, 2], [-29, -11.5], [-36, -7.2], [-31, -21], [-35.8, -20], [-26.6, 27], [-24.6, 2.6], [-27.6, -13], [-17.6, -18.3], [-17.6, -22.8], [-14.4, -11.8], [-4.4, -22], [-3.4, -28.8], [7.6, -29.8], [9.6, -18.4], [13.2, -27], [16.6, -9.5], [22, 4], [27.4, 2.6], [31.8, -4], [24, 17.2], [30.2, 13.8], [37.0, 14.4], [38.6, 4], [28.4, 30.8], [28.6, 37.2], [-24, 37.2], [24, -38], [33, -40.8], [22.6, -16], [28.6, -28.8], [-1.4, -4.6], [5, -10.5], [24.5, -21.5], [36.5, -15.5], [31.5, -29.5], [-5.5, -4.5]].map(p => g(...p));
+  const cover = [[-5, 32], [7, 30.4], [-13, 37.2], [13, 38.2], [-17.6, 31.6], [18.2, 29.5], [-3, 21], [7.4, 17], [-3.2, 9.6], [4.4, 6.5], [1.4, 14], [-9, 15], [-8.6, 6], [13.6, 7.8], [-20.6, 21.6], [-22.5, 14], [-31.0, 14], [-36, 21], [-39, 12.4], [-36, 2.5], [-31, 2], [-29, -11.5], [-36, -7.2], [-31, -21], [-35.8, -20], [-26.6, 27], [-24.6, 2.6], [-27.6, -13], [-17.6, -18.3], [-17.6, -22.8], [-14.4, -11.8], [-4.4, -22], [-3.4, -28.8], [7.6, -29.8], [9.6, -18.4], [13.2, -27], [16.6, -9.5], [22, 4], [27.4, 2.6], [31.8, -4], [24, 17.2], [30.2, 13.8], [37.0, 14.4], [38.6, 4], [28.4, 30.8], [28.6, 37.2], [-24, 37.2], [24, -38], [33, -40.8], [22.6, -16], [28.6, -28.8], [-1.4, -4.6], [5, -10.5], [24.5, -21.5], [36.5, -15.5], [31.5, -29.5], [-5.5, -4.5]].map(p => g(...p)); for (const [x, z] of [[-5, -3.5], [0.9, -3.5], [6.2, -3.6], [-3, -8.2], [1.9, -8.0], [-3.4, -10.2], [0.4, -12.2]]) cover.push(V(x, 3.6, z));
+  // moving props share the world's textures, without the streaks and dust that are painted in world space
+  const dyn = {}, model = fn => { const b = new Builder(physics, tiles), G = new THREE.Group(); fn(b); for (const n in b.bufs) if (b.bufs[n].n) { const k = n.split(':')[0]; dyn[k] ||= mats[k].isMeshBasicMaterial || k === 'glass' ? mats[k] : mk(k, { streak: 0, dirt: 0, normal: 1.1, ...(k === 'steel' && { metalness: 0.75 }) }); const m = new THREE.Mesh(b.geometry(n), dyn[k]); m.castShadow = m.receiveShadow = true; G.add(m); } return G; };
   let time = 0, tick = 0;
-  return {
-    playerSpawn: g(0, 38), playerYaw: 0, enemySpawns: S, coverPoints: cover, ammoCrates: [g(4.7, 34), g(-0.95, -3.0), g(23.2, -14.4)], sunDirection: SUN.clone(), sun, ground, reflection: refl, menuView: [6, 1.5, 22, 0.76, 0.05],
+  return { model,
+    playerSpawn: g(0, 38), playerYaw: 0, enemySpawns: S, coverPoints: cover, ammoCrates: [g(4.7, 34), g(-0.95, -3.0), g(23.2, -14.4), V(2.2, 3.6, -3.2)], launcherSpot: V(-6.9, 4.62, -11.6), sunDirection: SUN.clone(), sun, ground, reflection: refl, menuView: [6, 1.5, 22, 0.76, 0.05],
     update(dt) {
+      { const q = ctx.camera.position, want = (q.y > 3.7 && Math.abs(q.x) < 10 && Math.abs(q.z + 8) < 7 ? 2 : 0) + (q.x > 2.9 ? 1 : 0); if (want !== lit) { neon.intensity -= dt * 300; if (neon.intensity <= 0) { lit = want; neon.position.set(...rooms[lit].slice(0, 3)); neon.color.set(rooms[lit][3]); neon.intensity = 0; } } else neon.intensity = Math.min(42, neon.intensity + dt * 200); } // one lamp follows the player from room to room
       time += dt; tick++; sky.uniforms.time.value = time; refl.invalidate(); if (quality.phone ? tick % 3 === 0 : !low || tick & 1) renderer.shadowMap.needsUpdate = true;
-      const f = Math.sin(time * 1.7) * Math.sin(time * 0.61 + 2); neon.intensity = f > 0.93 ? 42 * (0.6 + 0.4 * Math.sin(time * 71)) : 42;
+      const f = Math.sin(time * 1.7) * Math.sin(time * 0.61 + 2); const up = ctx.player && ctx.player.position.y > 2.9 && Math.abs(ctx.player.position.x) < 10 && Math.abs(ctx.player.position.z + 8) < 7; neon.position.set(up ? -2.4 : -3.6, up ? 5.6 : 1.95, up ? -6.9 : -8.6); neon.intensity = f > 0.93 ? 42 * (0.6 + 0.4 * Math.sin(time * 71)) : 42;
     }
   };
 }

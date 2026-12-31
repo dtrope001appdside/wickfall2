@@ -52,7 +52,7 @@ export class Rig {
   input(o) { const n = this.in, p = n.position, v = n.vel; Object.assign(n, o); n.position = p.copy(o.position).divideScalar(this.S); n.vel = v.copy(o.vel).divideScalar(this.S); n.plant = this.plant; this.out = o; return n; }
   toWorld() { const S = this.S; if (S === 1) return; for (const n in this.j) if (!this.dead || n !== 'muzzle') this.j[n].multiplyScalar(S); for (const m of this.M) { const e = m.elements; for (let i = 0; i < 15; i++) if ((i & 3) < 3) e[i] *= S; } }
   reset(type, at, yaw) {
-    this.S = SCALE[type]; const pos = V().copy(at).divideScalar(this.S); this.over = this.drop = 0;
+    this.S = SCALE[type]; const pos = V().copy(at).divideScalar(this.S); this.over = this.drop = this.limp = 0;
     this.type = type; this.W = WEAPON[type]; this.phase = Math.random(); this.hips = yaw; this.crouch = 0; this.aim = 0; this.sprint = 0; this.move = 0; this.run = 0; this.lean = 0; this.leanR = 0; this.rec = 0; this.recV = 0; this.recY = 0; this.fl = [0, 0, 0, 0, 0, 0]; this.vx = this.vz = 0; this.t = Math.random() * 50; this.dead = null; this.side = 0; this.y = pos.y;
     this.gunYaw = yaw; this.gunPitch = 0; this.bulk = type === 'heavy' ? 1 : 0; this.light = type === 'rusher' ? 1 : 0;
     this.feet.forEach((f, i) => { this.rest(i, pos, yaw, f.p); f.from.copy(f.p); f.yaw = f.fromYaw = yaw; f.t = 1; f.down = true; f.pitch = f.lift = 0; f.y = pos.y; });
@@ -81,7 +81,7 @@ export class Rig {
     const rx = Math.cos(this.hips), rz = -Math.sin(this.hips); let over = 0;
     for (let i = 0; i < 2; i++) { const F = this.feet[i]; if (!F.down) continue; const dx = F.p.x - o.position.x, dz = F.p.z - o.position.z, lat = Math.abs(dx * rx + dz * rz - (i ? 0.07 : -0.07)), lon = Math.abs(dz * rx - dx * rz); over = Math.max(over, clamp((lat - 0.2) / 0.2, 0, 1), clamp((lon - lerp(0.5, 0.68, run)) / 0.25, 0, 1)); }
     this.over = damp(this.over, over, 18, dt);
-    const f = this.bulk ? 0.82 + 0.27 * sp : 0.72 + 0.155 * sp, duty = lerp(0.62, 0.34, run), sw = 1 - duty, moving = sp > 0.3, st = duty / f; if (moving) this.phase = (this.phase + dt * f * (1 + 1.7 * this.over)) % 1;
+    const f = this.bulk ? 0.82 + 0.27 * sp : 0.72 + 0.155 * sp, duty = lerp(0.62, 0.34, run), sw = 1 - duty, moving = sp > 0.3, st = duty / f; if (moving) this.phase = (this.phase + dt * f * (1 + 1.7 * this.over) * (1 + 0.75 * this.limp * Math.sin(this.phase * Math.PI * 2 + 0.6))) % 1; // a hurt leg is taken off the ground in a hurry
     for (let i = 0; i < 2; i++) {
       const F = this.feet[i], s = i ? 1 : -1, ph = (this.phase + i * 0.5) % 1;
       if (moving) {
@@ -112,14 +112,14 @@ export class Rig {
     const hip = lerp(lerp(0.905 - 0.03 * this.aim, 0.855, run * 0.9), moving ? 0.62 : 0.5, cr) + Math.cos(w1) * amp + br * 0.002 - this.bulk * 0.012 - this.light * 0.03 * (1 - cr), ch = Math.cos(this.hips), sh = Math.sin(this.hips);
     const fz = lerp(0, 0.06, cr) * (1 - mv);
     { let want = 0; for (let i = 0; i < 2; i++) { const F = this.feet[i]; if (!F.down) continue; const s = i ? 0.09 : -0.09, d2 = (F.p.x - o.position.x - s * rx) ** 2 + (F.p.z - o.position.z - s * rz) ** 2, l = (LEN.th + LEN.sh) * 0.985; want = Math.max(want, hip - J.anL.y - Math.max(0, -Math.sin(F.pitch)) * 0.11 - Math.sqrt(Math.max(0.3, l * l - d2))); } this.drop = damp(this.drop, clamp(want, 0, 0.17), 16, dt); }
-    j.pelvis.set(o.position.x - sway * ch + fz * sh + this.side * 0.12 * cy, this.y + hip + 0.04 - this.drop, o.position.z + sway * sh + fz * ch - this.side * 0.12 * sy);
-    euler(q.pelvis, this.hips - tw, -0.05 - run * 0.09 - cr * 0.18 * (1 - mv * 0.3) - this.lean * 0.4, Math.sin((this.phase - (sw + duty / 2)) * Math.PI * 2) * 0.05 * mv - this.leanR * 0.4);
+    j.pelvis.set(o.position.x - sway * ch + fz * sh + this.side * 0.12 * cy, this.y + hip + 0.04 - this.drop - this.limp * (0.035 + 0.075 * mv * Math.max(0, Math.sin(this.phase * Math.PI * 2 + 0.6))), o.position.z + sway * sh + fz * ch - this.side * 0.12 * sy);
+    euler(q.pelvis, this.hips - tw, -0.05 - run * 0.09 - cr * 0.18 * (1 - mv * 0.3) - this.lean * 0.4, Math.sin((this.phase - (sw + duty / 2)) * Math.PI * 2) * 0.05 * mv - this.leanR * 0.4 + this.limp * 0.13 * mv * Math.sin(this.phase * Math.PI * 2 + 0.6));
     // ---- springs
     const n = Math.max(1, Math.ceil(dt / 0.012)), d = dt / n; for (let i = 0; i < n; i++) { this.recV += (-this.rec * 420 - this.recV * 26) * d; this.rec += this.recV * d; for (let k = 0; k < 3; k++) { this.fl[k + 3] += (-this.fl[k] * 95 - this.fl[k + 3] * 11) * d; this.fl[k] += this.fl[k + 3] * d; } } this.recY = damp(this.recY, 0, 14, dt);
     const A = smooth(this.aim), S = smooth(this.sprint) * (1 - A), R = o.reload >= 0 ? smooth(Math.min(o.reload, 1 - o.reload) * 8) : 0;
     // ---- chest: bladed when aiming, leans into the gun and the movement
     const aimP = o.aimPitch * lerp(0.25, 0.62, A);
-    euler(q.chest, o.yaw - 0.42 * lerp(0.35, 1, A) * (1 - S) + tw * 0.7 + this.fl[2], aimP - 0.2 * A - 0.03 - 0.12 * run - 0.3 * S - cr * 0.12 - this.light * (0.07 + 0.08 * mv) - this.lean - this.drop * 0.5 + br * 0.008 + this.rec * 0.35 + this.fl[0] - R * 0.05, -this.leanR - this.side * 0.24 + this.fl[1] + 0.03 * A);
+    euler(q.chest, o.yaw - 0.42 * lerp(0.35, 1, A) * (1 - S) + tw * 0.7 + this.fl[2], aimP - 0.2 * A - 0.03 - 0.12 * run - 0.3 * S - cr * 0.12 - this.light * (0.07 + 0.08 * mv) - this.lean - this.drop * 0.5 - this.limp * 0.13 + br * 0.008 + this.rec * 0.35 + this.fl[0] - R * 0.05, -this.leanR - this.side * 0.24 + this.fl[1] + 0.03 * A + this.limp * (0.07 - 0.1 * mv * Math.sin(this.phase * Math.PI * 2 + 0.6)));
     q.spine.copy(q.pelvis).slerp(q.chest, 0.5);
     j.spine.copy(O.spine).applyQuaternion(q.pelvis).add(j.pelvis); j.chest.copy(O.chest).applyQuaternion(q.spine).add(j.spine); j.neck.copy(O.neck).applyQuaternion(q.chest).add(j.chest);
     // ---- head: looks at the target, cheek towards the stock
@@ -186,7 +186,7 @@ export class Rig {
     if (hv) G[2].r = 0.085;
     // The way the round travels relative to the chest picks how the fall starts.
     const push = clamp(power, 0.4, 7), hl = Math.hypot(dir.x, dir.z), tx = hl > 0.05 ? dir.x / hl : 0, tz = hl > 0.05 ? dir.z / hl : 0; _a.set(0, 0, -1).applyQuaternion(this.q.chest).setY(0).normalize(); const fwd = tx * _a.x + tz * _a.z, rgt = tz * _a.x - tx * _a.z, dice = Math.random(), sd = Math.random() < 0.5 ? -1 : 1;
-    const kind = part === 'head' ? 'drop' : push > 3.2 ? 'blast' : fwd < -0.5 ? dice < 0.5 ? 'thrown' : dice < 0.85 ? 'twist' : 'fold' : fwd > 0.5 ? dice < 0.65 ? 'pitch' : 'twist' : dice < 0.7 ? 'side' : 'twist', F = FALL[kind];
+    const kind = out.fall ? out.fall : part === 'head' ? 'drop' : push > 3.2 ? 'blast' : fwd < -0.5 ? dice < 0.5 ? 'thrown' : dice < 0.85 ? 'twist' : 'fold' : fwd > 0.5 ? dice < 0.65 ? 'pitch' : 'twist' : dice < 0.7 ? 'side' : 'twist', F = FALL[kind];
     const spin = kind === 'twist' ? sd * (3.4 + dice * 1.6) : kind === 'side' ? rgt * 1.6 : (Math.random() - 0.5) * 2, gain = kind === 'blast' ? 1 : (0.9 + 0.3 * push) * (hv ? 0.85 : 1), up = part === 'head' ? 0.25 : 0.6, jit = 0.85 + Math.random() * 0.3, near = kind === 'side' ? rgt > 0 : sd > 0, legs = near ? [F.legs[1] * jit, F.legs[0] * jit] : [F.legs[0] * jit, F.legs[1] * jit];
     const yb = o.position.y;
     P.forEach((a, i) => {
@@ -199,7 +199,7 @@ export class Rig {
     D('hipL', 'hipR'); D('shL', 'shR'); D('hipL', 'shL', 0.88, 1.02); D('hipR', 'shR', 0.88, 1.02); D('hipL', 'shR', 0.9, 1.02); D('hipR', 'shL', 0.9, 1.02);
     D('shL', 'headC', 0.93, 1.03); D('shR', 'headC', 0.93, 1.03); D('headC', 'hipL', 0.86, 1.02, 0.7); D('headC', 'hipR', 0.86, 1.02, 0.7);
     for (const s of SIDES) {
-      D('sh' + s, 'el' + s); D('el' + s, 'wr' + s); R('sh' + s, 'wr' + s, 0.2, 0.535); D('hip' + s, 'kn' + s); D('kn' + s, 'an' + s); R('hip' + s, 'an' + s, 0.36, 0.835); D('an' + s, 'ba' + s); R('kn' + s, 'ba' + s, 0.36, 0.52); R('sh' + s, 'kn' + s, 0.5, 1.2, 0.4); R(s === 'L' ? 'shR' : 'shL', 'kn' + s, 0.5, 1.2, 0.4); R('headC', 'wr' + s, 0.2, 9); R('hip' + s, 'wr' + s, 0.17, 9); R('hip' + s, 'el' + s, 0.18, 9); R(s === 'L' ? 'shR' : 'shL', 'el' + s, 0.24, 9); R(s === 'L' ? 'hipR' : 'hipL', 'kn' + s, 0.3, 0.6);
+      D('sh' + s, 'el' + s); D('el' + s, 'wr' + s); R('sh' + s, 'wr' + s, 0.2, 0.535); D('hip' + s, 'kn' + s); D('kn' + s, 'an' + s); R('hip' + s, 'an' + s, 0.36, 0.835); D('an' + s, 'ba' + s); R('kn' + s, 'ba' + s, 0.36, 0.52); R('sh' + s, 'kn' + s, 0.5, 1.2, 0.4); C[C.length - 1][7] = 0.86; R(s === 'L' ? 'shR' : 'shL', 'kn' + s, 0.5, 1.2, 0.4); C[C.length - 1][7] = 0.84; R('headC', 'wr' + s, 0.2, 9); R('hip' + s, 'wr' + s, 0.17, 9); R('hip' + s, 'el' + s, 0.18, 9); R(s === 'L' ? 'shR' : 'shL', 'el' + s, 0.24, 9); R(s === 'L' ? 'hipR' : 'hipL', 'kn' + s, 0.3, 0.6);
       const c = C.length; R('hip' + s, 'an' + s, P[I['hip' + s]].p.distanceTo(P[I['an' + s]].p) * 0.985, 9, 0.8); C[c][5] = legs[s === 'L' ? 0 : 1]; C[c][6] = 1;
     }
     R('knL', 'knR', 0.15, 0.62); R('anL', 'anR', 0.13, 0.95); R('elL', 'elR', 0.24, 9); R('baL', 'baR', 0.12, 9); R('wrL', 'wrR', 0.09, 9);
@@ -227,7 +227,7 @@ export class Rig {
         _a.subVectors(P[1].p, P[0].p).add(_b.subVectors(P[3].p, P[2].p)); _b.addVectors(P[2].p, P[3].p).sub(P[0].p).sub(P[1].p); _f.crossVectors(_b, _a).normalize(); // forward
         const fy = _f.y, tr = lerp(0.075, fy < 0 ? D.front : D.back, Math.pow(Math.abs(fy), 0.6)); P[0].r = P[1].r = Math.max(0.105, tr - 0.075); P[2].r = P[3].r = tr;
         for (let it = 0; it < 7; it++) {
-          for (const c of C) { if (c[6] && t > c[5]) continue; const a = P[c[0]].p, b = P[c[1]].p; _c.subVectors(b, a); const l = _c.length() || 1e-5, m = l < c[2] ? c[2] : l > c[3] ? c[3] : l; if (m === l) continue; _c.multiplyScalar((l - m) / l * 0.5 * c[4]); a.add(_c); b.sub(_c); }
+          for (const c of C) { if (c[6] && t > c[5]) continue; const a = P[c[0]].p, b = P[c[1]].p; _c.subVectors(b, a); const l = _c.length() || 1e-5, lo = c[7] && t > 0.55 ? lerp(c[2], c[7], clamp((t - 0.55) / 0.7, 0, 1)) : c[2], m = l < lo ? lo : l > c[3] ? c[3] : l; if (m === l) continue; _c.multiplyScalar((l - m) / l * 0.5 * c[4]); a.add(_c); b.sub(_c); }
           for (const s of [9, 12]) { // knees only bend forwards
             const hp = P[s === 9 ? 0 : 1].p, k = P[s].p, an = P[s + 1].p; _c.addVectors(hp, an).multiplyScalar(0.5); _d.subVectors(k, _c); const v = _d.dot(_f); if (v < 0.015) { k.addScaledVector(_f, (0.015 - v) * 0.5); an.addScaledVector(_f, -(0.015 - v) * 0.25); hp.addScaledVector(_f, -(0.015 - v) * 0.1); }
             const bl = P[s + 2].p; _c.subVectors(bl, an); const w = _c.dot(_f); if (w < 0.03) bl.addScaledVector(_f, (0.03 - w) * 0.4);

@@ -12,4 +12,6 @@ export const createWeapons = async () => ({ state: { name: 'Rifle', mag: 30, mag
 export const createEnemies = async () => ({ list: [], alive: 0, spawn() {}, raycast: () => null, damage: () => false, damageRadius() {}, update() {}, clear() {} });
 export const createFx = async () => ({ muzzleFlash() {}, tracer() {}, impact() {}, hitPuff() {}, shell() {}, explosion() {}, update() {}, clear() {} });
 export const createPost = async ctx => ({ render() { ctx.renderer.render(ctx.scene, ctx.camera); }, setSize() {} });
-export const createAudio = async () => ({ resume() {}, play() {}, update() {}, setVolume() {}, setPaused() {} });
+export const createAudio = async () => ({ resume() {}, play() {}, loop: () => null, say() {}, update() {}, setVolume() {}, setPaused() {} });
+export const createDrones = async ctx => { ctx.boom = () => {}; return { list: [], alive: 0, drums: [], heli: { on: false, alive: false }, spawn() {}, callHeli() {}, refillDrums() {}, update() {}, clear() {}, showAll() {} }; };
+export const createWar = async () => ({ burn() {}, update() {}, clear() {}, start() {} });

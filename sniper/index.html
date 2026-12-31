@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Sniper</title>
-<meta name="description" content="Sniper is a playable first-person shooter in the browser. The player defends a fictional military compound at dusk against waves of soldiers with a rifle, a pistol and grenades. Also known as an FPS, wave survival or horde mode game. Dark, cinematic 3D look; plays with a keyboard and mouse, or with touch controls on a phone.">
+<meta name="description" content="Sniper is a playable first-person shooter in the browser. The player defends a fictional military compound at dusk against waves of soldiers, drones and a gunship, with five weapons, grenades and a squad. Also known as an FPS, wave survival or horde mode game. Dark, cinematic 3D look; plays with a keyboard and mouse, or with touch controls on a phone.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="src/style.css">
@@ -9,42 +9,42 @@
 <div id="stage">
 <canvas id="view"></canvas>
 <div id="hud" hidden>
-  <div id="damage"></div><div id="dirs"></div><div id="nadeWarn"></div>
+  <div id="scope" hidden><i></i><i></i><b></b></div><div id="damage"></div><div id="wound"></div><div id="tags"></div><div id="dirs"></div><div id="nadeWarn"></div>
   <div id="cross"><i></i><i></i><i></i><i></i><b></b></div>
   <svg id="marker" viewBox="0 0 40 40"><path d="M8 8l8 8M32 8l-8 8M8 32l8-8M32 32l-8-8"/></svg>
   <div id="goal" hidden><svg viewBox="0 0 24 24"><path d="M12 3l9 9-9 9-9-9z"/></svg><b></b><span></span></div>
   <div id="topleft"><canvas id="map" width="352" height="352"></canvas></div>
-  <div id="wave"><span id="waveNo">Wave 1</span><span id="waveLeft"></span><div id="hold" hidden><span></span><div><i></i></div></div></div>
-  <div id="score"><b id="scoreNo">0</b><div id="feed"></div></div>
+  <div id="wave"><span id="waveNo">Wave 1</span><span id="waveLeft"></span><div id="hold" hidden><span></span><div><i></i></div></div><div id="boss" hidden><span>Gunship</span><div><i></i></div></div></div>
+  <div id="score"><b id="scoreNo">0</b><div id="streak"></div><div id="feed"></div></div>
   <div id="banner"><b></b><span></span></div>
   <div id="points"></div>
   <div id="health"><div id="perks"></div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/></svg><b id="hp">100</b><div id="hbar"><i></i></div></div>
   <div id="ammo"><div id="wname"></div><div><b id="mag"></b><span id="reserve"></span></div><div id="nades"></div></div>
-  <div id="hint"></div>
+  <div id="strip"></div><div id="hint"></div><div id="warn"></div><div id="state"></div>
 </div>
-<div id="touch"></div><div id="turn" hidden>Turn your phone sideways</div>
+<div id="touch"></div><div id="cards" hidden></div><div id="turn" hidden>Turn your phone sideways</div>
 <main id="menu" data-mode="menu">
   <div class="panel">
     <h1 id="title">Sniper</h1>
     <p id="record" hidden>New best score</p>
-    <p id="lead">Hold the compound until the light goes. Each wave is larger than the last.</p>
+    <p id="lead">Hold the compound with your squad. Soldiers, drones and a gunship are on the way.</p>
     <dl id="stats" hidden></dl>
     <div class="acts"><button id="play" disabled>Loading</button><button id="restart" class="ghost" hidden>Restart</button></div>
     <p id="best" role="status"></p>
-    <div class="tabs"><button id="tabSet" aria-expanded="true" aria-controls="paneSet">Settings</button><button id="tabKeys" aria-expanded="false" aria-controls="paneKeys">Controls</button></div>
+    <div class="tabs"><button id="tabRank" aria-expanded="false" aria-controls="paneRank">Rank and missions</button><button id="tabSet" aria-expanded="true" aria-controls="paneSet">Settings</button><button id="tabKeys" aria-expanded="false" aria-controls="paneKeys">Controls</button></div>
+    <div id="paneRank" hidden><div id="rank"><p><span id="rankName"></span><span id="rankNext"></span></p><div id="rankBar"><i></i></div><h2>Missions for today</h2><ul id="missions"></ul><h2>Gun finish</h2><div id="finish"></div></div></div>
     <div id="paneSet" class="opts">
       <label>Difficulty<span class="sel"><select id="difficulty"><option value="0.7">Recruit</option><option value="1" selected>Regular</option><option value="1.4">Veteran</option></select></span></label>
       <label>Graphics<span class="sel"><select id="quality"><option value="low">Low</option><option value="medium">Medium</option><option value="high" selected>High</option></select></span></label>
       <label><span class="row"><span id="sensName">Mouse sensitivity</span><output id="sensOut"></output></span><input id="sens" type="range" min="0.2" max="3" step="0.05" value="1"></label>
       <label><span class="row">Volume<output id="volOut"></output></span><input id="vol" type="range" min="0" max="1" step="0.02" value="0.7"></label>
-      <label id="assistRow" hidden>Aim assist<span class="sel"><select id="assist"><option value="on">On</option><option value="off">Off</option></select></span></label>
-      <label id="autofireRow" hidden>Automatic fire<span class="sel"><select id="autofire"><option value="off">Off</option><option value="on">When on target</option></select></span></label>
+      <label id="assistRow">Aim help<span class="sel"><select id="assist"><option value="on">On</option><option value="off">Off</option></select></span></label>
+      <label id="autofireRow" hidden>Shooting<span class="sel"><select id="autofire"><option value="off">When I press</option><option value="on">By itself, on target</option></select></span></label>
     </div>
     <div id="paneKeys" hidden><ul id="keysTouch" class="keys" hidden>
-      <li><kbd>Left thumb</kbd>Move</li><li><kbd>Push up past the ring</kbd>Sprint</li><li><kbd>Drag on the right</kbd>Look</li><li><kbd>Hold fire and drag</kbd>Shoot and look</li><li><kbd>Aim, crouch</kbd>Tap on, tap off</li><li><kbd>Crouch while sprinting</kbd>Slide</li><li><kbd>Tap the ammo count</kbd>Change weapon</li>
+      <li><kbd>Left thumb</kbd>Run</li><li><kbd>Drag on the right</kbd>Look around</li><li><kbd>Hold the red button</kbd>Shoot, and it aims at the nearest enemy</li><li><kbd>Drag while shooting</kbd>Move on to the next enemy</li><li><kbd>Sniper rifle</kbd>Hold to look, let go to shoot</li><li><kbd>Tap the ammunition</kbd>Next weapon</li><li><kbd>Grenade</kbd>Tap to throw, or hold and drag to aim</li>
     </ul><ul id="keysDesk" class="keys">
-      <li><kbd>W A S D</kbd>Move</li><li><kbd>Shift</kbd>Sprint</li><li><kbd>C</kbd>Crouch, slide</li><li><kbd>Space</kbd>Jump</li>
-      <li><kbd>Left click</kbd>Fire</li><li><kbd>Right click</kbd>Aim</li><li><kbd>R</kbd>Reload</li><li><kbd>V</kbd>Melee strike</li><li><kbd>G</kbd>Grenade</li><li><kbd>1 2 / Wheel</kbd>Change weapon</li><li><kbd>Esc</kbd>Pause</li>
+      <li><kbd>W A S D, arrows</kbd>Run</li><li><kbd>Mouse</kbd>Aim</li><li><kbd>Left click</kbd>Shoot</li><li><kbd>Right click</kbd>Look down the sight</li><li><kbd>G</kbd>Grenade</li><li><kbd>1 to 5, wheel</kbd>Change weapon</li><li><kbd>Space</kbd>Jump</li><li><kbd>Esc</kbd>Pause</li><li><kbd>Also</kbd>R reload, C crouch, V strike, Shift walk</li>
     </ul></div>
   </div>
 </main>
