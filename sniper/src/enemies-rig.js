@@ -140,6 +140,8 @@ export class Rig {
     euler(_q3, o.yaw + 1.12 + Math.sin(w1 * 0.5) * 0.12, 0.42 + sw2 * 2, -0.35); _d.set(0.115, 0.0 + Math.cos(w1) * 0.012, -0.29 - 0.07 * this.bulk).applyQuaternion(q.chest).add(j.chest);
     q.gun.copy(_q2).slerp(_q3, S).slerp(_q, A); j.gun.copy(_b).lerp(_d, S).lerp(_a, A);
     if (R) { euler(_q2, o.yaw + 0.3, 0.2, 0.5); q.gun.slerp(_q2, R * 0.8); _a.set(0.1, 0.1, -0.3).applyQuaternion(q.chest).add(j.chest); j.gun.lerp(_a, R * 0.8); }
+    // a cheer: the rifle goes up in one hand, the other fist beside it
+    const ra = smooth(o.raise || 0), pu = o.pump || 0; if (ra > 0) { euler(_q2, o.yaw - 0.25, 1.12, 0.2); q.gun.slerp(_q2, ra); _a.set(0.25, 0.43 + 0.1 * pu, -0.2).applyQuaternion(q.chest).add(j.chest); j.gun.lerp(_a, ra); }
     j.muzzle.set(0, W.bore, W.muzzle).applyQuaternion(q.gun).add(j.gun);
     this.M[B.wpn].compose(j.gun, q.gun, ONE); this.M[B.haR].copy(this.M[B.wpn]); this.M[B.mag].copy(this.M[B.wpn]);
     j.wrR.copy(WRIST.R).applyQuaternion(q.gun).add(j.gun); j.wrL.copy(WRIST.L); j.wrL.y += W.bore; j.wrL.z += W.support; _f.copy(j.wrL); j.wrL.applyQuaternion(q.gun).add(j.gun);
@@ -155,12 +157,16 @@ export class Rig {
     }
     // a wounded man lets go with the support hand and presses it on the wound
     const cl = smooth(this.clutch) * (1 - R); if (cl > 0.01) { const w = o.spot || 'belly'; if (w === 'leg') _a.set(-0.07, -0.13, -0.17).applyQuaternion(q.pelvis).add(j.pelvis); else if (w === 'arm') _a.set(0.12, -0.02, -0.2).applyQuaternion(q.chest).add(j.chest); else _a.set(0.01, 0.0, -0.235).applyQuaternion(q.spine).add(j.spine); j.wrL.lerp(_a, cl); euler(_q2, o.yaw - 0.9, -0.15, -0.5); q.relL.slerp(_q2, cl); }
+    if (ra > 0) { const k = smooth(clamp(ra * 1.6 - 0.4, 0, 1)); _a.set(-0.25, lerp(0, 0.62, k) + 0.1 * pu, -0.24).applyQuaternion(q.chest).add(j.chest); j.wrL.lerp(_a, k); euler(_q2, o.yaw + 0.2, 1.3, 0); q.relL.slerp(_q2, k); }
+    // empty hands that talk: o.free holds a wrist target for each hand, measured from the chest
+    if (o.free) { _g.set(0.001, 0.001, 0.001); this.M[B.wpn].scale(_g); this.M[B.mag].scale(_g); euler(_q3, o.yaw, 0); for (const s of SIDES) { const r = s === 'R', w = j['wr' + s], sh = j['sh' + s]; w.copy(o.free[s]).applyQuaternion(_q3).add(j.chest); _a.subVectors(w, sh); const l = _a.length(), mx = (LEN.ua + LEN.fa) * 0.97; if (l > mx) w.copy(sh).addScaledVector(_a, mx / l);
+      _a.set(r ? 0.3 : -0.3, -0.6, 0.85).applyQuaternion(_q3); this.ik(sh, w, LEN.ua, LEN.fa, _a, j['el' + s], _f, false); _a.subVectors(w, j['el' + s]).normalize(); _b.set(0, 0, -0.5).applyQuaternion(_q3); euler(_q2, Math.atan2(-_a.x - _b.x, -_a.z - _b.z), Math.asin(clamp(_a.y, -1, 1)), r ? 0.35 : -0.35); if (r) { _c.copy(WRIST.R).applyQuaternion(_q2); this.M[B.haR].compose(_g.subVectors(w, _c), _q2, ONE); } else q.relL.copy(_q2); } _f.copy(WRIST.L); _f.y += W.bore; _f.z += W.support; }
     // keep the support hand within reach by sliding it back along the gun
-    { const mx = (LEN.ua + LEN.fa) * 0.985; _a.subVectors(j.wrL, j.shL); const l2 = _a.lengthSq(); if (l2 > mx * mx) { if (R || cl > 0.02) j.wrL.copy(j.shL).addScaledVector(_a, mx / Math.sqrt(l2)); else { _c.set(0, 0, 1).applyQuaternion(q.gun); const wc = _a.dot(_c), ds = wc * wc - l2 + mx * mx; j.wrL.addScaledVector(_c, clamp(-wc - Math.sqrt(Math.max(0, ds)), 0, 0.16)); } } }
+    { const mx = (LEN.ua + LEN.fa) * 0.985; _a.subVectors(j.wrL, j.shL); const l2 = _a.lengthSq(); if (l2 > mx * mx) { if (R || cl > 0.02 || ra > 0 || o.free) j.wrL.copy(j.shL).addScaledVector(_a, mx / Math.sqrt(l2)); else { _c.set(0, 0, 1).applyQuaternion(q.gun); const wc = _a.dot(_c), ds = wc * wc - l2 + mx * mx; j.wrL.addScaledVector(_c, clamp(-wc - Math.sqrt(Math.max(0, ds)), 0, 0.16)); } } }
     _a.copy(_f).applyQuaternion(q.relL); _b.subVectors(j.wrL, _a); this.M[B.haL].compose(_b, q.relL, ONE);
     // ---- arms
     for (const s of SIDES) {
-      const r = s === 'R'; _a.set(r ? lerp(0.75, 0.5, S) : lerp(-0.55, -0.35, A), -1, r ? 0.25 : lerp(0.35, -0.05, A)).applyQuaternion(q.chest);
+      const r = s === 'R'; _a.set(r ? lerp(0.75, 0.5, S) : lerp(-0.55, -0.35, A), -1, r ? 0.25 : lerp(0.35, -0.05, A)).applyQuaternion(q.chest); if (o.free) _a.set(r ? 0.3 : -0.3, -0.6, 0.85).applyQuaternion(_q3);
       this.ik(j['sh' + s], j['wr' + s], LEN.ua, LEN.fa, _a, j['el' + s], _f, false); this.limb('ua' + s, j['sh' + s], j['el' + s], _f); this.limb('fa' + s, j['el' + s], j['wr' + s], _f);
     }
     // ---- legs

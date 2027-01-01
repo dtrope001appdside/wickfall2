@@ -79,6 +79,15 @@ export async function createAudio(ctx) {
     if (!ac || dead) return; try { let b = lines.get(id); if (b === undefined) { lines.set(id, null); const r = await fetch(new URL(`../voice/${id}.mp3`, import.meta.url)); b = r.ok ? await ac.decodeAudioData(await r.arrayBuffer()) : null; lines.set(id, b); } if (!b || paused) return;
       const now = ac.currentTime; if (now < radioT) return; const s = ac.createBufferSource(), g = bus.G(0.95, bus.ui); s.buffer = b; s.connect(g); s.start(now + wait); radioT = now + wait + b.duration + 0.25; const a = bus.sfx.gain; a.setTargetAtTime(0.75, now + wait, 0.05); a.setTargetAtTime(1, now + wait + b.duration, 0.2); } catch {}
   }
+  // one long recording for the opening scene. ready(): it can start at once; start() returns its clock
+  let film = null;
+  const scene = {
+    load(url) { film ||= { raw: fetch(url).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null), b: null }; },
+    decode() { if (film && ac && !film.busy) { film.busy = true; film.raw.then(r => r && ac ? ac.decodeAudioData(r) : null).then(b => { film.b = b; film.failed = !b; }).catch(() => { film.failed = true; }); } },
+    get ready() { return !!film?.b && ac?.state === 'running'; }, get failed() { return dead || !film || !!film.failed; },
+    start(at = 0) { if (!film?.b || !ac || dead) return null; const s = ac.createBufferSource(), g = bus.G(1.25, bus.ui), t0 = ac.currentTime + 0.03 - at; s.buffer = film.b; s.connect(g); s.start(ac.currentTime + 0.03, at); const a = bus.amb.gain; a.cancelScheduledValues(0); a.setTargetAtTime(0.4, ac.currentTime, 0.3); const b = bus.sfx.gain; b.cancelScheduledValues(0); b.setTargetAtTime(0.6, ac.currentTime, 0.1);
+      return { get time() { return ac.currentTime - t0; }, stop() { const n = ac.currentTime; g.gain.setTargetAtTime(0, n, 0.09); try { s.stop(n + 0.6); } catch {} a.cancelScheduledValues(0); a.setTargetAtTime(1, n, 0.3); b.cancelScheduledValues(0); b.setTargetAtTime(1, n, 0.1); film = { failed: true }; } }; }
+  };
   function setPaused(p) { if (paused === p) return; paused = p; if (!ac || dead) return; clearTimeout(pauseT); const g = bus.master.gain, now = ac.currentTime; g.cancelScheduledValues(now); if (p) { g.setTargetAtTime(0, now, 0.03); pauseT = setTimeout(() => { if (paused) ac.suspend()?.catch?.(() => {}); }, 220); } else { ac.resume()?.catch?.(() => {}); g.setTargetAtTime(vol, now, 0.05); } }
   // Called every frame of play. The phone may stop the sound (a call, another app, a new headset) or leave its clock standing: ask for it back at once.
   function watch() {
@@ -92,7 +101,7 @@ export async function createAudio(ctx) {
     else { L.setPosition(cx, cy, cz); L.setOrientation(-e[8], -e[9], -e[10], e[4], e[5], e[6]); }
     if ((rumble -= dt) < 0) { rumble = 11 + Math.random() * 22; play('distant', { volume: 0.5 + Math.random() * 0.5, pitch: 0.85 + Math.random() * 0.3 }); }
   }
-  return { resume, play, loop, say, update, setPaused, setVolume(v) { vol = Math.max(0, Math.min(1, v)); if (ac && !paused) bus.master.gain.setTargetAtTime(vol, ac.currentTime, 0.03); },
+  return { resume, play, loop, say, scene, update, setPaused, setVolume(v) { vol = Math.max(0, Math.min(1, v)); if (ac && !paused) bus.master.gain.setTargetAtTime(vol, ac.currentTime, 0.03); },
     names: NAMES, state: () => ({ ac: ac?.state, voices: voices.length, queued: queue.length, dead }) };
 }
 // Test helper: mix `events` [{name, at, volume, x}] through the real chain. Returns [left, right].

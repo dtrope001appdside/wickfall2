@@ -196,3 +196,9 @@ body.touch{overscroll-behavior:none;-webkit-user-select:none;-webkit-touch-callo
 .air #warn{top:62%}.touch.air #warn,.touch .air #warn{top:60%;font-size:19px}
 #tags .engine svg{stroke:#ffb020;stroke-width:2.4}#tags .engine svg{animation:ring .7s ease-in-out infinite alternate}@keyframes ring{to{opacity:.45}}
 #wound{background:radial-gradient(ellipse at center,#0000 52%,#7a1008c0 112%)}
+/* the opening scene */
+#intro{position:absolute;inset:0;cursor:pointer;touch-action:none;overflow:hidden}
+#intro .bar{position:absolute;left:0;right:0;top:0;height:9.5%;background:#000}#intro .bar.low{top:auto;bottom:0}
+#introSay{position:absolute;left:12%;right:12%;bottom:12.5%;margin:0;text-align:center;text-wrap:balance;font-size:clamp(20px,5.2cqh,34px);line-height:1.22;font-weight:600;color:#fff;text-shadow:0 0 3px #000,0 2px 10px #000d,0 0 30px #0009;opacity:0;transition:opacity .16s}#introSay.on{opacity:1}#introSay.team{color:#ffd08a}
+#introSkip{position:absolute;right:max(20px,env(safe-area-inset-right));bottom:calc(9.5% + 14px);min-width:92px;min-height:48px;padding:8px 20px;background:#0e1016b8;color:var(--ink);border:1px solid #ffffff59;font:600 20px/1 "Saira Condensed","Arial Narrow",sans-serif;cursor:pointer}#introSkip:hover,#introSkip:focus-visible{background:#ffffff26}
+#introDark{position:absolute;inset:0;background:#000;opacity:1;pointer-events:none}

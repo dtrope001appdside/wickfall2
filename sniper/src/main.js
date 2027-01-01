@@ -8,6 +8,7 @@ import { createSquad } from './squad.js';
 import { createUpgrades } from './upgrades.js';
 import { createTouch } from './touch.js';
 import { createAim } from './aim.js';
+import { createIntro } from './intro.js';
 import { createContact } from './shadows.js';
 import { NIGHT, MAP } from './map.js';
 import { updateDetail, lightenWorld, lightenWeapons, lightenEnemies } from './phone.js';
@@ -44,7 +45,7 @@ async function load() {
   ctx.game = createGame(ctx); ctx.player = createPlayer(ctx);
   ctx.fx = await mod('fx'); ctx.weapons = await mod('weapons'); if (TOUCH) lightenWeapons(ctx); ctx.enemies = await mod('enemies'); if (TOUCH) lightenEnemies(ctx); ctx.drones = await mod('drones'); ctx.war = await mod('war'); if (NIGHT) ctx.addLoads(ctx.world.model); ctx.squad = createSquad(ctx); ctx.post = await mod('post');
   ctx.upgrades = createUpgrades(ctx, store); ctx.hud = createHud(ctx); ctx.contact = createContact(ctx); if (TOUCH) ctx.touchUi = touch = createTouch(ctx, { pause }); else ctx.aim = createAim(ctx); ctx.player.reset(ctx.world.playerSpawn, ctx.world.playerYaw || 0);
-  resize(); addEventListener('resize', resize);
+  resize(); addEventListener('resize', resize); ctx.intro = createIntro(ctx, { resize, back: () => { if (!TOUCH && !free && !document.pointerLockElement) pause(); } });
 }
 let scale = 1, touch = null, turned = false;
 // A phone held upright, or with its rotation locked, gets the game drawn sideways instead of a 'please rotate' wall
@@ -83,6 +84,7 @@ function frame(t) {
   requestAnimationFrame(frame); const raw = (t - last) / 1000; last = t; const dt = Math.min(0.05, Math.max(0.0005, raw));
   if (ctx.game.state === 'pause') return;
   if (ctx.game.state === 'menu') { menuT += dt; const s = ctx.world.menuView; if (s) ctx.setView(s[0] + Math.sin(menuT * 0.12) * 1.5, s[1], s[2], s[3] + Math.sin(menuT * 0.09) * 0.05, s[4]); }
+  if (ctx.game.state === 'intro') ctx.intro.update(raw, dt);
   let ds = dt; if (slowT > 0) { slowT -= dt; ds *= slowT < 0.35 ? 1 - (1 - slowK) * Math.max(0, slowT) / 0.35 : slowK; }
   if (ds > 0.025) { sim(ds / 2); sim(ds / 2); } else sim(ds); draw(dt);
   // resolution follows the frame rate, with hysteresis
@@ -120,18 +122,18 @@ async function go(fresh) {
   ctx.audio.resume(); ctx.audio.play('uiClick');
   if (TOUCH) { // both calls are optional: iPhones and some in-app browsers refuse them
     try { if (!document.fullscreenElement) await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); await screen.orientation.lock('landscape'); } catch {}
-    ctx.begin(fresh); return;
+    if (ctx.game.state === 'menu') ctx.intro.play(() => ctx.begin(fresh)); else ctx.begin(fresh); return;
   }
   try { await canvas.requestPointerLock(); if (document.pointerLockElement === canvas) everLocked = true; }
   catch (e) { if (everLocked) { $('best').textContent = 'The browser needs a second before it can take the mouse again. Press the button once more.'; return; } free = true; }
-  ctx.begin(fresh);
+  if (ctx.game.state === 'menu') ctx.intro.play(() => ctx.begin(fresh)); else ctx.begin(fresh); // the commander speaks once, before the first game
 }
 $('play').onclick = () => go(false); $('restart').onclick = () => go(true);
 $('quality').addEventListener('change', () => { if (ctx.game?.state === 'menu') location.reload(); else $('best').textContent = 'Graphics change on the next start, which begins a new game.'; });
 $('vol').oninput = () => ctx.audio?.setVolume(+$('vol').value);
 // a phone can stop the sound at any time and only lets a touch start it again
-for (const n of ['pointerup', 'touchend', 'keydown']) addEventListener(n, () => { if (ctx.game?.state === 'play') ctx.audio?.resume(); }, { capture: true, passive: true });
-document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement) { everLocked = true; free = false; } else pause(); });
+for (const n of ['pointerup', 'touchend', 'keydown']) addEventListener(n, () => { if (ctx.game?.state === 'play' || ctx.game?.state === 'intro') ctx.audio?.resume(); }, { capture: true, passive: true });
+document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement) { everLocked = true; free = false; } else if (ctx.game?.state === 'intro') ctx.intro.skip(); else pause(); });
 addEventListener('blur', () => { if (!TEST) pause(); }); document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); ctx.audio?.setPaused(document.hidden || ctx.game?.state === 'pause'); });
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); pause(); $('lead').textContent = 'The device ran out of graphics memory. Reload the page, and use Low graphics.'; });
 addEventListener('mousemove', e => { if (ctx.game?.state !== 'play' || !(document.pointerLockElement || free)) return; if (Math.abs(e.movementX) > 400) return; ctx.input.lookX += e.movementX; ctx.input.lookY += e.movementY; });
@@ -157,5 +159,6 @@ addEventListener('keyup', e => { ctx.input.keys.delete(ARROW[e.code] || e.code);
 ctx.test = { step(s) { for (let i = Math.round(s * 60); i-- > 0;) sim(1 / 60); }, draw: () => draw(1 / 60) };
 load().then(() => {
   $('play').disabled = false; showMenu('menu'); ctx.ready = true;
+  if (!TEST || Q.has('menu')) ctx.intro.preload();
   if (TEST) { if (!Q.has('menu')) ctx.begin(true); } else requestAnimationFrame(t => { last = t; frame(t); });
 }).catch(e => { console.error(e); ctx.failed = true; $('play').textContent = 'Could not start'; $('lead').textContent = 'This game needs WebGL 2 and hardware graphics acceleration. ' + e.message; });
